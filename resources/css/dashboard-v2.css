@@ -748,11 +748,6 @@ body:has(.tfe-dv2[data-role='institution']) .tfe-tabbar--dashboard { --tfe-tabba
     background: rgba(255, 255, 255, 0.1);
 }
 .journey-booking__hold-fill { height: 100%; border-radius: inherit; background: var(--dv2-accent, #e31b23); }
-.journey-plan__mid {
-    border-left: 1px solid var(--dv2-border, rgba(255, 255, 255, 0.07));
-    border-right: 1px solid var(--dv2-border, rgba(255, 255, 255, 0.07));
-}
-@media (max-width: 767.98px) { .journey-plan__mid { border: 0; } }
 
 /* Booking page: "payment is required" note. Neutral edge, the warning is in
    the icon (Bootstrap's .alert is not loaded on dashboards). */
@@ -765,3 +760,56 @@ body:has(.tfe-dv2[data-role='institution']) .tfe-tabbar--dashboard { --tfe-tabba
     color: rgba(255, 255, 255, 0.85);
 }
 .booking-hold-note i { color: #f59e0b; }
+
+/* ---- Journey: the planned-journey panel (Nov 2026). Here, not in a page
+   sheet: Journey imports none, and this file loads on every dashboard. ---- */
+.tfe-dv2 .journey-plan__facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+}
+.tfe-dv2 .journey-plan__facts > div {
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: rgb(255 255 255 / 0.03);
+    border: 1px solid var(--dv2-border, rgb(255 255 255 / 0.08));
+    min-width: 0;
+}
+.tfe-dv2 .journey-plan__facts dt {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--dv2-muted, rgb(255 255 255 / 0.6));
+}
+.tfe-dv2 .journey-plan__facts dd {
+    margin: 4px 0 0;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: #fff;
+    overflow-wrap: anywhere;
+}
+.tfe-dv2 .journey-plan__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+}
+@media (max-width: 575.98px) {
+    /* A label-left, value-right row each: three cells side by side left
+       about 90px for "$4,250.00". */
+    .tfe-dv2 .journey-plan__facts { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .tfe-dv2 .journey-plan__facts > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 14px; }
+    .tfe-dv2 .journey-plan__facts dd { margin: 0; font-size: 1rem; text-align: right; }
+    .tfe-dv2 .journey-plan__actions > * { flex: 1 1 auto; justify-content: center; }
+}
+@media (max-width: 575.98px) {
+    /* The status pill under the title: beside it, it squeezed "My planned
+       journey" onto three lines. */
+    .tfe-dv2 .journey-plan > .tfe-slab__header { flex-direction: column; align-items: flex-start; gap: 8px; }
+}
+
+/* Bootstrap's success green (#198754) is 3.9:1 on the dashboard cards and
+   failed axe ("Paid: $7,300.00" on Journey). Its utilities are !important on
+   dashboards, so this one has to be too, and more specific. #34d399 is the
+   green the pricing table uses, ~9:1 here. */
+.tfe-dv2 .text-success { color: #34d399 !important; }

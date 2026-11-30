@@ -851,6 +851,18 @@ One structure: `[Back slot #tfe-header-back] [logo] [site links | role badge] [a
 - **The public header logo never shrinks** (`.tfe-header .logo`): beside the
   tournament switcher on a phone it was squeezed to a 32px sliver. The
   switcher drops its status chip and truncates below 576px instead.
+- **Partner ticket sales** (`Partner/TicketSales`, `.sales-table`): six
+  columns with the secondary fact under each, and one card per order on a
+  phone (the same `<tr>`s laid out as a grid). The status pill follows the
+  order's status: held orders and refunds are listed too, and every row used
+  to be green.
+- **"Total Paid" says where the money went** (`paidLine()` in `lib/utils`):
+  the total is what bookings say was paid (partner checkouts included), the
+  count is payments through TFE, so a paid total with none of ours reads
+  "Paid to the partner", never "0 payments". The Journey page counted paid
+  bookings as payments.
+- **`.tfe-dv2 .text-success`** is #34d399: Bootstrap's #198754 is 3.9:1 on
+  the dashboard cards.
 
 ### UX plan, PRs D + E (Nov 2026)
 

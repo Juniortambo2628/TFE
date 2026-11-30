@@ -71,3 +71,15 @@ export function statusLabel(value) {
     const s = String(value).replace(/_/g, ' ').trim().toLowerCase();
     return s.charAt(0).toUpperCase() + s.slice(1);
 }
+
+/**
+ * The line under a "Total Paid" tile (Nov 2026). The total is what the
+ * bookings say was paid, which includes money paid to the partner directly;
+ * the count is payments made through TFE. "$7,300 · 0 payments" read as a
+ * contradiction, so a paid total with none of ours says where it went.
+ */
+export function paidLine(count, total) {
+    const n = Number(count) || 0;
+    if (n > 0) return n === 1 ? '1 payment' : `${n} payments`;
+    return Number(total) > 0 ? 'Paid to the partner' : 'Nothing paid yet';
+}

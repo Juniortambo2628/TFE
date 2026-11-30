@@ -158,3 +158,30 @@ cron job is needed.
 6. Old host: keep it for a week, then cancel. Delete the old GitHub secrets
    `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_PRIVATE_KEY`, `BACKEND_PATH`,
    `FRONTEND_PATH` — nothing reads them now.
+
+## To check on the server (noted 30 Nov 2026)
+
+Seen in the PM2 table the "Deploy to VPS" log prints (run #249). These are
+**other projects** on the same VPS, not TFE, so nothing in this repository
+touches them; they are written down here so they are not lost.
+
+| process            | restarts (PM2 `↺`) | uptime at the time |
+|--------------------|--------------------|--------------------|
+| `tibu-queue`       | 1106               | 36m                |
+| `test-site-queue`  | 737                | 29m                |
+| `dntwed-queue`     | 323                | 28m                |
+| `dntwed-staging-queue` | 323            | 30m                |
+
+A queue worker on `--max-time=3600` restarts about 24 times a day by design,
+so these counts may be weeks of planned recycles. They may also be a worker
+crashing and coming back. To tell which, on the server:
+
+```bash
+pm2 describe tibu-queue | grep -E 'restarts|created at|uptime'
+pm2 logs tibu-queue --lines 100 --nostream     # errors between restarts?
+grep -a 'App \[tibu-queue:' ~/.pm2/pm2.log | tail -20   # how far apart?
+```
+
+Restarts an hour apart are the recycle; restarts seconds apart, with an
+error in the log each time, are a crash loop worth fixing in that project.
+TFE's own processes were clean: 0 restarts since the deploy.

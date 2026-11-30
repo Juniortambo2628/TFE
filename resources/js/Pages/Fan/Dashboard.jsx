@@ -11,7 +11,7 @@ import ActiveLoanTile from '@/Components/Fan/ActiveLoanTile';
 import QuickActionsGrid from '@/Components/Common/QuickActionsGrid';
 import ContentCard from '@/Components/Common/ContentCard';
 import PillBadge from '@/Components/Common/PillBadge';
-import { formatDateTime, formatMoney } from '@/lib/utils';
+import { formatDateTime, formatMoney, paidLine } from '@/lib/utils';
 
 // Sprint 33 — map partner_status onto a PillBadge variant so the
 // Planned Budget tile can show status inline instead of stacking it
@@ -115,7 +115,7 @@ export default function Dashboard({ auth, nextAction = null, activeBudget, activ
                     value={formatMoney(stats.paid)}
                     icon="fa-credit-card"
                     accent="teal"
-                    subtext={stats.payments_count === 1 ? '1 payment' : `${stats.payments_count} payments`}
+                    subtext={paidLine(stats.payments_count, stats.paid)}
                 />
 
                 <StatCard
