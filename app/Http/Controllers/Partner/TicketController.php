@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Partner;
 use App\Http\Controllers\Controller;
 use App\Models\Ticket;
 use App\Models\TicketPurchase;
+use App\Support\TicketSeatLabel;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -61,7 +62,7 @@ class TicketController extends Controller
         $partnerId = $request->user()->id;
 
         $sales = TicketPurchase::query()
-            ->with('ticket', 'user')
+            ->with('ticket', 'user', 'seats')
             ->whereHas('ticket', fn ($q) => $q->where('partner_id', $partnerId))
             ->orderByDesc('created_at')
             ->get()
@@ -76,6 +77,8 @@ class TicketController extends Controller
                     'paid_with' => $p->paid_with,
                     'created_at' => $p->created_at,
                     'user' => $p->user ? ['name' => $p->user->name, 'email' => $p->user->email] : null,
+                    // What was bought: a whole box, or seats in the stands.
+                    'item' => $this->itemFor($p),
                     'match' => $p->ticket ? $p->ticket->home_team.' vs '.$p->ticket->away_team : null,
                     'venue' => $p->ticket->venue_name ?? null,
                 ];
@@ -85,6 +88,26 @@ class TicketController extends Controller
         return Inertia::render('Partner/TicketSales', [
             'sales' => $sales,
         ]);
+    }
+
+    /**
+     * "Skybox 6 · whole box", or "VIP · Block 110 · Row 3 · Seats 1–2". Built
+     * from the receipt snapshots, so it still reads right after the box or
+     * block itself is gone.
+     */
+    private function itemFor(TicketPurchase $p): ?string
+    {
+        if ($p->box_name) {
+            return $p->box_name.' · whole box';
+        }
+
+        $parts = array_filter([
+            $p->tier_name,
+            $p->block_code ? 'Block '.$p->block_code : null,
+            TicketSeatLabel::for($p->seats),
+        ]);
+
+        return $parts ? implode(' · ', $parts) : null;
     }
 
     private function format(Ticket $t): array

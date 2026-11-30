@@ -366,7 +366,9 @@
 .tfe-bowl__note {
     margin: 0;
     font-size: 0.7rem;
-    color: rgb(255 255 255 / 0.4);
+    /* 0.6, not 0.4: muted text is at least 58% white on the dark surfaces,
+       or it fails contrast (axe color-contrast). */
+    color: rgb(255 255 255 / 0.6);
 }
 
 /* ---- narrow viewports ---- */
@@ -417,4 +419,8 @@
 /* Hospitality boxes in the legend: glass, not a tier colour. */
 .tfe-bowl__swatch--glass {
     background: linear-gradient(135deg, rgb(220 230 236 / 0.9), rgb(220 230 236 / 0.35));
+}
+
+.tfe-bowl__legend-wide {
+    grid-column: 1 / -1;
 }

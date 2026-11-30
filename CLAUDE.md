@@ -1525,9 +1525,26 @@ at one price per fixture (`ticket_boxes`).
   books it. A box costs thousands.
 - From the VIP tier, the stage card offers "Hospitality box · from $X". There
   is no tier above VIP.
-- **Partners cannot create boxes yet.** Only `DemoTicketingPartnerSeeder`
-  makes them (12 per demo fixture, the halfway pair seating 12; demo prices
-  of 1.5x the VIP seat price). A fixture with none shows none.
+- **Partners manage them at Partner → Hospitality** (`/partner/hospitality`,
+  `Partner\HospitalityController`, `Pages/Partner/Hospitality.jsx`; ticketing
+  partners only, in their menu after Tickets). One match at a time: add,
+  edit, remove, mark booked elsewhere, put back on sale, and copy another
+  match's boxes (names, seats and prices, never bookings; a name already
+  there is skipped). The preview pane is the fan's own `StadiumBowl` on
+  `forTicket()`, so the partner sees exactly what a fan sees.
+  - Every action checks the fixture is the partner's and the box is that
+    fixture's (404 otherwise).
+  - **A box sold through TFE is the fan's order**: edit, remove and release
+    are refused (`TicketBox::isSoldHere()`), and the page offers none of them.
+    The partner sees the buyer and reference instead.
+  - `TicketBox::MAX_PER_FIXTURE` (24) because the map draws ONE row along the
+    main stand; `MAX_SEATS` 40. Codes are the next whole number on the
+    fixture, never reused. Names are unique per fixture.
+  - "Mark booked" locks the row, as the fan purchase does.
+  - The demo seeder still makes 12 per demo fixture (demo prices of 1.5x the
+    VIP seat price).
+- The partner Sales page says what each order bought (`item`: "Skybox 6 ·
+  whole box", or tier · block · seats), from the receipt snapshots.
 
 ### Tiered ticket inventory (Sprint 57)
 
@@ -2656,6 +2673,25 @@ tests/
   ternary without distinct `key`s on the two buttons. React keeps one
   element, the type flips during the click, and the browser submits the
   form: the ticket dialog's Continue bought the tickets (Nov 2026).
+- Never trust `.table-responsive` on a dashboard to scroll by itself. It is a
+  Bootstrap COMPONENT class, and dashboards load only the utilities, so it did
+  nothing: wide tables ran past their panel and `<main>` clipped the
+  right-hand columns (usually the actions) off phones. `primitives.css` now
+  defines it (`overflow-x: auto`, and `position: relative` so an absolutely
+  positioned child such as a `visually-hidden` header label stays inside
+  instead of making the whole page scroll sideways). Every wrapper carries
+  `tabIndex={0} role="region" aria-label=…`: a scroll area a keyboard cannot
+  reach fails axe (Nov 2026).
+- Never write a single-column grid as a bare `grid-template-columns: 1fr`.
+  A `1fr` track never shrinks below its content's minimum width, so one wide
+  child (a `<select>` with a long option) pushed `.tfe-split-grid` pages past
+  a phone's screen. `minmax(0, 1fr)` (Nov 2026).
+- Never put white text on a role accent other than the fan red. White on
+  amber, blue or teal is ~3.2–3.7:1. Use `var(--dv2-accent-ink)`, which is
+  near-black for partner, admin and institution (Nov 2026).
+- Never pass a React element as `DashboardHero`'s `action`. It takes
+  `{ label, icon, onClick }`; an element rendered an empty, unlabelled button
+  in the toolbar. A button passed as a hero CHILD goes to the toolbar as is.
 - Never answer an Inertia POST with `noContent()`/204 — the client has nothing
   to navigate to and silently stays put (Sprint 48, passkey login).
 - Never pin the CSRF token once at module load. Logging in regenerates the
