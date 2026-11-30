@@ -179,7 +179,11 @@ export function resolveTiers(payloadTiers, capacity) {
                 ...g,
                 name: row.name || g.name,
                 tierId: row.tier_id ?? null,
+                // The tier's BASE price, and what a fan is quoted for it: the
+                // cheapest block with room (equal until a partner sets stand
+                // prices; the server works it out, `TicketTier::fromPrice()`).
                 price: row.price ?? null,
+                fromPrice: row.from_price ?? row.price ?? null,
                 capacity: row.capacity ?? null,
                 sold: row.sold ?? null,
                 remaining: row.remaining ?? null,
@@ -467,6 +471,8 @@ function resolveBlocks(tier, index, payloadBlocks) {
                 remaining: null,
                 isSoldOut: false,
                 booked: tier.booked,
+                // No row of its own: the tier's price, like its occupancy.
+                price: tier.price,
                 inherited: true,
             };
         }
@@ -481,6 +487,8 @@ function resolveBlocks(tier, index, payloadBlocks) {
             remaining: row.remaining ?? null,
             isSoldOut: Boolean(row.is_sold_out),
             booked: typeof pct === 'number' ? Math.min(1, Math.max(0, pct / 100)) : null,
+            // Its stand's price where the partner set one, else the tier's.
+            price: row.price ?? tier.price,
             inherited: false,
         };
     });
@@ -634,9 +642,12 @@ export function blockView(tiers, tierKey, where, opts = {}) {
 /**
  * The upgrade on offer from `block` of `tierKey`: the nearest better tier
  * (tiers run best-first, VIP innermost) that can actually be bought — it has
- * a tier id, a price and seats left. The block offered is the one at the
+ * a tier id, prices and seats left. The block offered is the one at the
  * same place round the ground if it can be bought on its own, else that
- * tier's roomiest block. `extra` is the real price difference per seat.
+ * tier's roomiest. `extra` is the real per-seat difference between the two
+ * BLOCKS (stand prices included), and an upgrade has to cost more: a
+ * "better" block that is cheaper (a pricey stand in the tier below) is not
+ * an upgrade worth offering.
  *
  * Null when there is nothing better to buy. An offer is never invented:
  * no price on either side means no offer.
@@ -646,23 +657,26 @@ export function upgradeFor(tiers, tierKey, block) {
 
     if (idx <= 0 || !block) return null;
 
-    const from = tiers[idx];
+    const fromPrice = block.price ?? tiers[idx].price;
 
-    if (from.price === null || from.price === undefined) return null;
+    if (fromPrice === null || fromPrice === undefined) return null;
 
     for (let j = idx - 1; j >= 0; j -= 1) {
         const to = tiers[j];
 
         if (!to.tierId || to.isSoldOut || to.price === null || to.price === undefined) continue;
-        if (Number(to.price) <= Number(from.price)) continue;
 
         const same = blockAt(to, block.mid);
         const target = same && same.blockId && !same.isSoldOut ? same : bestBlock(to);
+        const offered = target || same;
+        const toPrice = offered?.price ?? to.price;
+
+        if (Number(toPrice) <= Number(fromPrice)) continue;
 
         return {
             tier: to,
-            block: target || same,
-            extra: Number(to.price) - Number(from.price),
+            block: offered,
+            extra: Number(toPrice) - Number(fromPrice),
         };
     }
 

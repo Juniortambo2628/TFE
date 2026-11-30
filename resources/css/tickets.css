@@ -425,3 +425,35 @@
 .hospitality-slab-head > div {
     flex: 1 1 260px;
 }
+
+/* Partner → Pricing: the stands × tiers grid. */
+.pricing-table th[scope='row'] {
+    white-space: nowrap;
+    font-weight: 600;
+    text-align: left;
+    padding-left: 16px;
+    padding-right: 16px;
+}
+
+.pricing-table td {
+    min-width: 120px;
+    vertical-align: top;
+}
+
+.pricing-table__base th,
+.pricing-table__base td {
+    background: rgb(255 255 255 / 0.03);
+}
+
+.pricing-table__meta {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+    font-size: 0.7rem;
+    color: rgb(255 255 255 / 0.6);
+    white-space: nowrap;
+}
+
+/* Text, not a border: the change from base reads in colour on the figure. */
+.pricing-table__meta .is-up { color: #f59e0b; }
+.pricing-table__meta .is-down { color: #34d399; }

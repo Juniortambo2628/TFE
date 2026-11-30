@@ -55,6 +55,11 @@ class TicketController extends Controller
             // Optional: without one the server picks the best block. Its
             // ownership is checked against the tier below, never trusted.
             'ticket_block_id' => ['nullable', 'integer'],
+            // The seat price the dialog showed the fan. Never used to SET the
+            // price (that comes from the block or tier); only to refuse a
+            // charge above it, e.g. when best available has to move the order
+            // to a dearer stand because the cheap seats have just gone.
+            'quoted_unit_price' => ['nullable', 'numeric', 'min:0'],
             // Seats the fan picked, as "row:number". Optional: without them
             // the server seats the order together where it can. Only with a
             // block, and checked against that block's grid and taken seats.
@@ -198,8 +203,18 @@ class TicketController extends Controller
             ]);
         }
 
-        // Price comes from the tier, never from the request.
-        $unit = (float) ($tier->price ?? $ticket->price);
+        // Price comes from the block (its stand's price, else the tier's),
+        // never from the request.
+        $unit = $block ? $block->unitPrice() : (float) ($tier->price ?? $ticket->price);
+
+        if (isset($data['quoted_unit_price']) && $unit > (float) $data['quoted_unit_price'] + 0.005) {
+            return back()->withErrors([
+                'quantity' => 'Seats at '.number_format((float) $data['quoted_unit_price'], 2)
+                    .' are no longer available for '.$data['quantity'].' together. The best now cost '
+                    .number_format($unit, 2).' each: check the price and pay again.',
+            ]);
+        }
+
         $total = round($unit * $data['quantity'], 2);
 
         $purchase = TicketPurchase::create([
@@ -341,6 +356,9 @@ class TicketController extends Controller
                 'key' => $tier->key,
                 'name' => $tier->name,
                 'price' => (float) $tier->price,
+                // What a fan is quoted: the cheapest block with room. Equal
+                // to `price` until a partner sets stand prices.
+                'from_price' => $tier->fromPrice(),
                 'capacity' => $tier->capacity,
                 'sold' => $tier->sold,
                 'remaining' => $tier->remaining,

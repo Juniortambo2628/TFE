@@ -22,12 +22,13 @@ use Illuminate\Database\QueryException;
 class TicketBlock extends Model
 {
     protected $fillable = [
-        'ticket_tier_id', 'code', 'stand', 'capacity', 'sold', 'sort_order',
+        'ticket_tier_id', 'code', 'stand', 'capacity', 'sold', 'price', 'sort_order',
     ];
 
     protected $casts = [
         'capacity' => 'integer',
         'sold' => 'integer',
+        'price' => 'decimal:2',
         'sort_order' => 'integer',
     ];
 
@@ -36,6 +37,16 @@ class TicketBlock extends Model
     public function tier(): BelongsTo
     {
         return $this->belongsTo(TicketTier::class, 'ticket_tier_id');
+    }
+
+    /**
+     * What a seat here costs: the stand price the partner set for this
+     * block, or the tier's price. The ONE place a block's price is decided;
+     * the purchase, the payload and the partner page all read it.
+     */
+    public function unitPrice(): float
+    {
+        return (float) ($this->price ?? $this->tier->price);
     }
 
     public function getRemainingAttribute(): int

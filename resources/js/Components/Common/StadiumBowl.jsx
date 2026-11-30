@@ -369,15 +369,19 @@ export default function StadiumBowl({
                                     Block {tooltip.block.code} ·{' '}
                                     {tooltip.seat.taken
                                         ? 'Taken'
-                                        : tooltip.tier.price != null
-                                            ? formatMoney(tooltip.tier.price, bowl.currency)
+                                        : tooltip.block.price != null
+                                            ? formatMoney(tooltip.block.price, bowl.currency)
                                             : 'Free'}
                                 </span>
                             </>
                         ) : (
                             <>
                                 <strong>Block {tooltip.block.code} · {tooltip.block.standName}</strong>
-                                <span>{tooltip.tier.name} · {blockFigure(tooltip.tier, tooltip.block, live)}</span>
+                                <span>
+                                    {tooltip.tier.name}
+                                    {tooltip.block.price != null && ` · ${formatMoney(tooltip.block.price, bowl.currency)}`}
+                                    {' · '}{blockFigure(tooltip.tier, tooltip.block, live)}
+                                </span>
                             </>
                         )}
                     </div>
@@ -422,9 +426,12 @@ export default function StadiumBowl({
                                 />
                                 <span className="tfe-bowl__legend-name">{tier.name}</span>
 
-                                {tier.price !== null && tier.price !== undefined && (
+                                {tier.fromPrice !== null && tier.fromPrice !== undefined && (
                                     <span className="tfe-bowl__legend-price">
-                                        {formatMoney(tier.price, bowl.currency)}
+                                        {/* "from" once stand prices differ: the
+                                            cheapest block with room, as quoted. */}
+                                        {priceVaries(tier) && 'from '}
+                                        {formatMoney(tier.fromPrice, bowl.currency)}
                                     </span>
                                 )}
 
@@ -505,7 +512,9 @@ function FocusCard({
     seatsOpen, mySeats, upgrade, onUpgrade, boxOffer, onBoxOffer,
     onPick, onSit, onStand, onStep, onNext, onClose,
 }) {
-    const priced = tier.price !== null && tier.price !== undefined;
+    // The block's own price: its stand's, else the tier's.
+    const price = block.price ?? tier.price;
+    const priced = price !== null && price !== undefined;
     const where = `${block.standName} · Block ${block.code}`;
 
     return (
@@ -531,7 +540,7 @@ function FocusCard({
                         </strong>
                     </div>
                     {priced && (
-                        <span className="tfe-bowl__card-price">{formatMoney(tier.price, currency)}</span>
+                        <span className="tfe-bowl__card-price">{formatMoney(price, currency)}</span>
                     )}
                 </div>
 
@@ -687,6 +696,13 @@ function BoxCard({
             </button>
         </section>
     );
+}
+
+/** Do this tier's blocks cost different amounts (stand prices set)? */
+function priceVaries(tier) {
+    const prices = new Set((tier.blocks || []).map((b) => b.price).filter((p) => p !== null && p !== undefined));
+
+    return prices.size > 1;
 }
 
 /**

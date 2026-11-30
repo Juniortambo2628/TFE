@@ -59,10 +59,14 @@ class StadiumBowlService
             'remaining' => $t->remaining,
             'sold_pct' => $t->sold_pct,
             'is_sold_out' => $t->is_sold_out,
+            'from_price' => $t->fromPrice(),
             // Numbered blocks with their own counts — fixture payloads only.
             // An aggregate across matches has no single block to buy from,
             // and the client then shows the tier's figure, marked as such.
+            // Each block is handed its tier, which unitPrice() reads; loaded
+            // per block, that was 128 queries a fixture.
             'blocks' => ($t->relationLoaded('blocks') ? $t->blocks : $t->blocks()->get())
+                ->each(fn (TicketBlock $b) => $b->setRelation('tier', $t))
                 ->map(fn (TicketBlock $b) => [
                     'id' => $b->id,
                     'code' => $b->code,
@@ -72,6 +76,8 @@ class StadiumBowlService
                     'remaining' => $b->remaining,
                     'sold_pct' => $b->sold_pct,
                     'is_sold_out' => $b->is_sold_out,
+                    // What a seat here costs: the stand price, else the tier's.
+                    'price' => $b->unitPrice(),
                 ])->values()->all(),
         ])->all(), 'fixture', $ticket->currency, $this->boxes($ticket));
     }

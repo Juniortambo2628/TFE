@@ -29,7 +29,9 @@ function fromPrice(ticket) {
 
     if (!pool.length) return ticket.price;
 
-    return pool.reduce((lo, t) => Math.min(lo, Number(t.price)), Infinity);
+    // A tier's own "from" price: with stand prices set, its cheapest block
+    // with room can be below (or above) the tier's base price.
+    return pool.reduce((lo, t) => Math.min(lo, Number(t.from_price ?? t.price)), Infinity);
 }
 
 export default function TicketsIndex({ auth, tickets = [], purchases = [] }) {
@@ -145,11 +147,11 @@ function PurchaseModal({ ticket, onClose }) {
     // opening the dialog is most likely after.
     const defaultTier = [...tiers]
         .filter((t) => !t.is_sold_out)
-        .sort((a, b) => a.price - b.price)[0] || tiers[0] || null;
+        .sort((a, b) => (a.from_price ?? a.price) - (b.from_price ?? b.price))[0] || tiers[0] || null;
 
     const [step, setStep] = React.useState('seats');
 
-    const { data, setData, post, processing, reset, errors } = useForm({
+    const { data, setData, post, processing, reset, errors, transform } = useForm({
         quantity: 1,
         ticket_tier_id: defaultTier?.id ?? null,
         // Null = "best available": the server seats the order in the block
@@ -205,6 +207,9 @@ function PurchaseModal({ ticket, onClose }) {
 
     const submit = (e) => {
         e.preventDefault();
+        // The price this dialog showed: the server never charges above it
+        // (it refuses instead, if the cheap seats went in the meantime).
+        transform((d) => ({ ...d, quoted_unit_price: d.ticket_box_id ? null : unit }));
         post(route('fan.tickets.buy', ticket.id), {
             preserveScroll: true,
             onSuccess: () => { toast.success('Ticket booked — check your e-Ticket'); reset(); onClose(); },
@@ -218,9 +223,11 @@ function PurchaseModal({ ticket, onClose }) {
     // The picked block, read from the same bowl payload the map draws.
     const bowlTier = ticket.bowl?.tiers?.find((t) => t.tier_id === data.ticket_tier_id);
     const block = bowlTier?.blocks?.find((b) => b.id === data.ticket_block_id) || null;
-    // An untiered legacy fixture still prices off the ticket row. A block
-    // costs its tier's price.
-    const unit = Number(tier ? tier.price : ticket.price);
+    // A picked block costs its own price (its stand's, else the tier's);
+    // "best available" is quoted at the tier's from-price, the cheapest block
+    // with room, which is the block the server picks first. An untiered
+    // legacy fixture still prices off the ticket row.
+    const unit = Number(block?.price ?? (tier ? (tier.from_price ?? tier.price) : ticket.price));
     // The same upgrade the map's card offers, for a fan who skipped the map:
     // from the picked block, or the tier's halfway-line block.
     const upgrade = (() => {
@@ -352,7 +359,8 @@ function PurchaseModal({ ticket, onClose }) {
                         >
                             {tiers.map((t) => (
                                 <option key={t.id} value={t.id} disabled={t.is_sold_out}>
-                                    {t.name} — {formatMoney(t.price, ticket.currency)}
+                                    {t.name} — {t.from_price != null && t.from_price !== t.price ? 'from ' : ''}
+                                    {formatMoney(t.from_price ?? t.price, ticket.currency)}
                                     {t.is_sold_out ? ' · sold out' : ` · ${formatNumber(t.remaining)} left`}
                                 </option>
                             ))}
