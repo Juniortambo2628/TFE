@@ -3,10 +3,17 @@ import { Head, Link } from '@inertiajs/react';
 import FanLayout from '@/Layouts/FanLayout';
 import DashboardHero from '@/Components/Common/DashboardHero';
 import { formatMoney, formatKickoff, statusLabel } from '@/lib/utils';
+import { METHOD_LABELS } from '@/lib/ticketOrder';
 import '../../../../css/fan/fan-pages.css';
 import '../../../../css/tickets.css';
 
 const KICK = (s) => formatKickoff(s);
+
+const PILL = {
+    pending_payment: 'tfe-pill--pending',
+    confirmed: 'tfe-pill--approved',
+    refund_due: 'tfe-pill--info',
+};
 
 export default function TicketsPurchases({ auth, purchases = [] }) {
     return (
@@ -37,7 +44,7 @@ export default function TicketsPurchases({ auth, purchases = [] }) {
                     {purchases.map((p) => (
                         <article key={p.id} className="ticket-stub">
                             <div className="ticket-stub__band">
-                                <span className="tfe-pill tfe-pill--approved">{statusLabel(p.status)}</span>
+                                <span className={`tfe-pill ${PILL[p.status] || ''}`}>{statusLabel(p.status)}</span>
                                 <span className="ticket-stub__ref">Ref {p.reference}</span>
                             </div>
                             <div className="ticket-stub__body">
@@ -74,9 +81,20 @@ export default function TicketsPurchases({ auth, purchases = [] }) {
                                     <strong>{formatMoney(p.total, p.currency)}</strong>
                                 </div>
                                 <div>
-                                    <span className="ticket-stub__label">Paid with</span>
-                                    <strong>{(p.paid_with || 'card').replace('_', ' ')}</strong>
+                                    <span className="ticket-stub__label">{p.status === 'pending_payment' ? 'Paying with' : 'Paid with'}</span>
+                                    <strong>{METHOD_LABELS[p.paid_with] || METHOD_LABELS.card}</strong>
                                 </div>
+                            </div>
+                            <div className="ticket-stub__actions">
+                                {p.status === 'pending_payment' ? (
+                                    <Link href={route('fan.tickets.orders.show', p.id)} className="tfe-btn tfe-btn--filled tfe-btn--sm">
+                                        <i className="fas fa-lock" aria-hidden="true" /> Pay now
+                                    </Link>
+                                ) : (
+                                    <Link href={route('fan.tickets.orders.show', p.id)} className="tfe-btn tfe-btn--sm">
+                                        View order
+                                    </Link>
+                                )}
                             </div>
                         </article>
                     ))}

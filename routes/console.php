@@ -2,6 +2,7 @@
 
 use App\Models\Booking;
 use App\Models\EventRsvp;
+use App\Models\TicketPurchase;
 use App\Notifications\BookingHoldExpiringNotification;
 use App\Support\ActivityNotifier;
 use Illuminate\Foundation\Inspiring;
@@ -47,6 +48,16 @@ Artisan::command('bookings:remind-expiring', function () {
 })->purpose('Remind fans whose booking hold ends within 12 hours');
 
 Schedule::command('bookings:remind-expiring')->hourly()->withoutOverlapping()->onOneServer();
+
+Artisan::command('tickets:release-holds', function () {
+    $released = TicketPurchase::releaseLapsed();
+    $this->info("Released {$released} unpaid ticket hold(s).");
+})->purpose('Give back the seats of ticket orders not paid in time');
+
+// Unpaid ticket holds give their seats back once their time is up (Nov 2026).
+// Fixtures also release their own lazily when read or sold, so a dev install
+// with no scheduler still frees seats.
+Schedule::command('tickets:release-holds')->everyMinute()->withoutOverlapping()->onOneServer();
 
 // Sprint 70 — remind fans the day before an event they said they're
 // attending. Once per RSVP (event_rsvps.reminded_at).

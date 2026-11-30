@@ -95,6 +95,7 @@ class DashboardController extends Controller
         $stats['total_revenue'] = $stats['revenue'];
 
         $sales = TicketPurchase::query()
+            ->paid()
             ->whereHas('ticket', fn ($q) => $q->where('partner_id', $partnerId))
             ->with('ticket')
             ->orderByDesc('created_at')

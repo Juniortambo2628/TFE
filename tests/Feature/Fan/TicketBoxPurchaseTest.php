@@ -60,7 +60,7 @@ class TicketBoxPurchaseTest extends TestCase
 
         $this->actingAs(User::factory()->create())
             ->post(route('fan.tickets.buy', $ticket->id), ['quantity' => 1, 'ticket_box_id' => $box->id])
-            ->assertRedirect(route('fan.tickets.purchases'));
+            ->assertRedirectContains('/fan/tickets/orders/');
 
         $purchase = TicketPurchase::sole();
         $this->assertSame('4320.00', $purchase->total, 'The box price, never quantity x tier price.');

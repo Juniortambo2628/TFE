@@ -26,7 +26,10 @@ class MpesaService
     /** A push this old with no callback is treated as expired (STK prompts time out ~60s). */
     public const PENDING_TTL_MINUTES = 15;
 
-    public function __construct(private BookingSettlement $settlement) {}
+    public function __construct(
+        private BookingSettlement $settlement,
+        private TicketSettlement $tickets,
+    ) {}
 
     public function configured(): bool
     {
@@ -223,6 +226,13 @@ class MpesaService
             $payment->update(['gateway_receipt' => $receipt]);
         }
 
+        // A ticket order (Nov 2026) settles through its own path.
+        if ($payment->ticket_purchase_id && ($purchase = $payment->ticketPurchase)) {
+            $this->tickets->settle($purchase, $payment->transaction_id, 'mpesa', $payment);
+
+            return 'completed';
+        }
+
         $booking = $payment->booking;
         if (! $booking) {
             // The booking is gone; keep the money's record honest either way.
@@ -241,6 +251,23 @@ class MpesaService
         );
 
         return 'completed';
+    }
+
+    /**
+     * Recover a push whose callback never came: once the prompt is past its
+     * ~60s life, ask Safaricom directly, at most once per payment per 30s.
+     * The booking page and the ticket checkout page both call this on their
+     * poll, so a lost callback cannot leave either stuck.
+     */
+    public function recover(Payment $payment): void
+    {
+        if ($payment->status === 'pending'
+            && $payment->gateway_reference
+            && $payment->created_at->lt(now()->subSeconds(75))
+            && Cache::add('mpesa:query:'.$payment->id, 1, 30)) {
+            $this->applyResult($payment, $this->stkQuery($payment->gateway_reference));
+            $payment->refresh();
+        }
     }
 
     private function client()

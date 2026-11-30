@@ -10,6 +10,7 @@ import TfeModal from '@/Components/Common/TfeModal';
 import SeatPicker from '@/Components/Fan/SeatPicker';
 import { formatMoney, formatNumber, formatKickoff } from '@/lib/utils';
 import { blockAt, describeSeats, resolveTiers, upgradeFor, viewpoint } from '@/lib/stadiumBowl';
+import { HOLD_MINUTES, METHOD_LABELS } from '@/lib/ticketOrder';
 import '../../../../css/fan/fan-pages.css';
 import '../../../../css/tickets.css';
 
@@ -151,7 +152,7 @@ function PurchaseModal({ ticket, onClose }) {
 
     const [step, setStep] = React.useState('seats');
 
-    const { data, setData, post, processing, reset, errors, transform } = useForm({
+    const { data, setData, post, processing, errors, transform } = useForm({
         quantity: 1,
         ticket_tier_id: defaultTier?.id ?? null,
         // Null = "best available": the server seats the order in the block
@@ -162,7 +163,10 @@ function PurchaseModal({ ticket, onClose }) {
         seats: [],
         // A hospitality box, bought whole; set instead of a tier/block.
         ticket_box_id: null,
-        paid_with: 'card',
+        // Only methods this match can actually be paid with (server-sent).
+        paid_with: ticket?.checkout?.methods?.[0] ?? 'card',
+        // The Safaricom number an M-Pesa prompt goes to.
+        phone: '',
     });
 
     // The picked block's seat map, fetched when a block is picked: a fixture
@@ -210,10 +214,11 @@ function PurchaseModal({ ticket, onClose }) {
         // The price this dialog showed: the server never charges above it
         // (it refuses instead, if the cheap seats went in the meantime).
         transform((d) => ({ ...d, quoted_unit_price: d.ticket_box_id ? null : unit }));
+        // The server holds the seats, then starts payment: the fan lands on
+        // the order page (or Paystack's checkout, which returns there).
         post(route('fan.tickets.buy', ticket.id), {
             preserveScroll: true,
-            onSuccess: () => { toast.success('Ticket booked — check your e-Ticket'); reset(); onClose(); },
-            onError: () => toast.error('Could not complete your booking'),
+            onError: () => toast.error('Could not hold those seats'),
         });
     };
 
@@ -239,6 +244,8 @@ function PurchaseModal({ ticket, onClose }) {
             || blockAt(mine, viewpoint('halfway').angle);
         return upgradeFor(resolved, mine.key, from);
     })();
+
+    const payMethods = ticket.checkout?.methods || [];
 
     const seatsLeft = block ? block.remaining : (tier ? tier.remaining : ticket.remaining);
     const maxQty = Math.max(1, Math.min(10, seatsLeft));
@@ -301,7 +308,7 @@ function PurchaseModal({ ticket, onClose }) {
                             Continue
                         </button>
                     ) : (
-                        <button key="pay" type="submit" form="ticket-purchase-form" disabled={processing} className="tfe-btn tfe-btn--filled">
+                        <button key="pay" type="submit" form="ticket-purchase-form" disabled={processing || payMethods.length === 0} className="tfe-btn tfe-btn--filled">
                             <i className="fas fa-lock" /> Pay {formatMoney(total, ticket.currency)}
                         </button>
                     )}
@@ -432,16 +439,33 @@ function PurchaseModal({ ticket, onClose }) {
                 )}
                 {errors.quantity && <p className="tfe-form-error">{errors.quantity}</p>}
 
-                <label className="tfe-form-label" htmlFor="paid_with" style={{ marginTop: 16 }}>Pay with</label>
-                <select
-                    id="paid_with" className="tfe-select"
-                    value={data.paid_with}
-                    onChange={(e) => setData('paid_with', e.target.value)}
-                >
-                    <option value="card">Debit / Credit card</option>
-                    <option value="virtual_card">Ecobank virtual card</option>
-                    <option value="mpesa">M-PESA</option>
-                </select>
+                {payMethods.length === 0 ? (
+                    <p className="tfe-form-error" style={{ marginTop: 16 }}>Online payment is not available for this match yet.</p>
+                ) : (
+                    <>
+                        <label className="tfe-form-label" htmlFor="paid_with" style={{ marginTop: 16 }}>Pay with</label>
+                        <select
+                            id="paid_with" className="tfe-select"
+                            value={data.paid_with}
+                            onChange={(e) => setData('paid_with', e.target.value)}
+                        >
+                            {payMethods.map((m) => <option key={m} value={m}>{METHOD_LABELS[m] || m}</option>)}
+                        </select>
+                    </>
+                )}
+                {errors.paid_with && <p className="tfe-form-error">{errors.paid_with}</p>}
+
+                {data.paid_with === 'mpesa' && (
+                    <>
+                        <label className="tfe-form-label" htmlFor="ticket-phone" style={{ marginTop: 12 }}>M-Pesa number</label>
+                        <input
+                            id="ticket-phone" type="tel" inputMode="tel" autoComplete="tel"
+                            className="tfe-input" placeholder="0712 345 678"
+                            value={data.phone}
+                            onChange={(e) => setData('phone', e.target.value)}
+                        />
+                    </>
+                )}
 
                 {upgrade && !box && (
                     <p className="tfe-form-help ticket-modal__upgrade">
@@ -466,7 +490,10 @@ function PurchaseModal({ ticket, onClose }) {
                     <strong>{formatMoney(total, ticket.currency)}</strong>
                 </div>
 
-                <p className="ticket-modal__disclaimer">Demo purchase — no real card is charged. Reference is generated on confirm.</p>
+                <p className="ticket-modal__disclaimer">
+                    Your seats are held for {HOLD_MINUTES} minutes while you pay.
+                    {ticket.checkout?.mode === 'demo' && ' Demo checkout: no money moves.'}
+                </p>
                 </>)}
             </form>
         </TfeModal>
