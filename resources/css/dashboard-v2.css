@@ -372,7 +372,8 @@ body:has(.tfe-dv2) .command-menu-trigger { display: none; }
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: var(--dv2-faint);
+    /* muted, not faint: faint measured 3.59:1 on the panel (axe). */
+    color: var(--dv2-muted);
 }
 .tfe-dv2-panel__list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
 .tfe-dv2-panel__row {
@@ -403,7 +404,7 @@ a.tfe-dv2-panel__row:hover { background: rgba(255, 255, 255, 0.04); color: #fff;
 .tfe-dv2-panel__rowtext { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-top: 1px; font-size: 0.86rem; font-weight: 500; }
 .tfe-dv2-panel__rowtext small { font-size: 0.76rem; font-weight: 400; color: var(--dv2-muted); line-height: 1.4; }
 .tfe-dv2-panel__rowtext small:not(.tfe-dv2-panel__time) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.tfe-dv2-panel__rowtext .tfe-dv2-panel__time { color: var(--dv2-faint); }
+.tfe-dv2-panel__rowtext .tfe-dv2-panel__time { color: var(--dv2-muted); }
 .tfe-dv2-panel__dot { flex: none; width: 7px; height: 7px; margin-top: 6px; border-radius: 50%; background: var(--dv2-accent); }
 .tfe-dv2-panel__empty { margin: 0; padding: 4px 8px; font-size: 0.84rem; color: var(--dv2-muted); }
 

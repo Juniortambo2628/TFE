@@ -2689,6 +2689,10 @@ tests/
 - Never put white text on a role accent other than the fan red. White on
   amber, blue or teal is ~3.2–3.7:1. Use `var(--dv2-accent-ink)`, which is
   near-black for partner, admin and institution (Nov 2026).
+- Never colour TEXT with `--dv2-faint` (38% white). It measures ~3.5:1 on
+  the dashboard surfaces; text takes `--dv2-muted` (58%). Faint is for
+  hairlines and decorative icons. The side panel's labels and times used it
+  and failed axe on every admin and fan page at ≥1280px (Nov 2026).
 - Never pass a React element as `DashboardHero`'s `action`. It takes
   `{ label, icon, onClick }`; an element rendered an empty, unlabelled button
   in the toolbar. A button passed as a hero CHILD goes to the toolbar as is.
