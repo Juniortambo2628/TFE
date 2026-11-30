@@ -504,6 +504,9 @@
 
 /* ========== Suggested Matches Section ========== */
 .suggested-matches-section {
+    /* Space above as well: after the loan tile the heading sat flush
+       against it. */
+    margin-top: 2rem;
     margin-bottom: 2rem;
 }
 

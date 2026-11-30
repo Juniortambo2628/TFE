@@ -32,6 +32,19 @@
     height: 72px;
 }
 
+/* The logo never gives way (Nov 2026). On a phone the tournament switcher
+   shrank the logo's flex box to 32px wide while the image kept its 80px
+   height, so the round logo was squeezed into a sliver. The actions shrink
+   instead. */
+.tfe-header .logo { flex-shrink: 0; }
+.tfe-header .tfe-logo-img { aspect-ratio: 1; object-fit: contain; }
+.tfe-header .tfe-header-actions { min-width: 0; }
+/* With the switcher beside it on a phone, a smaller logo leaves the row
+   room for the switcher and the menu button. */
+@media (max-width: 575.98px) {
+    .tfe-header:has(.tournament-switcher) .tfe-logo-img { height: 60px; }
+}
+
 @media (max-width: 991.98px) {
     .header.tfe-header {
         padding: 15px 0;

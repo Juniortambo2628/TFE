@@ -443,6 +443,49 @@ a.tfe-dv2-panel__row:hover { background: rgba(255, 255, 255, 0.04); color: #fff;
 .tfe-dv2 .tfe-tile__label { margin-top: 2px; font-size: 0.9rem; font-weight: 500; color: rgba(255, 255, 255, 0.82); text-transform: none; letter-spacing: 0; }
 .tfe-dv2 .tfe-tile__subtext { margin-top: 2px; font-size: 0.76rem; color: var(--dv2-muted); }
 
+/* A narrow tile (four across beside the side panel): the icon goes above
+   the figure, so a money value has the tile's full width. Beside the icon
+   "$4,250.00" was cut to "$4,250…". The tile is a size container, so this
+   follows the tile's own width, not the window's. */
+@media (min-width: 768px) {
+    @container (width < 240px) {
+        .tfe-dv2 .tfe-tile__head { grid-row: auto; grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 12px; }
+        .tfe-dv2 .tfe-tile > :not(.tfe-tile__head) { grid-column: 1 / -1; }
+    }
+}
+
+/* Quick actions (Nov 2026): a grid of compact tiles, icon over label, on
+   the neutral card with the accent on the icon. They were full-width
+   rows washed in red, inside the slab's padding AND the grid's own, so a
+   half-width card held one narrow centred column of six bars. */
+.tfe-dv2 .tfe-slab__body > .tfe-quick-actions-grid { padding: 0; }
+.tfe-dv2 .tfe-quick-actions-grid { gap: 10px; }
+.tfe-dv2 .tfe-quick-actions-grid > * { flex: 1 1 128px; }
+.tfe-dv2 .tfe-quick-action {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--dv2-border);
+    box-shadow: none;
+}
+.tfe-dv2 .tfe-quick-action:hover {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow: none;
+}
+.tfe-dv2 .tfe-quick-action__icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--dv2-accent-text, var(--dv2-accent));
+    font-size: 0.9rem;
+}
+.tfe-dv2 .tfe-quick-action__label { font-weight: 500; font-size: 0.86rem; }
+
 /* Content cards. */
 .tfe-dv2 .tfe-slab {
     border-radius: 24px;
@@ -472,11 +515,35 @@ a.tfe-dv2-panel__row:hover { background: rgba(255, 255, 255, 0.04); color: #fff;
     .tfe-dv2 .tfe-stat-grid,
     .tfe-dv2 .summary-cards-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .tfe-dv2 .summary-cards-grid > * { min-width: 0; }
-    .tfe-dv2 .tfe-tile { display: flex; flex-direction: column; gap: 10px; padding: 14px; }
-    .tfe-dv2 .tfe-tile__head { flex-direction: row; justify-content: space-between; width: 100%; }
-    .tfe-dv2 .tfe-tile__icon { width: 36px; height: 36px; border-radius: 10px; }
-    .tfe-dv2 .tfe-tile__value { font-size: min(1.3rem, 12cqw); }
-    .tfe-dv2 .tfe-tile__label { font-size: 0.82rem; }
+    /* Compact (Nov 2026): the icon and label share the top line and the
+       figure sits under them, full width. The tall tile (icon, then value,
+       label, subtext stacked) made four tiles fill a phone's first screen
+       on every dashboard page. The two wrappers step aside
+       (display: contents) so their children place on one grid. */
+    .tfe-dv2 .tfe-tile {
+        display: grid;
+        grid-template-columns: 26px minmax(0, 1fr) auto;
+        /* A status pill sits on the bottom line, beside the subtext: next
+           to the label it cut it to "Plann…", next to the figure it cut
+           "$4,250.00" to "$4,250…". */
+        grid-template-areas: "icon label label" "value value value" "sub sub pill";
+        align-items: center;
+        column-gap: 8px;
+        row-gap: 6px;
+        padding: 12px 14px;
+    }
+    .tfe-dv2 .tfe-tile__head,
+    /* Only an unnamed wrapper: some pages put the value, label and
+       subtext straight in the tile, and those must keep their boxes. */
+    .tfe-dv2 .tfe-tile > div:not([class*="tfe-tile__"]) { display: contents; }
+    .tfe-dv2 .tfe-tile__icon { grid-area: icon; width: 26px; height: 26px; border-radius: 8px; font-size: 0.72rem; }
+    .tfe-dv2 .tfe-tile__head > :not(.tfe-tile__icon) { grid-area: pill; justify-self: end; }
+    .tfe-dv2 .tfe-tile__label { grid-area: label; margin: 0; font-size: 0.78rem; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tfe-dv2 .tfe-tile__value { grid-area: value; font-size: min(1.3rem, 13cqw); }
+    .tfe-dv2 .tfe-tile__subtext { grid-area: sub; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* An odd last tile takes the whole row rather than half of it. */
+    .tfe-dv2 .tfe-stat-grid > .tfe-tile:last-child:nth-child(odd),
+    .tfe-dv2 .summary-cards-grid > .tfe-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
     .tfe-dv2-hero__icon { width: 40px; height: 40px; border-radius: 12px; font-size: 0.95rem; }
     .tfe-dv2-hero__row { align-items: flex-start; gap: 12px; }
 }
@@ -602,6 +669,58 @@ body:has(.tfe-dv2[data-role='institution']) .tfe-tabbar--dashboard { --tfe-tabba
 }
 .tfe-dv2 .activity-icon i { font-size: 15px; color: var(--dv2-accent-text); }
 .tfe-dv2 .payment-item + .payment-item { border-top: 1px solid var(--dv2-border); }
+
+/* Activity and payment rows are links to the booking or order (Nov 2026),
+   with the same icon chip, the name taking the room and the amount and
+   date on the right. The activity label was a green "badge" holding the
+   raw package type ("package Booking"); it is the package name now. */
+.tfe-dv2 a.activity-item,
+.tfe-dv2 a.payment-item {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-inline: -10px;
+    padding: 12px 10px;
+    border-radius: 14px;
+    color: inherit;
+    text-decoration: none;
+    transition: background 0.15s;
+}
+.tfe-dv2 a.activity-item:hover,
+.tfe-dv2 a.payment-item:hover,
+.tfe-dv2 a.activity-item:focus-visible,
+.tfe-dv2 a.payment-item:focus-visible { background: rgba(255, 255, 255, 0.04); }
+.tfe-dv2 .payment-item__icon {
+    width: 36px;
+    height: 36px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: var(--dv2-accent-soft);
+    color: var(--dv2-accent-text);
+    margin-right: 12px;
+}
+.tfe-dv2 .activity-info,
+.tfe-dv2 .payment-info { flex: 1; min-width: 0; }
+.tfe-dv2 .activity-title,
+.tfe-dv2 .payment-title { margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tfe-dv2 .activity-label,
+.tfe-dv2 .payment-package {
+    display: block;
+    padding: 0;
+    background: none;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--dv2-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.tfe-dv2 .activity-details,
+.tfe-dv2 .payment-details { flex: none; margin-left: 12px; text-align: right; }
+.tfe-dv2 .activity-date,
+.tfe-dv2 .payment-date { color: var(--dv2-muted); }
 
 /* Four stat tiles never leave one alone on a second row: four across when
    there is room, otherwise two by two. */

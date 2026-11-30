@@ -212,3 +212,14 @@
         right: -8px;
     }
 }
+
+/* Phones (Nov 2026): the trigger shrinks to fit beside the logo and the
+   menu button. At a fixed ~220px it pushed the menu button off a 390px
+   screen. The status chip goes (the menu lists every status), and a long
+   name truncates rather than widening the pill. */
+@media (max-width: 575.98px) {
+    .tournament-switcher { min-width: 0; max-width: 100%; }
+    .tournament-switcher-trigger { max-width: 100%; padding: 0.5rem 0.75rem; }
+    .tournament-switcher-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .tournament-switcher-status { display: none; }
+}

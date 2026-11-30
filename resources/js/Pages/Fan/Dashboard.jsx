@@ -115,7 +115,7 @@ export default function Dashboard({ auth, nextAction = null, activeBudget, activ
                     value={formatMoney(stats.paid)}
                     icon="fa-credit-card"
                     accent="teal"
-                    subtext={`${stats.payments_count} transactions`}
+                    subtext={stats.payments_count === 1 ? '1 payment' : `${stats.payments_count} payments`}
                 />
 
                 <StatCard
@@ -195,7 +195,7 @@ export default function Dashboard({ auth, nextAction = null, activeBudget, activ
                         <div className="activity-list">
                             {activities && activities.length > 0 ? (
                                 activities.map(activity => (
-                                    <div key={activity.id} className="activity-item">
+                                    <Link key={activity.id} href={activity.href || route('fan.journey')} className="activity-item activity-item--link">
                                         <div className="activity-icon">
                                             <i className={`fas ${activity.type === 'payment' ? 'fa-credit-card' : 'fa-ticket-alt'}`}></i>
                                         </div>
@@ -204,10 +204,10 @@ export default function Dashboard({ auth, nextAction = null, activeBudget, activ
                                             <div className="activity-label">{activity.description}</div>
                                         </div>
                                         <div className="activity-details">
-                                            <div className="activity-amount">{formatMoney(activity.amount)}</div>
+                                            <div className="activity-amount">{formatMoney(activity.amount, activity.currency)}</div>
                                             <div className="activity-date">{activity.date}</div>
                                         </div>
-                                    </div>
+                                    </Link>
                                 ))
                             ) : (
                                 <div className="empty-state">
@@ -222,21 +222,24 @@ export default function Dashboard({ auth, nextAction = null, activeBudget, activ
                     {/* Payment History */}
                     <ContentCard
                         title="Payment History"
-                        subtitle={recentPayments?.length ? `${recentPayments.length} recent payments` : null}
+                        subtitle={recentPayments?.length ? 'Your latest payments, for trips and tickets' : null}
                     >
                         <div className="payments-list">
                              {recentPayments && recentPayments.length > 0 ? (
                                  recentPayments.map(payment => (
-                                     <div key={payment.id} className="payment-item d-flex justify-content-between py-2">
+                                     <Link key={payment.id} href={payment.href || route('fan.wallet')} className="payment-item">
+                                        <span className="payment-item__icon" aria-hidden="true">
+                                            <i className={`fas ${payment.method === 'mpesa' ? 'fa-mobile-alt' : 'fa-credit-card'}`} />
+                                        </span>
                                         <div className="payment-info">
-                                            <div className="payment-title font-weight-bold">{payment.description || 'Payment'}</div>
-                                            <div className="payment-package text-muted small">{payment.reference}</div>
+                                            <div className="payment-title">{payment.description || 'Payment'}</div>
+                                            <div className="payment-package">{payment.reference}</div>
                                         </div>
-                                        <div className="payment-details text-end">
-                                            <div className="payment-amount">{formatMoney(payment.amount)}</div>
-                                            <div className="payment-date small text-white-50">{formatDateTime(payment.created_at)}</div>
+                                        <div className="payment-details">
+                                            <div className="payment-amount">{formatMoney(payment.amount, payment.currency)}</div>
+                                            <div className="payment-date">{formatDateTime(payment.paid_at)}</div>
                                         </div>
-                                    </div>
+                                    </Link>
                                 ))
                             ) : (
                                  <div className="empty-state">

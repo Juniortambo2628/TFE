@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Budget;
 use App\Models\LoanApplication;
+use App\Models\Payment;
 use App\Models\PaymentSchedule;
 use App\Models\Tribe;
 use App\Models\TribeMember;
@@ -53,8 +54,13 @@ class DashboardController extends Controller
             ->where('tournament_id', $tournamentId)->sum('amount_paid');
         $totalDue = (float) PaymentSchedule::where('user_id', $userId)
             ->where('status', 'pending')->sum('amount');
-        $completedPaymentsCount = Booking::where('user_id', $userId)
-            ->where('tournament_id', $tournamentId)->where('amount_paid', '>', 0)->count();
+        // Payments received toward this tournament's bookings: the count
+        // beside "Total Paid". It used to count bookings with anything paid
+        // and call them transactions.
+        $completedPaymentsCount = Payment::where('user_id', $userId)
+            ->where('status', 'completed')
+            ->whereHas('booking', fn ($q) => $q->where('tournament_id', $tournamentId))
+            ->count();
         $installmentsCount = PaymentSchedule::where('user_id', $userId)->count();
 
         // Joined-tribes count reflects what the fan can see on the Tribes
@@ -74,10 +80,37 @@ class DashboardController extends Controller
             'joined_tribes_count' => $joinedTribesCount,
         ];
 
-        // Payment history lives with the fan's partners; TFE surfaces booking
-        // activity only. `recentPayments` is kept as an empty collection so
-        // downstream Inertia props don't need to be reshuffled.
-        $recentPayments = collect();
+        // The fan's latest payments: bookings paid in the app (Sprint 65) and
+        // ticket orders (Nov 2026). This was a hard-coded empty list from
+        // when TFE took no payments, so the card read "No Payment History"
+        // under a "Total Paid" tile showing what had been paid.
+        $recentPayments = Payment::query()
+            ->where('user_id', $userId)
+            ->where('status', 'completed')
+            ->with(['booking', 'ticketPurchase.ticket'])
+            ->orderByDesc('paid_at')
+            ->orderByDesc('id')
+            ->take(5)
+            ->get()
+            ->map(fn (Payment $p) => [
+                'id' => $p->id,
+                'description' => $p->booking
+                    ? $p->booking->package_name
+                    : ($p->ticketPurchase?->ticket
+                        ? 'Tickets: '.$p->ticketPurchase->ticket->home_team.' vs '.$p->ticketPurchase->ticket->away_team
+                        : 'Payment'),
+                'reference' => $p->gateway_receipt ?: $p->transaction_id,
+                'method' => $p->payment_method,
+                // What was charged, in the currency it was charged in (an
+                // M-Pesa payment for a USD booking is in KES).
+                'amount' => (float) $p->amount,
+                'currency' => $p->currency ?: 'USD',
+                'paid_at' => ($p->paid_at ?? $p->created_at)?->toIso8601String(),
+                'href' => $p->booking
+                    ? route('fan.bookings.show', $p->booking)
+                    : ($p->ticketPurchase ? route('fan.tickets.orders.show', $p->ticketPurchase) : null),
+            ])
+            ->values();
 
         // Fetch recent bookings for this tournament
         $recentBookings = Booking::where('user_id', $userId)
@@ -92,10 +125,19 @@ class DashboardController extends Controller
             $activities->push([
                 'id' => 'book_'.$booking->id,
                 'type' => 'booking',
-                'title' => 'Booking Confirmed',
-                'description' => ($booking->package_type ?? 'Travel').' Booking',
+                // Said what it is: every booking used to read "Booking
+                // Confirmed", including one still waiting for payment.
+                'title' => match ($booking->status) {
+                    'confirmed' => 'Booking confirmed',
+                    'pending_payment' => 'Booking awaiting payment',
+                    'cancelled' => 'Booking cancelled',
+                    default => 'Booking',
+                },
+                'description' => $booking->package_name ?: 'Travel booking',
                 'date' => $booking->created_at->format('M d, Y'),
                 'amount' => $booking->total_amount ?? 0,
+                'currency' => $booking->currency ?: 'USD',
+                'href' => route('fan.bookings.show', $booking),
                 'timestamp' => $booking->created_at->timestamp,
             ]);
         }
