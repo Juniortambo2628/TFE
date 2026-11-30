@@ -39,3 +39,18 @@ test('fan pages have no serious accessibility findings', async ({ page }, testIn
     }
     expect(found).toEqual({});
 });
+
+// The ticketing partner's own screens: seat pricing and hospitality are
+// dense tables of inputs, which is where labels and contrast slip.
+const TICKETING = ['/partner/tickets', '/partner/pricing', '/partner/hospitality'];
+
+test('ticketing partner pages have no serious accessibility findings', async ({ page }) => {
+    await signIn(page, 'ticketing@tfe.com');
+    const found = {};
+    for (const path of TICKETING) {
+        await page.goto(path);
+        const v = await scan(page);
+        if (v.length) found[path] = v;
+    }
+    expect(found).toEqual({});
+});

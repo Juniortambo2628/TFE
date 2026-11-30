@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\PartnerProfile;
 use App\Models\Ticket;
+use App\Models\TicketBlock;
 use App\Models\TicketBox;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -170,6 +171,7 @@ class DemoTicketingPartnerSeeder extends Seeder
             $ticket->syncTierTotals();
 
             $this->seedBoxes($ticket, $bookedBoxes);
+            $this->seedStandPrices($ticket);
         }
 
         $this->command->info('Demo ticketing partner seeded: ticketing@tfe.com (password: password) + 2 tickets, 4 tiers of 32 blocks each.');
@@ -204,6 +206,38 @@ class DemoTicketingPartnerSeeder extends Seeder
 
             if (in_array((string) $i, $booked, true) && ! $box->isBooked()) {
                 $box->update(['booked_at' => now()]);
+            }
+        }
+    }
+
+    /**
+     * Stand prices, as the partner would set them at Partner → Pricing: the
+     * main (West) stand on the halfway line dearer, the ends and corners
+     * cheaper, the East stand at the base. Written ONLY to a match none of
+     * whose blocks has a price yet, so a re-seed never overwrites prices the
+     * partner has since set.
+     */
+    private function seedStandPrices(Ticket $ticket): void
+    {
+        $tiers = $ticket->tiers()->get();
+
+        if ($tiers->isEmpty() || TicketBlock::whereIn('ticket_tier_id', $tiers->pluck('id'))->whereNotNull('price')->exists()) {
+            return;
+        }
+
+        $factor = [
+            'west' => 1.25,
+            'north' => 0.9,
+            'south' => 0.9,
+            'north_west' => 0.8,
+            'south_west' => 0.8,
+            'north_east' => 0.8,
+            'south_east' => 0.8,
+        ];
+
+        foreach ($tiers as $tier) {
+            foreach ($factor as $stand => $k) {
+                $tier->blocks()->where('stand', $stand)->update(['price' => round((float) $tier->price * $k)]);
             }
         }
     }

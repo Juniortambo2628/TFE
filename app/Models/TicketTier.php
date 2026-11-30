@@ -144,9 +144,34 @@ class TicketTier extends Model
             // `sold + n <= capacity`, not `capacity - sold >= n`: both are
             // UNSIGNED on MySQL, where a negative difference is an error.
             ->whereRaw('sold + ? <= capacity', [$quantity])
+            // Cheapest first: "best available" is quoted at the tier's
+            // "from" price, so it must not land a fan in a dearer stand
+            // while a cheaper one has room. Then the most room.
+            ->orderByRaw('COALESCE(price, ?) ASC', [(float) $this->price])
             ->orderByRaw('capacity - sold DESC')
             ->orderBy('sort_order')
             ->first();
+    }
+
+    /**
+     * The cheapest seat still to be had in this tier: the "from" price a fan
+     * is quoted. With stand prices set, that is the cheapest block with room,
+     * not the tier's base price. A sold-out tier quotes its cheapest block
+     * anyway, so a price still reads (the "Sold out" beside it says the rest).
+     */
+    public function fromPrice(): float
+    {
+        $blocks = $this->relationLoaded('blocks') ? $this->blocks : $this->blocks()->get();
+
+        if ($blocks->isEmpty()) {
+            return (float) $this->price;
+        }
+
+        $base = (float) $this->price;
+        $open = $blocks->filter(fn (TicketBlock $b) => $b->remaining > 0);
+
+        return (float) ($open->isNotEmpty() ? $open : $blocks)
+            ->min(fn (TicketBlock $b) => (float) ($b->price ?? $base));
     }
 
     public function getRemainingAttribute(): int

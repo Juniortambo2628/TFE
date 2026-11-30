@@ -354,6 +354,27 @@
 .tfe-bowl__legend-price {
     color: rgb(255 255 255 / 0.72);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* A narrow legend row (a preview pane, a two-column legend on a phone):
+   the price drops to its own line under the name. Without this, the price
+   and figure kept their width and the tier NAME shrank to nothing. */
+.tfe-bowl__legend > li {
+    container-type: inline-size;
+}
+
+@container (width < 240px) {
+    .tfe-bowl__legend-row {
+        flex-wrap: wrap;
+        row-gap: 2px;
+    }
+
+    .tfe-bowl__legend-price {
+        order: 3;
+        flex-basis: 100%;
+        padding-left: 21px;
+    }
 }
 
 .tfe-bowl__legend-figure {

@@ -216,6 +216,40 @@ test('no prices, no upgrade: an aggregate or catalogue bowl offers none', async 
     assert.equal(upgradeFor(tiers, 'premium', tiers[1].blocks[0]), null);
 });
 
+test('a block carries its stand price, else the tier price; the tier quotes its from-price', () => {
+    const tiers = resolveTiers([
+        { key: 'vip', tier_id: 1, price: 240, from_price: 192, blocks: [
+            { id: 11, code: '101', remaining: 9, price: 192 },
+            { id: 12, code: '102', remaining: 9 },
+        ] },
+        { key: 'premium', tier_id: 2, price: 120 },
+    ], 60000);
+
+    assert.equal(tiers[0].fromPrice, 192);
+    assert.equal(tiers[0].blocks.find((b) => b.code === '101').price, 192);
+    assert.equal(tiers[0].blocks.find((b) => b.code === '102').price, 240, 'no stand price: the tier price');
+    assert.equal(tiers[1].fromPrice, 120, 'no from_price sent: the base price');
+    assert.ok(tiers[1].blocks.every((b) => b.price === 120), 'inherited blocks carry the tier price');
+});
+
+test('an upgrade compares block prices: a dearer stand below is no upgrade target, a cheaper one above is not offered', async () => {
+    const { upgradeFor } = await import('../../resources/js/lib/stadiumBowl.js');
+    const tiers = resolveTiers([
+        { key: 'vip', tier_id: 1, price: 240, blocks: [{ id: 11, code: '111', remaining: 9, price: 150 }] },
+        { key: 'premium', tier_id: 2, price: 120, blocks: [{ id: 21, code: '211', remaining: 9, price: 200 }] },
+    ], 60000);
+
+    // Premium 211 at 200; VIP 111 at 150 is cheaper, so it is not an upgrade sold for "+$X".
+    assert.equal(upgradeFor(tiers, 'premium', tiers[1].blocks.find((b) => b.code === '211')), null);
+
+    const tiers2 = resolveTiers([
+        { key: 'vip', tier_id: 1, price: 240, blocks: [{ id: 11, code: '111', remaining: 9, price: 300 }] },
+        { key: 'premium', tier_id: 2, price: 120, blocks: [{ id: 21, code: '211', remaining: 9, price: 200 }] },
+    ], 60000);
+    const offer = upgradeFor(tiers2, 'premium', tiers2[1].blocks.find((b) => b.code === '211'));
+    assert.equal(offer.extra, 100, 'the difference between the two blocks, not the tiers');
+});
+
 test('boxes sit in a row along the main stand, between Premium and Standard', async () => {
     const { boxLayout, boxSeatView, cheapestOpenBox, inMainStand, tierBaseHeights } = await import('../../resources/js/lib/stadiumBowl.js');
     const tiers = resolveTiers(BASE_TIERS.map((t) => ({ key: t.key })), 60000);

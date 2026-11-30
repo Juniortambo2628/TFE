@@ -52,6 +52,7 @@ use App\Http\Controllers\NewsController;
 use App\Http\Controllers\Partner\HospitalityController;
 use App\Http\Controllers\Partner\ListingController;
 use App\Http\Controllers\Partner\LoanReviewController;
+use App\Http\Controllers\Partner\PricingController;
 use App\Http\Controllers\Partner\TicketController as PartnerTicketController;
 use App\Http\Controllers\PartnerHubController;
 use App\Http\Controllers\PushSubscriptionController;
@@ -514,6 +515,10 @@ Route::middleware(['auth', 'verified', 'is_partner'])->prefix('partner')->name('
     // Sprint 46 — ticketing partner inventory + sales queue.
     Route::get('/tickets', [PartnerTicketController::class, 'index'])->name('tickets.index');
     Route::get('/tickets/sales', [PartnerTicketController::class, 'sales'])->name('tickets.sales');
+
+    // Seat prices per tier and stand, per fixture. Ownership in the controller.
+    Route::get('/pricing', [PricingController::class, 'index'])->name('pricing.index');
+    Route::put('/pricing/{ticket}', [PricingController::class, 'update'])->name('pricing.update');
 
     // Hospitality boxes, per fixture. Ownership is checked in the controller.
     Route::get('/hospitality', [HospitalityController::class, 'index'])->name('hospitality.index');

@@ -376,6 +376,9 @@ class DemoFanActivitySeeder extends Seeder
                     // The same "best available" block the purchase flow
                     // picks when a fan does not choose one.
                     $block = $tier->bestBlockFor($qty);
+                    // Priced as the purchase flow prices it: the block's
+                    // stand price, else the tier's.
+                    $unit = $block ? $block->unitPrice() : (float) $tier->price;
 
                     $purchase = TicketPurchase::create([
                         'user_id' => $buyer->id,
@@ -385,8 +388,8 @@ class DemoFanActivitySeeder extends Seeder
                         'ticket_block_id' => $block?->id,
                         'block_code' => $block?->code,
                         'quantity' => $qty,
-                        'unit_price' => $tier->price,
-                        'total' => round($tier->price * $qty, 2),
+                        'unit_price' => $unit,
+                        'total' => round($unit * $qty, 2),
                         'currency' => $ticket->currency ?? 'USD',
                         'reference' => $reference,
                         'status' => 'paid',

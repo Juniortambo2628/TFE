@@ -31,8 +31,11 @@ export function partnerMenu(user) {
         isTicketing
             ? { label: 'Tickets', icon: 'fas fa-ticket-alt', route: 'partner.tickets.index', path: '/partner/tickets' }
             : { label: 'Publish', icon: 'fas fa-tags', route: 'partner.listings.index', path: '/partner/listings' },
-        // A ticketing partner's hospitality boxes, after Tickets. Others sell
-        // no seats, so they have no boxes to manage.
+        // A ticketing partner's seat prices and hospitality boxes, after
+        // Tickets. Others sell no seats, so they have neither.
+        isTicketing
+            ? { label: 'Pricing', icon: 'fas fa-tags', route: 'partner.pricing.index', path: '/partner/pricing' }
+            : null,
         isTicketing
             ? { label: 'Hospitality', icon: 'fas fa-glass-cheers', route: 'partner.hospitality.index', path: '/partner/hospitality' }
             : null,

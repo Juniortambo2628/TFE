@@ -1451,8 +1451,8 @@ behind the goal).
   across blocks**, so a party sits together. `blocks()` has a default
   `orderBy('sort_order')`, so a query that sorts by anything else needs
   `reorder()` first, or the old order wins (that bug shipped for an hour).
-- **Blocks cost their tier's price.** No per-stand pricing exists; inventing
-  stand premiums would change what fans pay.
+- **A block costs its stand's price, else its tier's** (see **Stand
+  pricing** below). `TicketBlock::unitPrice()` is the one read.
 - **Only a fixture payload carries blocks** (with ids). Aggregate and
   catalogue bowls draw the blocks with the TIER's figure, flagged
   `inherited`, and the tooltip says "tier N% booked". A tier average must
@@ -1545,6 +1545,37 @@ at one price per fixture (`ticket_boxes`).
     VIP seat price).
 - The partner Sales page says what each order bought (`item`: "Skybox 6 ·
   whole box", or tier · block · seats), from the receipt snapshots.
+
+**Stand pricing (Nov 2026).** A ticketing partner prices each match as a
+grid of tiers × stands at Partner → Pricing (`/partner/pricing`,
+`Partner\PricingController`, `Pages/Partner/Pricing.jsx`, after Tickets in
+their menu).
+- `ticket_tiers.price` is the tier's BASE. `ticket_blocks.price` is a
+  stand override, written to every block of that stand in that tier; null
+  means "the base", so a later change to the base carries through. A
+  stand saved blank, or equal to the base, is stored null.
+- **`TicketBlock::unitPrice()`** (`price ?? tier->price`) is what a fan is
+  charged, the seeders record, and the bowl payload sends per block.
+  Payload blocks get `setRelation('tier', …)` so it is no N+1.
+- **`TicketTier::fromPrice()`** is the cheapest block with room (else the
+  cheapest at all). It is the "from" a tier is quoted at: `from_price` on
+  the tier payload, the legend ("from" only once its blocks' prices
+  differ) and the ticket cards. `price` is still sent as the base.
+- **Best available is cheapest first**: `bestBlockFor()` orders by
+  `COALESCE(price, tier price)`, then room. So the quoted "from" is what
+  an order with no block picked pays, while that block has room.
+- **The fan is never charged above what they were shown.** The dialog
+  posts `quoted_unit_price`; if the block now costs more (the partner
+  raised it, or the cheap block filled), the order is refused with the new
+  price and nothing is written. Cheaper than quoted is charged as it is.
+- A price change never touches a sale: receipts keep `unit_price`.
+- `upgradeFor()` compares BLOCK prices, so a cheap stand in a better tier
+  is not sold as "+$X", and `extra` is the real difference.
+- Scoped like Hospitality (another partner's match is 404); tier and stand
+  keys that do not exist are refused, not ignored. The demo seeder prices
+  West +25%, ends −10%, corners −20%, only where no block has a price.
+- Guarded by `tests/Feature/Partner/StandPricingTest.php`,
+  `tests/JS/stadiumBlocks.test.mjs` and `tests/e2e/partner-pricing.spec.js`.
 
 ### Tiered ticket inventory (Sprint 57)
 
