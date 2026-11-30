@@ -94,8 +94,6 @@ else
   echo "!!! Could not reload $FPM_SERVICE — the old release may be served for ~2 minutes."
 fi
 
-"$PHP_BIN" "$APP_ROOT/current/artisan" queue:restart
-
 # Background processes under PM2 (as dev — no root, no Hestia cron). Both are
 # recreated pointing at THIS release's artisan, so neither keeps running old
 # code: schedule:work spawns schedule:run from its own base path.
@@ -113,6 +111,13 @@ if command -v pm2 >/dev/null 2>&1; then
   pm2 save
 else
   echo "!!! pm2 not on PATH — queue worker and scheduler NOT started."
+  # No PM2: tell any worker started some other way to pick up this release.
+  # With PM2 this is NOT run: `pm2 delete` above already stops the old worker
+  # gracefully (60s kill timeout, signals enabled), and a queue:restart
+  # first made PM2 bring the OLD worker back up for a moment, so every
+  # deploy counted two restarts and the verify step read two deploys in an
+  # hour as a crash loop.
+  "$PHP_BIN" "$APP_ROOT/current/artisan" queue:restart
 fi
 
 log "Pruning old releases (keeping $KEEP_RELEASES)"

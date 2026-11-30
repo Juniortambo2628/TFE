@@ -833,6 +833,24 @@ One structure: `[Back slot #tfe-header-back] [logo] [site links | role badge] [a
   stat tiles go 4 across or 2×2, never 3+1; the package picker is its own
   card in a panel-sized grid (it borrowed `.fan-card-premium`, whose
   overlay sat over the text).
+- **Stat tiles follow their own width** (Nov 2026, `dashboard-v2.css`).
+  A tile under 240px wide (four across beside the side panel) puts its icon
+  ABOVE the figure (`@container`, the tile is the container), or
+  "$4,250.00" is cut to "$4,250…". On phones a tile is compact: icon and
+  label on the top line, the figure under them, a status pill beside the
+  subtext; the wrappers step aside with `display: contents`, but only an
+  UNNAMED wrapper (`div:not([class*="tfe-tile__"])`), since some pages put
+  value/label/subtext straight in the tile. An odd last tile spans the row.
+- **Quick actions on dashboards** are compact tiles (icon over label) on the
+  neutral card, accent on the icon only, with no extra grid padding inside
+  a slab body.
+- **The fan dashboard's Payment History is real** (`Payment` rows: booking
+  and ticket payments, in the currency charged, linking to the booking or
+  order). It was a hard-coded empty list. Activity rows say the booking's
+  real status and package name. Guarded by `DashboardPaymentsTest`.
+- **The public header logo never shrinks** (`.tfe-header .logo`): beside the
+  tournament switcher on a phone it was squeezed to a 32px sliver. The
+  switcher drops its status chip and truncates below 576px instead.
 
 ### UX plan, PRs D + E (Nov 2026)
 
@@ -1871,6 +1889,14 @@ checks it. `.env` and `storage/` live in `private/tfe/shared/`; the web root
 PM2 (`tfe-queue`, `tfe-scheduler`), restarted by every deploy; `.env` can come
 from the `PROD_ENV` secret. Everything below about cPanel is
 history — the cPanel deploy scripts are deleted.
+
+**The verify step counts worker restarts since the process was created**
+(Nov 2026). It used to count every PM2 "online" in the last hour, and each
+deploy produced two (a `queue:restart` made PM2 bring the old worker back
+up, then `pm2 delete` + `start`), so three merges inside an hour failed
+"Deploy to VPS" as a crash loop while the site was fine. With PM2 the
+deploy no longer runs `queue:restart`: `pm2 delete` stops the old worker
+gracefully.
 
 **Changing `SESSION_DOMAIN` strands old cookies.** cPanel ran with
 `SESSION_DOMAIN=".okjtech.co.ke"`; the VPS issues on `tfe.okjtech.co.ke`. A
