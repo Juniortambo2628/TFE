@@ -47,15 +47,24 @@ done
 # design (--max-time=3600), so its TOTAL restart count only grows and
 # comparing it to zero fails every run a day after a deploy. A crash loop
 # shows up as several restarts inside the last hour instead.
+#
+# Only restarts SINCE THE PROCESS WAS CREATED count. Every deploy deletes and
+# re-creates both processes, so starts from earlier deploys are not crashes:
+# counting them failed the check whenever two deploys landed within an hour
+# (Nov 2026: three merges in 40 minutes read as "restarted 7 times").
 sleep 10
 now="$(date +%s)"
 for p in tfe-queue tfe-scheduler; do
+  created="$(pm2 jlist 2>/dev/null | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{const p=JSON.parse(d||"[]").find(x=>x.name===process.argv[1]);console.log(p?Math.floor((p.pm2_env.created_at||0)/1000):0)})' "$p")"
+  since=$((now - 3600))
+  # +2s: the creation's own "online" line is not a restart.
+  [[ "$created" -gt 0 && $((created + 2)) -gt "$since" ]] && since=$((created + 2))
   # pm2.log lines look like: 2026-11-27T01:32:56: PM2 log: App [tfe-queue:556] online
   n="$(grep -a "App \[$p:" "${HOME}/.pm2/pm2.log" 2>/dev/null | grep -a 'online' \
       | sed -n 's/^\([0-9-]*\)T\([0-9:]*\):.*/\1 \2/p' \
       | while read -r d t; do
           ts="$(date -d "$d $t" +%s 2>/dev/null || echo 0)"
-          [[ "$ts" -ge $((now - 3600)) ]] && echo x
+          [[ "$ts" -ge "$since" ]] && echo x
         done | wc -l)"
   n=$((n + 0))
   if [[ "$n" -le 3 ]]; then ok "$p stable ($n restart(s) in the last hour)"

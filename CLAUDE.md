@@ -1890,6 +1890,14 @@ PM2 (`tfe-queue`, `tfe-scheduler`), restarted by every deploy; `.env` can come
 from the `PROD_ENV` secret. Everything below about cPanel is
 history — the cPanel deploy scripts are deleted.
 
+**The verify step counts worker restarts since the process was created**
+(Nov 2026). It used to count every PM2 "online" in the last hour, and each
+deploy produced two (a `queue:restart` made PM2 bring the old worker back
+up, then `pm2 delete` + `start`), so three merges inside an hour failed
+"Deploy to VPS" as a crash loop while the site was fine. With PM2 the
+deploy no longer runs `queue:restart`: `pm2 delete` stops the old worker
+gracefully.
+
 **Changing `SESSION_DOMAIN` strands old cookies.** cPanel ran with
 `SESSION_DOMAIN=".okjtech.co.ke"`; the VPS issues on `tfe.okjtech.co.ke`. A
 browser that used the old site then holds the session + `XSRF-TOKEN` cookies
