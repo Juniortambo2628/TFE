@@ -457,3 +457,76 @@
 /* Text, not a border: the change from base reads in colour on the figure. */
 .pricing-table__meta .is-up { color: #f59e0b; }
 .pricing-table__meta .is-down { color: #34d399; }
+
+/* ---- Ticket order page (Nov 2026) ---- */
+
+.ticket-order__facts {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+}
+
+.ticket-order__facts > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-divider, rgb(255 255 255 / 0.08));
+}
+
+.ticket-order__facts > div:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+.ticket-order__facts dt {
+    font-weight: 500;
+    color: rgb(255 255 255 / 0.62);
+}
+
+.ticket-order__facts dd {
+    margin: 0;
+    text-align: right;
+    color: #f6f6f7;
+}
+
+.ticket-order__total dt,
+.ticket-order__total dd {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #fff;
+}
+
+.ticket-order__methods {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 0;
+    border: 0;
+}
+
+.ticket-order__waiting {
+    text-align: center;
+    padding-block: 32px;
+}
+
+.ticket-order__waiting > .fas {
+    font-size: 2.4rem;
+    color: var(--dv2-accent-text, #ff4b52);
+    margin-bottom: 12px;
+    animation: ticket-order-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes ticket-order-pulse {
+    50% { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ticket-order__waiting > .fas { animation: none; }
+}
+
+.ticket-stub__actions {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0 18px 16px;
+}

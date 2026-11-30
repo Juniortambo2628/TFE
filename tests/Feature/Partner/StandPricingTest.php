@@ -117,7 +117,7 @@ class StandPricingTest extends TestCase
         // Quoted at (or above) the price: it goes through.
         $this->buy($ticket, [
             'quantity' => 1, 'ticket_tier_id' => $vip->id, 'ticket_block_id' => $west->id, 'quoted_unit_price' => 300,
-        ])->assertRedirect(route('fan.tickets.purchases'));
+        ])->assertRedirectContains('/fan/tickets/orders/');
     }
 
     public function test_a_cheaper_price_than_quoted_is_charged_as_it_is(): void

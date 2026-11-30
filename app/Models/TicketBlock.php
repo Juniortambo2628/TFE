@@ -127,6 +127,9 @@ class TicketBlock extends Model
 
         $purchases = TicketPurchase::query()
             ->where('ticket_block_id', $this->id)
+            // Live orders only: an expired hold gave its seats back, and
+            // must not be handed new ones here.
+            ->whereIn('status', [TicketPurchase::PENDING, TicketPurchase::CONFIRMED])
             ->whereDoesntHave('seats')
             ->orderBy('id')
             ->get();

@@ -42,7 +42,10 @@ test.describe('match tickets', () => {
         await expect(page.locator('.ticket-modal__seats')).toContainText('2 seats in block');
         await page.getByRole('button', { name: /Pay \$/ }).click();
 
-        await page.waitForURL(/\/fan\/tickets\/purchases/);
+        // The seats are held, paid (demo checkout here), and the order page
+        // is the receipt.
+        await page.waitForURL(/\/fan\/tickets\/orders\/\d+/);
+        await expect(page.getByRole('heading', { name: /Your tickets are confirmed/ })).toBeVisible();
         await expect(page.locator('body')).toContainText(/Row \d+ · Seats? /);
         expect(errors).toEqual([]);
     });
@@ -80,7 +83,7 @@ test.describe('match tickets', () => {
         await expect(page.locator('.ticket-modal__seats')).toContainText('the whole box');
         await page.getByRole('button', { name: /Pay \$/ }).click();
 
-        await page.waitForURL(/\/fan\/tickets\/purchases/);
+        await page.waitForURL(/\/fan\/tickets\/orders\/\d+/);
         await expect(page.locator('body')).toContainText(/Skybox \d+ · \d+ seats, the whole box/);
         expect(errors).toEqual([]);
     });

@@ -44,7 +44,9 @@ class TicketController extends Controller
     public static function statsFor(int $partnerId): array
     {
         $tickets = Ticket::query()->where('partner_id', $partnerId)->get();
+        // Paid orders only: a seat held while a fan pays is not a sale.
         $sales = TicketPurchase::query()
+            ->paid()
             ->whereHas('ticket', fn ($q) => $q->where('partner_id', $partnerId))
             ->get();
 
@@ -64,6 +66,9 @@ class TicketController extends Controller
         $sales = TicketPurchase::query()
             ->with('ticket', 'user', 'seats')
             ->whereHas('ticket', fn ($q) => $q->where('partner_id', $partnerId))
+            // A released hold was never a sale; a pending one and a refund
+            // due are shown with their status.
+            ->where('status', '!=', TicketPurchase::EXPIRED)
             ->orderByDesc('created_at')
             ->get()
             ->map(function (TicketPurchase $p) {

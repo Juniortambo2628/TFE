@@ -67,7 +67,7 @@ class TicketTierPurchaseTest extends TestCase
                 'quantity' => 2,
                 'ticket_tier_id' => $vip->id,
             ])
-            ->assertRedirect(route('fan.tickets.purchases'));
+            ->assertRedirectContains('/fan/tickets/orders/');
 
         $purchase = TicketPurchase::sole();
 
@@ -164,7 +164,7 @@ class TicketTierPurchaseTest extends TestCase
 
         $this->actingAs($this->fan())
             ->post(route('fan.tickets.buy', $ticket->id), ['quantity' => 3])
-            ->assertRedirect(route('fan.tickets.purchases'));
+            ->assertRedirectContains('/fan/tickets/orders/');
 
         $purchase = TicketPurchase::sole();
 

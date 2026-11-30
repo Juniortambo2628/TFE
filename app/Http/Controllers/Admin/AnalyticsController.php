@@ -33,6 +33,7 @@ class AnalyticsController extends Controller
 
         $referralsByPartner = collect([
             'ticket_purchases' => TicketPurchase::query()
+                ->where('ticket_purchases.status', TicketPurchase::CONFIRMED)
                 ->join('tickets', 'ticket_purchases.ticket_id', '=', 'tickets.id')
                 ->join('users as partners', 'tickets.partner_id', '=', 'partners.id')
                 ->select('partners.name as partner', DB::raw('COUNT(*) as referrals'))
@@ -60,7 +61,7 @@ class AnalyticsController extends Controller
             'active_partners' => User::where('is_partner', true)->where('verification_status', 'verified')->count(),
             'active_listings' => Listing::where('is_active', true)->where('moderation_status', 'approved')->count(),
             'active_tickets' => Ticket::where('is_active', true)->count(),
-            'total_referrals' => TicketPurchase::count() + LoanApplication::count(),
+            'total_referrals' => TicketPurchase::paid()->count() + LoanApplication::count(),
             'community_posts' => Post::whereNull('parent_post_id')->count(),
             'community_bookings' => Booking::count(),
         ];

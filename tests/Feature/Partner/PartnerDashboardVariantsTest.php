@@ -54,7 +54,7 @@ class PartnerDashboardVariantsTest extends TestCase
             'total' => 180,
             'currency' => 'USD',
             'reference' => 'TKT-TEST01',
-            'status' => 'PAID',
+            'status' => 'confirmed',
             'paid_with' => 'card',
         ]);
 

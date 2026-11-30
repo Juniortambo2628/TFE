@@ -41,6 +41,7 @@ use App\Http\Controllers\Fan\ShareController;
 use App\Http\Controllers\Fan\StoriesController;
 use App\Http\Controllers\Fan\TextAlertsController;
 use App\Http\Controllers\Fan\TicketController as FanTicketController;
+use App\Http\Controllers\Fan\TicketOrderController as FanTicketOrderController;
 use App\Http\Controllers\Fan\TribeController;
 use App\Http\Controllers\Fan\VirtualCardController;
 use App\Http\Controllers\Fan\WalletController;
@@ -268,6 +269,11 @@ Route::middleware(['auth', 'verified'])->prefix('fan')->name('fan.')->group(func
     Route::get('/tickets/purchases', [FanTicketController::class, 'purchases'])->name('tickets.purchases');
     Route::post('/tickets/{ticket}/buy', [FanTicketController::class, 'store'])->name('tickets.buy');
     Route::get('/tickets/{ticket}/blocks/{block}/seats', [FanTicketController::class, 'seats'])->name('tickets.blocks.seats');
+    // A held order and paying for it (Nov 2026). The order page is also the
+    // M-Pesa "check your phone" screen and the Paystack return address.
+    Route::get('/tickets/orders/{purchase}', [FanTicketOrderController::class, 'show'])->name('tickets.orders.show');
+    Route::post('/tickets/orders/{purchase}/pay', [FanTicketOrderController::class, 'pay'])->name('tickets.orders.pay');
+    Route::get('/tickets/orders/{purchase}/callback', [FanTicketOrderController::class, 'callback'])->name('tickets.orders.callback');
 
     // Ecobank multicurrency virtual card (Sprint 46)
     Route::get('/virtual-card', [VirtualCardController::class, 'show'])->name('virtual-card');

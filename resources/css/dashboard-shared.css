@@ -434,7 +434,10 @@
     font-size: var(--fs-base);
 }
 
-.dash-flash-danger {
+.dash-flash-danger,
+/* The booking and ticket order pages use this name; it was never defined,
+   so their error banners rendered unstyled. */
+.dash-flash-error {
     background: rgba(239, 68, 68, 0.15);
     border: 1px solid rgba(239, 68, 68, 0.3);
     border-radius: var(--radius-md);

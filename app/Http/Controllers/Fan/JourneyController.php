@@ -16,7 +16,6 @@ use App\Services\PaystackService;
 use App\Services\WeatherService;
 use App\Traits\ResolvesTournament;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 
 class JourneyController extends Controller
@@ -147,7 +146,7 @@ class JourneyController extends Controller
             // Sprint 66 — facts for the whole-trip timeline (lib/tripTimeline).
             'timeline' => [
                 'tickets_bought' => (int) TicketPurchase::where('user_id', $booking->user_id)
-                    ->where('status', 'paid')
+                    ->paid()
                     ->whereHas('ticket', fn ($q) => $q->where('tournament_id', $booking->tournament_id))
                     ->sum('quantity'),
                 'first_match_at' => collect($matches)->pluck('date')->filter()->sort()->first(),
@@ -227,21 +226,15 @@ class JourneyController extends Controller
             return null;
         }
 
-        if ($attempt->status === 'pending'
-            && $attempt->created_at->lt(now()->subSeconds(75))
-            && $attempt->gateway_reference
-            && Cache::add('mpesa:query:'.$attempt->id, 1, 30)) {
-            $mpesa = app(MpesaService::class);
-            $mpesa->applyResult($attempt, $mpesa->stkQuery($attempt->gateway_reference));
-            $attempt->refresh();
+        $wasPending = $attempt->status === 'pending';
+        app(MpesaService::class)->recover($attempt);
 
-            if ($attempt->status === 'completed') {
-                // The route-bound booking predates this settlement — refresh it
-                // so the props don't serialize a stale pending_payment.
-                $booking->refresh();
+        if ($wasPending && $attempt->status === 'completed') {
+            // The route-bound booking predates this settlement — refresh it
+            // so the props don't serialize a stale pending_payment.
+            $booking->refresh();
 
-                return null;
-            }
+            return null;
         }
 
         return [

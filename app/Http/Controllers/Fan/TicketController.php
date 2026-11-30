@@ -10,6 +10,7 @@ use App\Models\TicketBlock;
 use App\Models\TicketPurchase;
 use App\Models\User;
 use App\Services\StadiumBowlService;
+use App\Services\TicketCheckout;
 use App\Support\TicketSeatLabel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,11 +19,18 @@ use Inertia\Inertia;
 
 class TicketController extends Controller
 {
-    public function __construct(private StadiumBowlService $bowls) {}
+    public function __construct(
+        private StadiumBowlService $bowls,
+        private TicketCheckout $checkout,
+    ) {}
 
     public function index(Request $request)
     {
         $tournamentId = session('active_tournament_id', config('tournaments.default'));
+
+        // Unpaid holds past their time give their seats back before the
+        // map is drawn, so it never shows seats nobody is paying for.
+        TicketPurchase::releaseLapsed();
 
         $tickets = Ticket::query()
             ->active()
@@ -66,12 +74,29 @@ class TicketController extends Controller
             'seats' => ['nullable', 'array', 'max:10'],
             'seats.*' => ['string', 'regex:/^\d{1,4}:\d{1,4}$/', 'distinct'],
             'paid_with' => ['nullable', 'string', 'in:card,virtual_card,mpesa'],
+            // The Safaricom number for an M-Pesa prompt.
+            'phone' => ['nullable', 'string', 'max:25'],
         ]);
 
         abort_if(! $ticket->is_active, 404);
 
+        // Checked BEFORE seats are held: a hold nobody can pay for would
+        // only keep the seats from other fans for ten minutes.
+        $method = $data['paid_with'] ?? 'card';
+        $methods = $this->checkout->methods($ticket->currency ?: 'USD', (float) $ticket->price);
+
+        if (! $methods) {
+            return back()->withErrors(['paid_with' => 'Online payment is not available for this match yet.']);
+        }
+
+        if (! in_array($method, $methods, true)) {
+            return back()->withErrors(['paid_with' => 'That way to pay is not available for this match. Choose another.']);
+        }
+
+        TicketPurchase::releaseLapsed($ticket->id);
+
         if (! empty($data['ticket_box_id'])) {
-            return DB::transaction(fn () => $this->buyBox($request, $ticket, $data));
+            return $this->pay(DB::transaction(fn () => $this->buyBox($request, $ticket, $data)), $method, $data);
         }
 
         $chosen = null;
@@ -85,12 +110,41 @@ class TicketController extends Controller
         }
 
         try {
-            return DB::transaction(fn () => $this->buy($request, $ticket, $data, $chosen));
+            $held = DB::transaction(fn () => $this->buy($request, $ticket, $data, $chosen));
         } catch (SeatsUnavailable $e) {
             // Thrown inside the transaction, so the purchase row it may have
             // written is rolled back with it.
             return back()->withErrors(['seats' => $e->getMessage()]);
         }
+
+        return $this->pay($held, $method, $data);
+    }
+
+    /**
+     * The seats are held (committed, so a payment callback can find the
+     * order); now start paying for them. A refusal is a response already.
+     */
+    private function pay($held, string $method, array $data)
+    {
+        if (! $held instanceof TicketPurchase) {
+            return $held;
+        }
+
+        return TicketOrderController::respond(
+            $this->checkout->start($held, $method, $data['phone'] ?? null, route('fan.tickets.orders.callback', $held)),
+            $held,
+        );
+    }
+
+    /** A new order: unpaid, with its seats held for HOLD_MINUTES. */
+    private function holdAttributes(string $method): array
+    {
+        return [
+            'reference' => 'MDA-'.strtoupper(Str::random(8)),
+            'status' => TicketPurchase::PENDING,
+            'expires_at' => now()->addMinutes(TicketPurchase::HOLD_MINUTES),
+            'paid_with' => $method,
+        ];
     }
 
     /**
@@ -123,15 +177,12 @@ class TicketController extends Controller
             'unit_price' => round((float) $box->price / max(1, $box->seats), 2),
             'total' => $box->price,
             'currency' => $ticket->currency,
-            'reference' => 'MDA-'.strtoupper(Str::random(8)),
-            'status' => 'confirmed',
-            'paid_with' => $data['paid_with'] ?? 'card',
-        ]);
+        ] + $this->holdAttributes($data['paid_with'] ?? 'card'));
 
+        // Held like seats: the box is off sale while the fan pays.
         $box->update(['booked_at' => now(), 'ticket_purchase_id' => $purchase->id]);
 
-        return redirect()->route('fan.tickets.purchases')
-            ->with('success', $box->name.' booked — reference '.$purchase->reference);
+        return $purchase;
     }
 
     private function buy(Request $request, Ticket $ticket, array $data, ?array $chosen)
@@ -228,10 +279,7 @@ class TicketController extends Controller
             'unit_price' => $unit,
             'total' => $total,
             'currency' => $ticket->currency,
-            'reference' => 'MDA-'.strtoupper(Str::random(8)),
-            'status' => 'confirmed',
-            'paid_with' => $data['paid_with'] ?? 'card',
-        ]);
+        ] + $this->holdAttributes($data['paid_with'] ?? 'card'));
 
         if ($block) {
             // Seats own the count: the block's `sold` is its seat rows,
@@ -247,8 +295,7 @@ class TicketController extends Controller
             $ticket->increment('sold', $data['quantity']);
         }
 
-        return redirect()->route('fan.tickets.purchases')
-            ->with('success', 'Ticket booked — reference '.$purchase->reference);
+        return $purchase;
     }
 
     /**
@@ -261,6 +308,8 @@ class TicketController extends Controller
         // The block must belong to this fixture. Route-model binding is not
         // an authorization check (see CLAUDE.md).
         abort_unless($block->tier && $block->tier->ticket_id === $ticket->id && $ticket->is_active, 404);
+
+        TicketPurchase::releaseLapsed($ticket->id);
 
         // Older sales get their seats first, so `taken` agrees with `sold`.
         $block->seatAllSales();
@@ -291,6 +340,8 @@ class TicketController extends Controller
     {
         return TicketPurchase::query()
             ->where('user_id', $userId)
+            // A released hold was never a ticket.
+            ->where('status', '!=', TicketPurchase::EXPIRED)
             ->with(['ticket.tiers.blocks', 'block', 'seats'])
             ->orderByDesc('created_at')
             ->get()
@@ -303,6 +354,7 @@ class TicketController extends Controller
                     'total' => (float) $p->total,
                     'currency' => $p->currency,
                     'status' => $p->status,
+                    'expires_at' => $p->expires_at?->toIso8601String(),
                     'paid_with' => $p->paid_with,
                     // Snapshot, so a receipt still names its tier after the
                     // tier row itself is gone.
@@ -347,6 +399,12 @@ class TicketController extends Controller
             'sold_pct' => $t->sold_pct,
             'is_sold_out' => $t->is_sold_out,
             'hero_image' => $t->coverImage(),
+            // How this match is paid for: the methods the dialog offers, and
+            // whether it is a demo checkout (no money moves).
+            'checkout' => [
+                'mode' => $this->checkout->mode($t->currency ?: 'USD', (float) $t->price),
+                'methods' => $this->checkout->methods($t->currency ?: 'USD', (float) $t->price),
+            ],
 
             // Seating tiers drive the purchase picker AND the 3D bowl, which
             // read the same rows so the map cannot disagree with what is on

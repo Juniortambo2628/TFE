@@ -73,7 +73,7 @@ class TicketSeatPurchaseTest extends TestCase
             'ticket_tier_id' => $block->ticket_tier_id,
             'ticket_block_id' => $block->id,
             'seats' => ['3:1', '3:2'],
-        ])->assertRedirect(route('fan.tickets.purchases'));
+        ])->assertRedirectContains('/fan/tickets/orders/');
 
         $purchase = TicketPurchase::sole();
         $this->assertSame([[3, 1], [3, 2]], $purchase->seats->map(fn ($s) => [$s->row, $s->number])->all());
@@ -104,7 +104,7 @@ class TicketSeatPurchaseTest extends TestCase
         $block = $this->vipBlock($ticket);
         $data = ['quantity' => 1, 'ticket_tier_id' => $block->ticket_tier_id, 'ticket_block_id' => $block->id, 'seats' => ['2:2']];
 
-        $this->buy($ticket, $data)->assertRedirect(route('fan.tickets.purchases'));
+        $this->buy($ticket, $data)->assertRedirectContains('/fan/tickets/orders/');
         $this->buy($ticket, $data)->assertSessionHasErrors('seats');
 
         $this->assertSame(1, TicketPurchase::count(), 'The failed order was rolled back.');

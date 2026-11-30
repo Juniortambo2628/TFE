@@ -78,7 +78,7 @@ class TicketBlockPurchaseTest extends TestCase
         $block = $vip->blocks->firstWhere('code', '110');
 
         $this->buy($ticket, ['quantity' => 3, 'ticket_tier_id' => $vip->id, 'ticket_block_id' => $block->id])
-            ->assertRedirect(route('fan.tickets.purchases'));
+            ->assertRedirectContains('/fan/tickets/orders/');
 
         $purchase = TicketPurchase::sole();
         $this->assertSame($block->id, $purchase->ticket_block_id);

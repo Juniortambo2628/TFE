@@ -12,6 +12,7 @@ class Payment extends Model
     protected $fillable = [
         'user_id',
         'booking_id',
+        'ticket_purchase_id',
         'amount',
         'currency',
         'settles_amount',
@@ -38,5 +39,11 @@ class Payment extends Model
     public function booking()
     {
         return $this->belongsTo(Booking::class);
+    }
+
+    /** A ticket order this payment is for (Nov 2026); null for a booking's. */
+    public function ticketPurchase()
+    {
+        return $this->belongsTo(TicketPurchase::class);
     }
 }

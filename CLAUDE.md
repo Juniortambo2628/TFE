@@ -1577,6 +1577,48 @@ their menu).
 - Guarded by `tests/Feature/Partner/StandPricingTest.php`,
   `tests/JS/stadiumBlocks.test.mjs` and `tests/e2e/partner-pricing.spec.js`.
 
+**Ticket orders are paid for (Nov 2026).** Until then the dialog wrote
+`confirmed` at once and said "Demo purchase". Now:
+- **An order starts `pending_payment` with its seats HELD** for
+  `TicketPurchase::HOLD_MINUTES` (10, mirrored in `lib/ticketOrder.js`).
+  The hold is real `ticket_seats` rows (or the box's `booked_at`), so the
+  unique index still stops a double sale and the map shows them taken.
+- **`release()` gives a lapsed hold back** (seats deleted, totals re-derived,
+  box back on sale, status `expired`). `tickets:release-holds` runs every
+  minute, and fixtures release their own lazily when read or sold
+  (`releaseLapsed($ticketId)`), so dev needs no scheduler. **A hold with a
+  payment in flight** (pending, younger than the M-Pesa window) is never
+  released, or a fan entering their PIN at minute ten would pay for seats
+  someone else then bought.
+- **`TicketSettlement` is the ONE way an order becomes paid** (demo,
+  Paystack return, Daraja callback and recovered query). Money arriving for
+  an `expired` order is recorded and the order goes `refund_due`; it is
+  never quietly confirmed, since its seats may be someone else's.
+- **`TicketCheckout`** offers and starts payment on the booking rails:
+  card = Paystack; M-Pesa = direct Daraja when configured, else Paystack
+  mobile_money; demo (local/testing, no gateway) settles at once.
+  `virtual_card` moves no money, so it is offered only in demo mode. With
+  no rail at all, nothing is held and the dialog says so. **In production
+  that means tickets cannot be bought until `PAYSTACK_SECRET_KEY` or the
+  `MPESA_*` keys are set.**
+- `payments.ticket_purchase_id` links a payment to an order (bookings keep
+  `booking_id`). `MpesaService::applyResult()` routes by which is set, and
+  `MpesaService::recover()` is the lost-callback query both the booking
+  page and the order page poll.
+- **The order page** (`/fan/tickets/orders/{purchase}`,
+  `Fan\TicketOrderController`, `Pages/Fan/Tickets/Order.jsx`) is where an
+  order is paid, the M-Pesa "check your phone" screen, Paystack's return
+  address and, once paid, the receipt. The fan's own orders only (404).
+  An unpaid order is the fan's `NextStep` before anything else.
+- **Every count of sales reads `TicketPurchase::paid()`** (partner stats and
+  dashboard, hospitality revenue, admin analytics, the trip timeline). A
+  hold is not a sale. The trip timeline used to count `status = 'paid'`,
+  which nothing writes, so it always read 0.
+- `seatAllSales()` only seats live orders; it once would have re-seated a
+  released hold.
+- Guarded by `tests/Feature/Fan/TicketPaymentTest.php`,
+  `tests/JS/ticketOrder.test.mjs` and `tests/e2e/tickets.spec.js`.
+
 ### Tiered ticket inventory (Sprint 57)
 
 `tickets` carried one flat `price`/`capacity`/`sold` per fixture, so there was

@@ -233,6 +233,7 @@ class HospitalityController extends Controller
     private function stats(Ticket $ticket, $boxes): array
     {
         $sold = TicketPurchase::query()
+            ->paid()
             ->where('ticket_id', $ticket->id)
             ->whereNotNull('ticket_box_id')
             ->get();
