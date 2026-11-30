@@ -49,6 +49,7 @@ use App\Http\Controllers\LearningHubController;
 use App\Http\Controllers\ListingShowController;
 use App\Http\Controllers\MpesaCallbackController;
 use App\Http\Controllers\NewsController;
+use App\Http\Controllers\Partner\HospitalityController;
 use App\Http\Controllers\Partner\ListingController;
 use App\Http\Controllers\Partner\LoanReviewController;
 use App\Http\Controllers\Partner\TicketController as PartnerTicketController;
@@ -513,6 +514,15 @@ Route::middleware(['auth', 'verified', 'is_partner'])->prefix('partner')->name('
     // Sprint 46 — ticketing partner inventory + sales queue.
     Route::get('/tickets', [PartnerTicketController::class, 'index'])->name('tickets.index');
     Route::get('/tickets/sales', [PartnerTicketController::class, 'sales'])->name('tickets.sales');
+
+    // Hospitality boxes, per fixture. Ownership is checked in the controller.
+    Route::get('/hospitality', [HospitalityController::class, 'index'])->name('hospitality.index');
+    Route::post('/hospitality/{ticket}/boxes', [HospitalityController::class, 'store'])->name('hospitality.store');
+    Route::put('/hospitality/{ticket}/boxes/{box}', [HospitalityController::class, 'update'])->name('hospitality.update');
+    Route::delete('/hospitality/{ticket}/boxes/{box}', [HospitalityController::class, 'destroy'])->name('hospitality.destroy');
+    Route::post('/hospitality/{ticket}/boxes/{box}/booked', [HospitalityController::class, 'book'])->name('hospitality.book');
+    Route::delete('/hospitality/{ticket}/boxes/{box}/booked', [HospitalityController::class, 'release'])->name('hospitality.release');
+    Route::post('/hospitality/{ticket}/copy', [HospitalityController::class, 'copy'])->name('hospitality.copy');
 
     // Sprint 10 — Measure tab: per-partner analytics.
     Route::get('/analytics', [App\Http\Controllers\Partner\AnalyticsController::class, 'index'])->name('analytics');

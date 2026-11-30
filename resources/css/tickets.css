@@ -398,3 +398,30 @@
 .ticket-modal__upgrade i {
     color: #ff4b52;
 }
+
+/* Partner → Hospitality: the box table. */
+.hospitality-table__order {
+    margin-top: 4px;
+    font-size: 0.72rem;
+    color: rgb(255 255 255 / 0.62);
+}
+
+.hospitality-table__actions {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.hospitality-table__actions .tfe-btn + .tfe-btn {
+    margin-left: 6px;
+}
+
+/* The Boxes header: its Copy button drops under the description when the
+   panel is narrow, rather than squeezing it to a word per line. */
+.hospitality-slab-head {
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.hospitality-slab-head > div {
+    flex: 1 1 260px;
+}

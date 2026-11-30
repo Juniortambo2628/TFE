@@ -53,7 +53,7 @@ export default function PartnerTickets({ auth, tickets = [], stats = {} }) {
                 tableView={(
                     <div className="tfe-slab">
                         <div className="tfe-slab__body tfe-slab__body--flush">
-                            <div className="table-responsive">
+                            <div className="table-responsive" tabIndex={0} role="region" aria-label="Fixtures on sale">
                                 <table className="tfe-table tfe-table--compact">
                                     <thead>
                                         <tr>

@@ -122,7 +122,7 @@ export default function Listings({ listings = [], tournaments = [], status_count
                             <p className="tfe-empty__body">Create your first listing to start selling on the platform.</p>
                         </div>
                     ) : (
-                        <div className="table-responsive">
+                        <div className="table-responsive" tabIndex={0} role="region" aria-label="Your listings">
                             <table className="tfe-table">
                                 <thead>
                                     <tr>

@@ -16,6 +16,9 @@
     /* The accent as TEXT on the dark surfaces: #e31b23 measures 3.9:1 on a
        card, under AA's 4.5:1 (UX plan axe pass, Nov 2026). Fills keep it. */
     --dv2-accent-text: #ff4b52;
+    /* Text ON an accent fill. White clears 4.5:1 on the fan red (#e31b23)
+       but not on amber, blue or teal, which take near-black (below). */
+    --dv2-accent-ink: #fff;
     --dv2-accent-soft: rgba(227, 27, 35, 0.14);
     --dv2-bg: #08080a;
     --dv2-sidebar: #0f0f12;
@@ -30,9 +33,9 @@
     background: var(--dv2-bg);
     color: #fff;
 }
-.tfe-dv2[data-role='partner'] { --dv2-accent-text: #f59e0b; --dv2-accent: #d97706; --dv2-accent-soft: rgba(217, 119, 6, 0.16); }
-.tfe-dv2[data-role='admin'] { --dv2-accent-text: #60a5fa; --dv2-accent: #3b82f6; --dv2-accent-soft: rgba(59, 130, 246, 0.16); }
-.tfe-dv2[data-role='institution'] { --dv2-accent: #0d9488; --dv2-accent-soft: rgba(13, 148, 136, 0.18); }
+.tfe-dv2[data-role='partner'] { --dv2-accent-text: #f59e0b; --dv2-accent: #d97706; --dv2-accent-ink: #0b0b0d; --dv2-accent-soft: rgba(217, 119, 6, 0.16); }
+.tfe-dv2[data-role='admin'] { --dv2-accent-text: #60a5fa; --dv2-accent: #3b82f6; --dv2-accent-ink: #0b0b0d; --dv2-accent-soft: rgba(59, 130, 246, 0.16); }
+.tfe-dv2[data-role='institution'] { --dv2-accent: #0d9488; --dv2-accent-ink: #0b0b0d; --dv2-accent-soft: rgba(13, 148, 136, 0.18); }
 
 /* ── Sidebar ─────────────────────────────────────────────────── */
 .tfe-dv2 .bg-sidebar { background: var(--dv2-sidebar); color: #fff; }
@@ -230,7 +233,7 @@
 .tfe-dv2-toolbar__bar > * { flex: none; }
 .tfe-dv2-toolbar__bar .tfe-btn { min-height: 40px; border-radius: 12px; white-space: nowrap; }
 .tfe-dv2-toolbar__bar .tfe-btn--filled,
-.tfe-dv2-toolbar__bar .btn-admin { background: var(--dv2-accent); border-color: var(--dv2-accent); color: #fff; }
+.tfe-dv2-toolbar__bar .btn-admin { background: var(--dv2-accent); border-color: var(--dv2-accent); color: var(--dv2-accent-ink, #fff); }
 
 .tfe-dv2-toolbar__search {
     display: flex;
@@ -369,7 +372,8 @@ body:has(.tfe-dv2) .command-menu-trigger { display: none; }
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: var(--dv2-faint);
+    /* muted, not faint: faint measured 3.59:1 on the panel (axe). */
+    color: var(--dv2-muted);
 }
 .tfe-dv2-panel__list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
 .tfe-dv2-panel__row {
@@ -400,7 +404,7 @@ a.tfe-dv2-panel__row:hover { background: rgba(255, 255, 255, 0.04); color: #fff;
 .tfe-dv2-panel__rowtext { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-top: 1px; font-size: 0.86rem; font-weight: 500; }
 .tfe-dv2-panel__rowtext small { font-size: 0.76rem; font-weight: 400; color: var(--dv2-muted); line-height: 1.4; }
 .tfe-dv2-panel__rowtext small:not(.tfe-dv2-panel__time) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.tfe-dv2-panel__rowtext .tfe-dv2-panel__time { color: var(--dv2-faint); }
+.tfe-dv2-panel__rowtext .tfe-dv2-panel__time { color: var(--dv2-muted); }
 .tfe-dv2-panel__dot { flex: none; width: 7px; height: 7px; margin-top: 6px; border-radius: 50%; background: var(--dv2-accent); }
 .tfe-dv2-panel__empty { margin: 0; padding: 4px 8px; font-size: 0.84rem; color: var(--dv2-muted); }
 

@@ -438,7 +438,9 @@ export default function StadiumBowl({
                     );
                 })}
                 {boxList.length > 0 && (
-                    <li>
+                    // Full width: it carries a "from" price as well as a
+                    // count, and in a narrow panel its name was squeezed out.
+                    <li className="tfe-bowl__legend-wide">
                         <button
                             type="button"
                             className={[

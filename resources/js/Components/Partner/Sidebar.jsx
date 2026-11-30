@@ -31,6 +31,11 @@ export function partnerMenu(user) {
         isTicketing
             ? { label: 'Tickets', icon: 'fas fa-ticket-alt', route: 'partner.tickets.index', path: '/partner/tickets' }
             : { label: 'Publish', icon: 'fas fa-tags', route: 'partner.listings.index', path: '/partner/listings' },
+        // A ticketing partner's hospitality boxes, after Tickets. Others sell
+        // no seats, so they have no boxes to manage.
+        isTicketing
+            ? { label: 'Hospitality', icon: 'fas fa-glass-cheers', route: 'partner.hospitality.index', path: '/partner/hospitality' }
+            : null,
         isTicketing
             ? { label: 'Sales', icon: 'fas fa-cash-register', route: 'partner.tickets.sales', path: '/partner/tickets/sales' }
             : { label: 'Convert', icon: 'fas fa-suitcase', route: 'partner.requests', path: '/partner/requests' },
@@ -38,7 +43,7 @@ export function partnerMenu(user) {
         { label: 'Messages', icon: 'fas fa-envelope', route: 'partner.messages', path: '/partner/messages' },
         { label: 'Profile', icon: 'fas fa-user', route: 'partner.profile', path: '/partner/profile' },
         { label: 'Security', icon: 'fas fa-shield-alt', route: 'partner.security', path: '/partner/security' },
-    ];
+    ].filter(Boolean);
 }
 
 /** The partner's bottom tabs on phones, picked from the menu (a route not in it is skipped). */

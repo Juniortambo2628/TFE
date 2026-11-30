@@ -106,7 +106,7 @@ export default function BankSavings({ link, goal, available, balances = {}, asOf
                         {transactions.length === 0 ? (
                             <p className="tfe-form-help mb-0">No transactions yet.</p>
                         ) : (
-                            <div className="table-responsive">
+                            <div className="table-responsive" tabIndex={0} role="region" aria-label="History">
                                 <table className="tfe-table tfe-table--compact">
                                     <thead><tr><th>Date</th><th>Description</th><th className="text-end">Amount</th></tr></thead>
                                     <tbody>

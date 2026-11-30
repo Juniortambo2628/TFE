@@ -95,7 +95,7 @@ export default function Dashboard({ requests, stats, variant = 'travel', hasList
                     </div>
                     <div className="tfe-slab__body tfe-slab__body--flush">
                         {recent.length > 0 ? (
-                            <div className="table-responsive">
+                            <div className="table-responsive" tabIndex={0} role="region" aria-label={isFinance ? 'Recent applications' : isTicketing ? 'Recent ticket sales' : 'Recent travel requests'}>
                                 <table className="tfe-table tfe-table--compact">
                                     <thead>
                                         <tr>
