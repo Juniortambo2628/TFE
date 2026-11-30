@@ -552,6 +552,30 @@ a.tfe-sidebar-nav-item.is-active {
    reads from the shared design tokens so partner + fan tables land
    in the same visual language. Wrap in .table-responsive when the
    table can overflow horizontally on mobile. */
+
+/* .table-responsive is a Bootstrap COMPONENT class, and dashboards load only
+   Bootstrap's utilities and grid (the blade gate), so on a dashboard it did
+   nothing: a wide table ran past its panel and <main>'s overflow-x: clip cut
+   it off, taking the right-hand columns (usually the actions) out of reach
+   on a phone. Defined here so the wrapper every table page uses scrolls. */
+.table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    /* Positioned, so an absolutely positioned descendant (a visually-hidden
+       column label, a row menu) is contained by this scroll box. Unpositioned,
+       it escaped to the page and made the whole page scroll sideways. */
+    position: relative;
+}
+
+/* Every wrapper is focusable (tabIndex 0, role="region", aria-label), because
+   a scroll area a keyboard cannot reach fails axe's
+   scrollable-region-focusable once the table overflows. Its focus ring: */
+.table-responsive:focus-visible {
+    outline: 2px solid var(--dv2-accent-text, #ff4b52);
+    outline-offset: 2px;
+    border-radius: 8px;
+}
+
 .tfe-table {
     width: 100%;
     border-collapse: collapse;
@@ -2250,7 +2274,10 @@ label.tfe-modal-row__title { cursor: pointer; }
 .partner-edit-grid {
     display: grid;
     gap: 1.5rem;
-    grid-template-columns: 1fr;
+    /* minmax(0, …), not a bare 1fr: a 1fr track never shrinks below its
+       content's min width, so one wide child (a <select> whose longest
+       option is long) pushed the whole page past a phone's screen. */
+    grid-template-columns: minmax(0, 1fr);
     align-items: start;
 }
 
@@ -2295,7 +2322,7 @@ label.tfe-modal-row__title { cursor: pointer; }
    the fan profile's tribes + activity. */
 .tfe-card-grid {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1.25rem;
     align-items: start;
 }

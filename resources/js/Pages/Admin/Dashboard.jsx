@@ -241,7 +241,7 @@ function ActivityTable({ title, icon, href, rows = [], render, emptyIcon, emptyL
             </div>
             <div className="tfe-slab__body tfe-slab__body--flush">
                 {rows && rows.length > 0 ? (
-                    <div className="table-responsive">
+                    <div className="table-responsive" tabIndex={0} role="region" aria-label={title}>
                         <table className="tfe-table tfe-table--compact">
                             <tbody>
                                 {rows.slice(0, 5).map((row, i) => <tr key={row.id ?? i}>{render(row)}</tr>)}

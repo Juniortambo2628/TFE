@@ -164,7 +164,7 @@ export default function RequestView({ budget, variant = 'travel', loan = null })
                     </span>
                 </div>
                 <div className="tfe-slab__body tfe-slab__body--flush">
-                    <div className="table-responsive">
+                    <div className="table-responsive" tabIndex={0} role="region" aria-label="Cost breakdown">
                         <table className="tfe-table cost-breakdown-table">
                             <thead>
                                 <tr>

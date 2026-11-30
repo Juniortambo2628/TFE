@@ -16,6 +16,9 @@
     /* The accent as TEXT on the dark surfaces: #e31b23 measures 3.9:1 on a
        card, under AA's 4.5:1 (UX plan axe pass, Nov 2026). Fills keep it. */
     --dv2-accent-text: #ff4b52;
+    /* Text ON an accent fill. White clears 4.5:1 on the fan red (#e31b23)
+       but not on amber, blue or teal, which take near-black (below). */
+    --dv2-accent-ink: #fff;
     --dv2-accent-soft: rgba(227, 27, 35, 0.14);
     --dv2-bg: #08080a;
     --dv2-sidebar: #0f0f12;
@@ -30,9 +33,9 @@
     background: var(--dv2-bg);
     color: #fff;
 }
-.tfe-dv2[data-role='partner'] { --dv2-accent-text: #f59e0b; --dv2-accent: #d97706; --dv2-accent-soft: rgba(217, 119, 6, 0.16); }
-.tfe-dv2[data-role='admin'] { --dv2-accent-text: #60a5fa; --dv2-accent: #3b82f6; --dv2-accent-soft: rgba(59, 130, 246, 0.16); }
-.tfe-dv2[data-role='institution'] { --dv2-accent: #0d9488; --dv2-accent-soft: rgba(13, 148, 136, 0.18); }
+.tfe-dv2[data-role='partner'] { --dv2-accent-text: #f59e0b; --dv2-accent: #d97706; --dv2-accent-ink: #0b0b0d; --dv2-accent-soft: rgba(217, 119, 6, 0.16); }
+.tfe-dv2[data-role='admin'] { --dv2-accent-text: #60a5fa; --dv2-accent: #3b82f6; --dv2-accent-ink: #0b0b0d; --dv2-accent-soft: rgba(59, 130, 246, 0.16); }
+.tfe-dv2[data-role='institution'] { --dv2-accent: #0d9488; --dv2-accent-ink: #0b0b0d; --dv2-accent-soft: rgba(13, 148, 136, 0.18); }
 
 /* ── Sidebar ─────────────────────────────────────────────────── */
 .tfe-dv2 .bg-sidebar { background: var(--dv2-sidebar); color: #fff; }
@@ -230,7 +233,7 @@
 .tfe-dv2-toolbar__bar > * { flex: none; }
 .tfe-dv2-toolbar__bar .tfe-btn { min-height: 40px; border-radius: 12px; white-space: nowrap; }
 .tfe-dv2-toolbar__bar .tfe-btn--filled,
-.tfe-dv2-toolbar__bar .btn-admin { background: var(--dv2-accent); border-color: var(--dv2-accent); color: #fff; }
+.tfe-dv2-toolbar__bar .btn-admin { background: var(--dv2-accent); border-color: var(--dv2-accent); color: var(--dv2-accent-ink, #fff); }
 
 .tfe-dv2-toolbar__search {
     display: flex;

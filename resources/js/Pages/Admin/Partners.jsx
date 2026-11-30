@@ -26,7 +26,7 @@ export default function Partners({ auth, partners = [], partner_types = {} }) {
     const table = (
         <div className="tfe-slab">
             <div className="tfe-slab__body tfe-slab__body--flush">
-                <div className="table-responsive">
+                <div className="table-responsive" tabIndex={0} role="region" aria-label="Partners">
                     <table className="tfe-table tfe-table--compact">
                         <thead>
                             <tr>

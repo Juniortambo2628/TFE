@@ -127,7 +127,7 @@ export default function InstitutionDashboard({ institution, trips = [], stats })
                                 </Link>
                             </div>
                         ) : (
-                            <div className="table-responsive">
+                            <div className="table-responsive" tabIndex={0} role="region" aria-label="Declared group trips">
                                 <table className="tfe-table tfe-table--compact">
                                     <thead>
                                         <tr>

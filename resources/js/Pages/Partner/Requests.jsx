@@ -119,7 +119,7 @@ export default function Requests({ requests = [], variant = 'travel', hasListing
 
             <div className="tfe-slab">
                 <div className="tfe-slab__body tfe-slab__body--flush">
-                    <div className="table-responsive">
+                    <div className="table-responsive" tabIndex={0} role="region" aria-label="Requests">
                         <table className="tfe-table">
                             <thead>
                                 <tr>
