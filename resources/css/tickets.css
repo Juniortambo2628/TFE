@@ -530,3 +530,59 @@
     justify-content: flex-end;
     padding: 0 18px 16px;
 }
+
+/* ---- Partner ticket sales (Nov 2026) ----
+   Six columns with the secondary fact under each (date under the
+   reference, venue under the match, seats under the item, email under the
+   fan, method under the total). It was ten columns, so on a phone the
+   reference and the item wrapped over five lines. */
+.sales-table td { vertical-align: top; }
+.sales-table td > code { font-size: 0.78rem; white-space: nowrap; }
+.sales-table__sub {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.74rem;
+    color: var(--dv2-muted, rgb(255 255 255 / 0.6));
+}
+.sales-table__num { text-align: right; white-space: nowrap; }
+.sales-table__item { max-width: 260px; }
+
+/* Phones: one card per order. Match and total lead; the item, fan and
+   order details follow; the status sits by the reference. The header row
+   is visually hidden but stays for screen readers. */
+@media (max-width: 767.98px) {
+    .sales-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .sales-table,
+    .sales-table tbody { display: block; }
+    .sales-table tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "match total"
+            "item  item"
+            "fan   fan"
+            "order status";
+        gap: 8px 12px;
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--dv2-border, rgb(255 255 255 / 0.08));
+    }
+    .sales-table tr:last-child { border-bottom: 0; }
+    /* As specific as the .tfe-table cell rules, or their padding and
+       borders split each card into boxed cells. */
+    .tfe-dv2 .tfe-table.sales-table tbody td,
+    .tfe-table.sales-table tbody td { display: block; padding: 0; border: 0; max-width: none; }
+    .sales-table__match  { grid-area: match; }
+    .sales-table__total  { grid-area: total; }
+    .sales-table__item   { grid-area: item; }
+    .sales-table__fan    { grid-area: fan; }
+    .sales-table__order  { grid-area: order; align-self: center; }
+    .sales-table__status { grid-area: status; align-self: center; justify-self: end; }
+    .sales-table__order code { display: inline; }
+    .sales-table__order .sales-table__sub { display: inline; margin-left: 6px; white-space: nowrap; }
+}

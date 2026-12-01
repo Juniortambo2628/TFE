@@ -5,7 +5,22 @@ import DashboardHero from '@/Components/Common/DashboardHero';
 import ConfirmationDialog from '@/Components/ConfirmationDialog';
 import { useTournament } from '@/Context/TournamentContext';
 import WeatherCard from '@/Components/Fan/WeatherCard';
-import { formatMoney, statusLabel } from '@/lib/utils';
+import { formatMoney, paidLine, statusLabel } from '@/lib/utils';
+
+// What the partner has done with the plan, in the fan's words.
+const PLAN_PILL = {
+    approved: { cls: 'tfe-pill--approved', icon: 'fa-check-circle', label: 'Confirmed by the partner' },
+    modified: { cls: 'tfe-pill--pending', icon: 'fa-exclamation-circle', label: 'The partner revised it' },
+};
+
+/** "3_star" → "3-star hotel", "standard" → "Standard". */
+function accommodationLabel(level) {
+    if (!level) return '—';
+    const star = String(level).match(/^(\d)_?star$/i);
+    if (star) return `${star[1]}-star hotel`;
+    const words = String(level).replace(/_/g, ' ');
+    return words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 export default function Journey({ auth, paymentData, activeBudget, weather = undefined }) {
     const { tournament } = useTournament();
@@ -73,7 +88,7 @@ export default function Journey({ auth, paymentData, activeBudget, weather = und
                 <div className="tfe-stat-grid mb-5">
                     {[
                         { icon: 'fa-ticket-alt', variant: 'red',    label: 'Active Bookings', value: totalBookings,                          sub: totalBookings > 0 ? 'In Progress' : 'No Bookings' },
-                        { icon: 'fa-credit-card', variant: 'blue',   label: 'Total Paid',      value: formatMoney(totalPaid, primaryCurrency), sub: `${paymentData.paymentsCount} payments` },
+                        { icon: 'fa-credit-card', variant: 'blue',   label: 'Total Paid',      value: formatMoney(totalPaid, primaryCurrency), sub: paidLine(paymentData.paymentsCount, totalPaid) },
                         { icon: 'fa-clock',       variant: 'rose',   label: 'Pending',         value: formatMoney(totalDue,  primaryCurrency), sub: `${paymentSchedules.length} installments` },
                         { icon: 'fa-chart-line',  variant: 'teal',   label: 'Progress',        value: `${progress}%`,                          sub: 'On track' },
                     ].map((t, i) => (
@@ -88,50 +103,53 @@ export default function Journey({ auth, paymentData, activeBudget, weather = und
                     ))}
                 </div>
 
-                {/* Planned Journey (Active Budget) */}
+                {/* Planned Journey (Active Budget): the plan's name and its
+                    status, then the three facts as labelled cells (they were
+                    centred caption-over-number blocks, "1 Matches" and a raw
+                    "3 star"), then what the fan can do with it. */}
                 {activeBudget && (
-                    <div className="content-card planned-journey-card mb-4">
-                        <div className="card-header d-flex align-items-center gap-2">
-                             <i className="fas fa-map-marked-alt text-primary"></i>
-                            <h3 className="m-0">My Planned Journey</h3>
-                             {activeBudget.partner_status === 'approved' ? (
-                                 <span className="tfe-pill tfe-pill--approved ms-auto"><i className="fas fa-check-circle me-1"></i>Confirmed By Partner</span>
-                             ) : activeBudget.partner_status === 'modified' ? (
-                                 <span className="tfe-pill tfe-pill--pending ms-auto"><i className="fas fa-exclamation-circle me-1"></i>Revised Proposal</span>
-                             ) : (
-                                 <span className="tfe-pill tfe-pill--info ms-auto"><i className="fas fa-clock me-1"></i>Pending Partner Approval</span>
-                             )}
+                    <section className="tfe-slab journey-plan mb-4" aria-labelledby="journey-plan-title">
+                        <div className="tfe-slab__header">
+                            <div>
+                                <h2 className="tfe-slab__title" id="journey-plan-title">My planned journey</h2>
+                                {activeBudget.name && <p className="tfe-slab__title-sub">{activeBudget.name}</p>}
+                            </div>
+                            <span className={`tfe-pill tfe-pill--standalone ${PLAN_PILL[activeBudget.partner_status]?.cls || 'tfe-pill--info'}`}>
+                                <i className={`fas ${PLAN_PILL[activeBudget.partner_status]?.icon || 'fa-clock'}`} aria-hidden="true" />{' '}
+                                {PLAN_PILL[activeBudget.partner_status]?.label || 'Waiting for the partner'}
+                            </span>
                         </div>
-                        <div className="card-body">
-                             <div className="row g-4 text-center">
-                                <div className="col-md-4">
-                                     <span className="d-block text-white-50 small text-uppercase">Estimated Budget</span>
-                                     <span className="h4 fw-bold text-white">{formatMoney(activeBudget.total_cost, activeBudget.currency || 'USD')}</span>
+                        <div className="tfe-slab__body">
+                            <dl className="journey-plan__facts">
+                                <div>
+                                    <dt>Estimated budget</dt>
+                                    <dd>{formatMoney(activeBudget.total_cost, activeBudget.currency || 'USD')}</dd>
                                 </div>
-                                <div className="col-md-4 journey-plan__mid">
-                                     <span className="d-block text-white-50 small text-uppercase">Matches Planned</span>
-                                     <span className="h4 fw-bold text-white">{activeBudget.match_count} Matches</span>
+                                <div>
+                                    <dt>Matches</dt>
+                                    <dd>{activeBudget.match_count} {Number(activeBudget.match_count) === 1 ? 'match' : 'matches'}</dd>
                                 </div>
-                                <div className="col-md-4">
-                                     <span className="d-block text-white-50 small text-uppercase">Accommodation</span>
-                                     <span className="h4 fw-bold text-white">{activeBudget.accommodation_level.replace('_', ' ')}</span>
+                                <div>
+                                    <dt>Stay</dt>
+                                    <dd>{accommodationLabel(activeBudget.accommodation_level)}</dd>
                                 </div>
-                             </div>
-                             <div className="text-center mt-4 d-flex justify-content-center gap-3">
-                                 <Link href={route('fan.budget-calculator', { id: activeBudget.id })} className="tfe-btn">
-                                    <i className="fas fa-edit me-2"></i> Edit Plan
+                            </dl>
+                            <div className="journey-plan__actions">
+                                <Link href={route('fan.budget-calculator', { id: activeBudget.id })} className="tfe-btn">
+                                    <i className="fas fa-edit" aria-hidden="true"></i> Edit plan
                                 </Link>
                                 {(activeBudget.partner_status === 'approved' || activeBudget.partner_status === 'modified') && (
-                                    <button 
+                                    <button
+                                        type="button"
                                         onClick={() => setItineraryToConfirm(activeBudget.id)}
                                         className="tfe-btn tfe-btn--filled"
                                     >
-                                        <i className="fas fa-check-circle me-2"></i> Confirm & Book
+                                        <i className="fas fa-check-circle" aria-hidden="true"></i> Confirm &amp; book
                                     </button>
                                 )}
-                             </div>
+                            </div>
                         </div>
-                    </div>
+                    </section>
                 )}
 
                 <div className="content-cards-grid mt-4">

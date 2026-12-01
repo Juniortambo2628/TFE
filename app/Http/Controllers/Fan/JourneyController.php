@@ -44,7 +44,12 @@ class JourneyController extends Controller
         // partner's platform does. Amount-paid figures are what the
         // partner has told us via booking updates.
         $totalPaid = (float) $bookings->sum('amount_paid');
-        $paymentsCount = $bookings->filter(fn ($b) => $b->amount_paid > 0)->count();
+        // Payments received toward these bookings. It counted bookings with
+        // anything paid and the page called them payments.
+        $paymentsCount = Payment::query()
+            ->whereIn('booking_id', $bookings->pluck('id'))
+            ->where('status', 'completed')
+            ->count();
         $recentPayments = collect();
 
         // Total Due = Pending Installments + Balances on bookings without schedules
