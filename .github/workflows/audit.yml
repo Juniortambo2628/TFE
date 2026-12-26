@@ -1,0 +1,36 @@
+name: Dependency audit
+
+# Known vulnerabilities in the packages the site runs on. Separate from "Test
+# and Autofix" on purpose: "Deploy to VPS" waits for that one, and an advisory
+# published overnight must not block an unrelated fix from going live.
+on:
+  pull_request:
+    branches: [ "main" ]
+    paths:
+      - composer.lock
+      - package-lock.json
+      - .github/workflows/audit.yml
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - name: PHP packages
+        run: composer audit --locked --no-dev --abandoned=report
+
+      - name: JavaScript packages
+        if: always()
+        run: npm audit --omit=dev --audit-level=high
