@@ -3102,6 +3102,15 @@ tests/
   Fit each footprint axis against the field of view it actually spans (length →
   horizontal, width → vertical) and re-frame on resize, or the bowl sits small
   in a lot of sky (Sprint 57).
+- Never name a stored upload from `getClientOriginalExtension()` or
+  `getClientOriginalName()`. Use `App\Support\UploadType` (or `->store()`),
+  which reads the content; `mimes:` says nothing about the name (Dec 2026).
+- Never list or open a `Post` for a person without `visibleTo($user)` /
+  `isVisibleTo($user)`. "Friends" means both follow each other; "tribe" means
+  they share one (Dec 2026).
+- Never add a seeded account without adding its email to
+  `DemoCredentials::EMAILS`: the deploy moves those off the default password
+  (`tfe:secure-demo-accounts`), and stops when none is configured (Dec 2026).
 - Never give a listing card its photo as a floating `thumb`. On a phone the
   92px thumbnail sat on the title and description. A listing's image is
   the card's `cover` (background) with the text over it; `accent-card.css`
@@ -3117,15 +3126,6 @@ tests/
   screen, clipped by `<main>`'s `overflow-x: clip` so nothing scrolled to
   show it. Write `minmax(min(320px, 100%), 1fr)`. 56 grids had it;
   `tests/JS/gridOverflow.test.mjs` fails on a new one (Nov 2026).
-- Never name a stored upload from `getClientOriginalExtension()` or
-  `getClientOriginalName()`. Use `App\Support\UploadType` (or `->store()`),
-  which reads the content; `mimes:` says nothing about the name (Dec 2026).
-- Never list or open a `Post` for a person without `visibleTo($user)` /
-  `isVisibleTo($user)`. "Friends" means both follow each other; "tribe" means
-  they share one (Dec 2026).
-- Never add a seeded account without adding its email to
-  `DemoCredentials::EMAILS`: the deploy moves those off the default password
-  (`tfe:secure-demo-accounts`), and stops when none is configured (Dec 2026).
 - Never edit `StadiumImageService::normalize()`/`matches()` without editing
   their mirrors in `resources/js/Data/stadiumImages.js` in the same commit —
   the two sides index the same shared map, so a drift means the server
