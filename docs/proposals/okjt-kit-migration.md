@@ -345,3 +345,7 @@ pages follow when the kit's content editing exists.
 - [ ] Next for this role: its pages onto the kit's page parts, as the
   institution's were.
 
+**Kit versions (Dec 2026)**: TFE is on ui 0.6.0, dashboard 0.11.0 and
+laravel-kit 0.11.0; the latest are 0.16.0, 0.34.0 and 0.51.0. The upgrade was
+tried on a copy and is planned, with the audit of the rest of TFE, in
+`kit-upgrade-and-audit-2026-12.md`.
