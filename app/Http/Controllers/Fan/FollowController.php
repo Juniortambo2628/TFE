@@ -66,7 +66,6 @@ class FollowController extends Controller
         return response()->json([
             'id' => $user->id,
             'name' => $user->name,
-            'email' => $user->email,
             'avatar' => $user->avatar ?? asset('assets/img/avatars/default-avatar.png'),
             'team_support' => $user->team_support ?? 'Not set',
             'followers' => $stats['followers'],

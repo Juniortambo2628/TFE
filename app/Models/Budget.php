@@ -119,4 +119,10 @@ class Budget extends Model
     {
         return 'REQ-'.str_pad($this->id, 6, '0', STR_PAD_LEFT);
     }
+
+    /** Where the owner and the quoting partner download the quote's document. */
+    public function documentUrl(): ?string
+    {
+        return $this->partner_document ? route('budgets.document', $this) : null;
+    }
 }

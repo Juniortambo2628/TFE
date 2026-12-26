@@ -97,7 +97,7 @@ export default function Communication({ auth, announcements, messages: allMessag
                                                 </span>
                                             </div>
                                             <h4 className="announcement-title">{announcement.title}</h4>
-                                            <div className="announcement-body" dangerouslySetInnerHTML={{ __html: announcement.content }}></div>
+                                            <div className="announcement-body whitespace-pre-line">{announcement.content}</div>
                                         </div>
                                     </div>
                                 ))}

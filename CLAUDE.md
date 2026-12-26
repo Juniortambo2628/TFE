@@ -3111,6 +3111,12 @@ tests/
 - Never add a seeded account without adding its email to
   `DemoCredentials::EMAILS`: the deploy moves those off the default password
   (`tfe:secure-demo-accounts`), and stops when none is configured (Dec 2026).
+- Never add a `users` column without putting it in `User::PRIVATE` or in
+  `UserPrivacyTest`'s public list. A user attached to a message or post is
+  sent whole to other people's browsers; only `auth.user` gets the private
+  fields back (Dec 2026).
+- Never store a file about a person on the public disk. A partner's quote
+  document is on `local`, read through `QuoteDocumentController` (Dec 2026).
 - Never give a listing card its photo as a floating `thumb`. On a phone the
   92px thumbnail sat on the title and description. A listing's image is
   the card's `cover` (background) with the text over it; `accent-card.css`

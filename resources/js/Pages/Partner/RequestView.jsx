@@ -240,6 +240,14 @@ export default function RequestView({ budget, variant = 'travel', loan = null })
                         <h3 className="tfe-slab__title"><i className="fas fa-paperclip me-2" /> Attach Document</h3>
                     </div>
                     <div className="tfe-slab__body">
+                        {budget.document_url && (
+                            <p className="mb-3">
+                                <a href={budget.document_url} className="tfe-btn tfe-btn--sm" download>
+                                    <i className="fas fa-file-arrow-down me-2" aria-hidden="true"></i>
+                                    Current document
+                                </a>
+                            </p>
+                        )}
                         <input
                             type="file"
                             ref={fileInputRef}

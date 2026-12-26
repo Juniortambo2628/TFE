@@ -80,6 +80,7 @@ fi
 # Accounts seeded before the password was configured still have the default.
 "$PHP_BIN" artisan tfe:secure-demo-accounts
 "$PHP_BIN" artisan tfe:quarantine-uploads
+"$PHP_BIN" artisan tfe:move-quote-documents
 
 "$PHP_BIN" artisan tfe:fix-asset-paths || true
 

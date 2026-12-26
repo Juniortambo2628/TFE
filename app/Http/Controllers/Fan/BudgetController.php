@@ -203,6 +203,7 @@ class BudgetController extends Controller
                     // Sprint 66 — say who the plan is waiting on, or what to do.
                     'next_step' => $this->nextStepFor($budget),
                     'partner_cost' => $budget->partner_cost,
+                    'document_url' => $budget->documentUrl(),
                     'status' => $budget->partner_status,
                     'is_active' => $budget->is_active,
                     'match_count' => count($budget->match_ids ?? []),

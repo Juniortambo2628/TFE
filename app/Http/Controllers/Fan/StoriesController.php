@@ -154,6 +154,8 @@ class StoriesController extends Controller
     {
         $user = Auth::user();
 
+        $this->authorizeOpen($story);
+
         // Don't allow viewing own stories
         if ($story->user_id === $user->id) {
             return response()->json(['message' => 'Cannot view own story'], 400);
@@ -168,6 +170,12 @@ class StoriesController extends Controller
         }
 
         return response()->json(['success' => true]);
+    }
+
+    /** A story, replies included, is gone for everyone but its author after 24 hours. */
+    private function authorizeOpen(Story $story): void
+    {
+        abort_if($story->isExpired() && $story->user_id !== Auth::id(), 404);
     }
 
     /**
@@ -220,6 +228,8 @@ class StoriesController extends Controller
      */
     public function reply(Request $request, Story $story)
     {
+        $this->authorizeOpen($story);
+
         $request->validate([
             'content' => 'required|string|max:500',
         ]);
@@ -242,6 +252,10 @@ class StoriesController extends Controller
             'linked_story_id' => 'required|exists:stories,id',
         ]);
 
+        // A linked story leaves the main list, so linking somebody else's
+        // would hide it.
+        abort_unless($story->user_id === Auth::id(), 403);
+
         $linkedStory = Story::findOrFail($request->input('linked_story_id'));
 
         // Can only link to own stories
@@ -259,6 +273,8 @@ class StoriesController extends Controller
      */
     public function getReplies(Story $story)
     {
+        $this->authorizeOpen($story);
+
         $replies = $story->replies()
             ->with('user')
             ->orderBy('created_at', 'asc')

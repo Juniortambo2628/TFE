@@ -23,4 +23,16 @@ class Announcement extends Model
                     ->orWhere('expires_at', '>', now());
             });
     }
+
+    /**
+     * The message as text, line breaks kept (Dec 2026). Fans' pages print it
+     * as text; older ones may have been typed with HTML tags, which would
+     * otherwise show.
+     */
+    public function plainContent(): string
+    {
+        $text = preg_replace('/<br\s*\/?>|<\/(p|div|li|h[1-6])>/i', "\n", (string) $this->content);
+
+        return trim(html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5));
+    }
 }

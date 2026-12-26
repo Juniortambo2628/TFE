@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Partner;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\QuoteDocumentController;
 use App\Models\Budget;
 use App\Models\Listing;
 use App\Models\LoanApplication;
@@ -172,6 +173,7 @@ class DashboardController extends Controller
                 'partner_breakdown' => $budget->partner_breakdown,
                 'partner_notes' => $budget->partner_notes,
                 'school_group' => $budget->schoolDeclaration?->toPayload(),
+                'document_url' => $budget->documentUrl(),
             ],
         ]);
     }
@@ -201,9 +203,9 @@ class DashboardController extends Controller
         ];
 
         if ($request->hasFile('document')) {
-            // store() names it itself: random, with the extension of the
-            // file's real type.
-            $updateData['partner_document'] = $request->file('document')->store('documents/partner', 'public');
+            // Private: read through QuoteDocumentController. store() names it
+            // itself: random, with the extension of the file's real type.
+            $updateData['partner_document'] = $request->file('document')->store(QuoteDocumentController::FOLDER, 'local');
         }
 
         $budget->update($updateData);

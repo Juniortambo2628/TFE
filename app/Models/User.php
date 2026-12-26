@@ -68,6 +68,31 @@ class User extends Authenticatable implements MustVerifyEmail, WebAuthnAuthentic
     protected $hidden = [
         'password',
         'remember_token',
+        'google_id',
+        ...self::PRIVATE,
+    ];
+
+    /**
+     * Personal details: for the person themselves and for admins, never sent
+     * along when a user is attached to a message, post or listing (Dec 2026).
+     * `google_id` is left out because no page needs it at all.
+     *
+     * A new column goes here or in UserPrivacyTest's list of public ones;
+     * the test fails until it is in one of the two.
+     */
+    public const PRIVATE = [
+        'email',
+        'email_verified_at',
+        'first_name',
+        'last_name',
+        'is_admin',
+        'status',
+        'registration_completed',
+        'terms_agreed',
+        'marketing_consent',
+        'community_consent',
+        'privacy_consent',
+        'privacy_consent_at',
     ];
 
     /**

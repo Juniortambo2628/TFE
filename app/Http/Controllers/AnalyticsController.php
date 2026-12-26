@@ -10,8 +10,12 @@ class AnalyticsController extends Controller
     public function track(Request $request)
     {
         $request->validate([
-            'event' => 'required|string',
-            'data' => 'nullable|array',
+            'event' => 'required|string|max:64',
+            'data' => ['nullable', 'array', function (string $key, $value, $fail) {
+                if (strlen((string) json_encode($value)) > 2048) {
+                    $fail('Too much data.');
+                }
+            }],
         ]);
 
         AnalyticsEvent::log($request->event, $request->data);
