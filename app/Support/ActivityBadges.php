@@ -53,6 +53,7 @@ class ActivityBadges
 
         $byType = $query
             ->selectRaw("{$type} as t, count(*) as n")
+            ->reorder() // unreadNotifications() sorts by date, which MySQL refuses beside a GROUP BY
             ->groupByRaw($type)
             ->pluck('n', 't');
 

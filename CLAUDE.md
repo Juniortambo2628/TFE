@@ -3147,6 +3147,11 @@ tests/
   `UserPrivacyTest`'s public list. A user attached to a message or post is
   sent whole to other people's browsers; only `auth.user` gets the private
   fields back (Dec 2026).
+- Never trust SQLite on a column's length or on `GROUP BY`. The tests run on
+  it and production is MySQL: a 191-character column could not hold the
+  encrypted two-factor secret, so two-factor could not be set up. Encrypted
+  values take `text`, and `unreadNotifications()` needs `reorder()` before a
+  `groupBy` (Dec 2026).
 - Never store a file about a person on the public disk. A partner's quote
   document is on `local`, read through `QuoteDocumentController` (Dec 2026).
 - Never give a listing card its photo as a floating `thumb`. On a phone the

@@ -90,7 +90,7 @@ class DashboardActiveLoanTest extends TestCase
             'user_id' => $fan->id,
             'amount' => 1000, 'purpose' => 'old', 'status' => 'PENDING',
         ]);
-        $older->update(['created_at' => now()->subDays(5)]);
+        $older->forceFill(['created_at' => now()->subDays(5)])->save();
 
         $newer = LoanApplication::create([
             'user_id' => $fan->id,
