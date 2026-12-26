@@ -39,6 +39,11 @@ class BookingPaymentController extends Controller
 
         abort_unless($booking->user_id === Auth::id(), 403);
 
+        return $this->settlement->exclusively($booking, fn (Booking $booking) => $this->attempt($request, $booking, $method));
+    }
+
+    private function attempt(Request $request, Booking $booking, string $method)
+    {
         $balance = $this->balance($booking);
         if ($booking->status !== 'pending_payment' || $balance <= 0) {
             return back()->with('error', 'This booking has nothing left to pay.');
@@ -139,7 +144,7 @@ class BookingPaymentController extends Controller
         // The amount and currency must match what we asked for, or a tampered
         // checkout could settle a dear booking with a cheap payment.
         if (! $paid || $currency !== strtoupper($payment->currency) || $amount + 0.001 < (float) $payment->amount) {
-            $payment->update(['status' => 'failed']);
+            $payment->markFailed();
 
             return redirect()->route('fan.bookings.show', $booking)->with('error', 'Payment was not completed.');
         }
@@ -185,14 +190,7 @@ class BookingPaymentController extends Controller
             ->where('created_at', '<', now()->subMinutes(MpesaService::PENDING_TTL_MINUTES));
         $stale->update(['status' => 'failed']);
 
-        $live = Payment::where('booking_id', $booking->id)
-            ->where('payment_method', 'mpesa')
-            ->where('status', 'pending')
-            ->whereNotNull('gateway_reference')
-            ->where('created_at', '>=', now()->subMinutes(MpesaService::PENDING_TTL_MINUTES))
-            ->exists();
-
-        if ($live) {
+        if (Payment::promptIsLive($booking->id)) {
             return back()->with('error', 'An M-Pesa prompt is already waiting on your phone. Enter your PIN, or wait for it to expire.');
         }
 
@@ -212,7 +210,7 @@ class BookingPaymentController extends Controller
             $phone,
             'TFE-'.str_pad((string) $booking->id, 6, '0', STR_PAD_LEFT),
             'Booking pay',
-            route('mpesa.callback'),
+            $this->mpesa->callbackUrl($reference),
         );
 
         $checkoutId = $result['CheckoutRequestID'] ?? null;

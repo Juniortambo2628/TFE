@@ -162,7 +162,7 @@ Route::post('/client-errors', [ClientErrorController::class, 'store'])
 
 // Safaricom's STK result (Nov 2026) — public, server-to-server, throttled
 // per IP so a misbehaving gateway cannot flood the log.
-Route::post('/mpesa/callback', [MpesaCallbackController::class, 'handle'])
+Route::post('/mpesa/callback/{token?}', [MpesaCallbackController::class, 'handle'])
     ->middleware('throttle:60,1')
     ->name('mpesa.callback');
 

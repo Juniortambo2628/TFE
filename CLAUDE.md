@@ -591,6 +591,10 @@ short-circuit, so a dev machine with keys pushes real sandbox prompts.
   `payments.gateway_reference` (CheckoutRequestID, migration
   `2026_11_27_000002`). Acknowledges unknown/malformed payloads with 200 —
   retrying those can never succeed, and a non-2xx makes Safaricom hammer us.
+- **The callback address carries a secret per payment** (Dec 2026,
+  `MpesaService::callbackUrl($reference)`). The endpoint is public and a
+  checkout id proves nothing, so a callback without the right token settles
+  nothing. Never send that address to a browser.
 - **Lost callbacks recover via `stkQuery`** — `JourneyController::show`'s
   `mpesaAttempt()` polls: a pending prompt older than 75s (STK dies at ~60)
   asks Safaricom directly, throttled to once per attempt per 30s. The page's
@@ -599,9 +603,11 @@ short-circuit, so a dev machine with keys pushes real sandbox prompts.
 - **`BookingSettlement`** — extracted from `BookingPaymentController`'s
   private `settle()` so the demo path, the Paystack callback and the Daraja
   callback share ONE copy (it advances `amount_paid`, derives the booking
-  status from the arithmetic, notifies). `BankSavingsController` still has its
-  own variant — it always force-sets `confirmed` and writes no
-  `settles_amount`.
+  status from the arithmetic, notifies). Bank savings use it too (Dec 2026).
+  It re-reads the booking and payment under a row lock, so one payment is
+  credited once however many times its result arrives; `exclusively()` runs
+  one attempt to pay a booking at a time. A failed result goes through
+  `Payment::markFailed()`, which never overwrites a completed payment.
 - **UI** (`BookingDetails.jsx`): the M-Pesa button opens a `TfeModal` phone
   prompt (prefilled from `notification_contacts`), then shows a "check your
   phone" panel while pending; card and savings buttons stand down during a
