@@ -8,6 +8,7 @@ import SplitEditorLayout from '@/Components/Common/SplitEditorLayout';
 import IdentityPreview from '@/Components/Common/IdentityPreview';
 import StatusDialog from '@/Components/Common/StatusDialog';
 import ConfirmationDialog from '@/Components/ConfirmationDialog';
+import { formatDate } from '@/lib/utils';
 
 /**
  * AccountSecurity — the ONE account-security surface, for every role
@@ -230,12 +231,6 @@ export default function AccountSecurity({
                 setSuccessMessage('Passkey removed successfully');
             },
         });
-    };
-
-    const formatDate = (dateString) => {
-        if (!dateString) return 'Unknown Date';
-        const date = new Date(dateString);
-        return isNaN(date.getTime()) ? 'Recently' : date.toLocaleDateString();
     };
 
     const twoFactorOn = !!securitySettings.two_factor_enabled;
@@ -463,7 +458,7 @@ export default function AccountSecurity({
                                                 <div className="passkey-row__glyph"><i className="fas fa-key" /></div>
                                                 <div>
                                                     <div className="text-white fw-bold">{passkey.alias || `Passkey ${idx + 1}`}</div>
-                                                    <div className="text-white-50 small">Added: {formatDate(passkey.created_at)}</div>
+                                                    <div className="text-white-50 small">Added: {formatDate(passkey.created_at) || 'Unknown date'}</div>
                                                 </div>
                                             </div>
                                             <button

@@ -5,6 +5,7 @@ import AdminToolbar from '@/Components/Admin/AdminToolbar';
 import SummaryTiles from '@/Components/Common/SummaryTiles';
 import { router } from '@inertiajs/react';
 import ConfirmationDialog from '@/Components/ConfirmationDialog';
+import { formatDate } from '@/lib/utils';
 import DataTable from '@/Components/DataTable';
 import TfeModal from '@/Components/Common/TfeModal';
 import { useForm, usePage } from '@inertiajs/react';
@@ -130,7 +131,7 @@ export default function Users({ auth, users = { data: [] }, stats = {}, filters 
             header: "Joined",
             cell: ({ row }) => (
                 <span className="text-white small" style={{ opacity: 0.7 }}>
-                    {new Date(row.original.created_at).toLocaleDateString()}
+                    {formatDate(row.original.created_at)}
                 </span>
             ),
         },
@@ -304,7 +305,7 @@ export default function Users({ auth, users = { data: [] }, stats = {}, filters 
                                         <label className="text-muted small uppercase tracking-wider mb-2 d-block opacity-50">Account Details</label>
                                         <div className="p-3 rounded-4 dash-modal-subtle">
                                             <div className="small text-muted mb-1">Date Joined</div>
-                                            <div className="text-white mb-3">{new Date(selectedUser.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+                                            <div className="text-white mb-3">{formatDate(selectedUser.created_at)}</div>
                                             
                                             <div className="small text-muted mb-1">Email Verified</div>
                                             <div className={`fw-bold ${selectedUser.email_verified_at ? 'text-success' : 'text-warning'}`}>

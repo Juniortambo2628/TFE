@@ -4,7 +4,7 @@ import FanLayout from '@/Layouts/FanLayout';
 import DashboardHero from '@/Components/Common/DashboardHero';
 import SummaryTiles from '@/Components/Common/SummaryTiles';
 import TfeModal from '@/Components/Common/TfeModal';
-import { formatMoney } from '@/lib/utils';
+import { formatDay, formatMoney } from '@/lib/utils';
 import { SUPPORTED_CURRENCIES } from '@/Data/BudgetPricingData';
 import { useTournament } from '@/Context/TournamentContext';
 import BankConnectDialog from '@/Components/Fan/BankConnectDialog';
@@ -158,7 +158,7 @@ export default function SavingsGoals({ auth, goals: allGoals, bankLinks = {}, ba
                                             <div>
                                                 <h3 className="text-white font-semibold">{goal.name}</h3>
                                                 <p className="text-white/60 text-xs">
-                                                    {goal.target_date ? `Target: ${new Date(goal.target_date).toLocaleDateString()}` : 'No deadline'}
+                                                    {goal.target_date ? `Target: ${formatDay(goal.target_date)}` : 'No deadline'}
                                                 </p>
                                             </div>
                                             <button type="button" onClick={() => remove(goal)} className="tfe-btn tfe-btn--sm tfe-btn--icon" aria-label={`Delete ${goal.name}`}>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatDay } from '@/lib/utils';
 
 /**
  * WeatherCard — Journey-page weather forecast + packing checklist.
@@ -131,13 +132,8 @@ export default function WeatherCard({ weather, tournamentName }) {
     );
 }
 
-function formatShortDate(iso) {
-    if (!iso) return '';
-    try {
-        return new Date(iso).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' });
-    } catch (e) {
-        return iso;
-    }
+function formatShortDate(day) {
+    return formatDay(day, { weekday: 'short', month: undefined, year: undefined });
 }
 
 function summaryIcon(summary) {

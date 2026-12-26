@@ -32,7 +32,7 @@ class ProfileController extends Controller
             'name' => $user->name,
             'email' => $user->email,
             'company_name' => $user->company_name ?? '',
-            'created_at' => $user->created_at->format('M d, Y'),
+            'created_at' => $user->created_at->format('M j, Y'),
             'avatar' => $user->profile?->avatar_path ?? $user->avatar ?? asset('assets/img/avatars/default-avatar.png'),
             'cover_image' => $user->cover_image,
             'partner_type' => $user->partner_type,

@@ -1,5 +1,5 @@
 import React from 'react';
-import { formatMoney, formatNumber } from '@/lib/utils';
+import { formatDate, formatDay, formatMoney, formatNumber } from '@/lib/utils';
 import '../../../css/fan/itinerary-summary.css';
 
 /**
@@ -24,13 +24,7 @@ const ROWS = [
     { key: 'miscellaneous', label: 'Miscellaneous' },
 ];
 
-const longDate = (dateStr) => {
-    if (!dateStr) return '';
-    const d = new Date(`${dateStr}T00:00:00`);
-    return Number.isNaN(d.getTime())
-        ? dateStr
-        : d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-};
+const longDate = (day) => formatDay(day, { weekday: 'long', month: 'long' }) || day || '';
 
 const duration = (minutes) => `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 
@@ -56,7 +50,7 @@ export default function ItinerarySummary({
     spendingTier = 'mid_range',
 }) {
     const money = (v) => formatMoney(v, currency);
-    const today = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    const today = formatDate(new Date(), { month: 'long' });
 
     const byDate = {};
     selectedMatches.forEach((m) => {

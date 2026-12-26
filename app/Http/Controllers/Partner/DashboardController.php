@@ -107,7 +107,7 @@ class DashboardController extends Controller
             return [
                 'id' => $p->id,
                 'reference_id' => $p->reference,
-                'created_at' => $p->created_at->format('Y-m-d H:i'),
+                'created_at' => $p->created_at->format('M j, Y, g:i A'),
                 'total_cost' => (float) $p->total,
                 'partner_cost' => (float) $p->total,
                 'status' => strtolower($p->status ?? 'paid'),
@@ -137,7 +137,7 @@ class DashboardController extends Controller
                 return [
                     'id' => $l->id,
                     'reference_id' => 'LOAN-'.str_pad($l->id, 6, '0', STR_PAD_LEFT),
-                    'created_at' => $l->created_at->format('Y-m-d H:i'),
+                    'created_at' => $l->created_at->format('M j, Y, g:i A'),
                     'total_cost' => (float) $l->amount,
                     'partner_cost' => (float) $l->amount,
                     'status' => strtolower($l->status),
@@ -296,7 +296,7 @@ class DashboardController extends Controller
                     'reference_id' => $budget->reference_id,
                     'name' => $budget->name,
                     'fan' => ['name' => $budget->user?->name],
-                    'created_at' => $budget->created_at->format('Y-m-d H:i'),
+                    'created_at' => $budget->created_at->format('M j, Y, g:i A'),
                     'total_cost' => $budget->total_cost,
                     'currency' => $budget->currency ?: 'USD',
                     'status' => $budget->partner_status,

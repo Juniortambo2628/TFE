@@ -134,7 +134,7 @@ class DashboardController extends Controller
                     default => 'Booking',
                 },
                 'description' => $booking->package_name ?: 'Travel booking',
-                'date' => $booking->created_at->format('M d, Y'),
+                'date' => $booking->created_at->format('M j, Y'),
                 'amount' => $booking->total_amount ?? 0,
                 'currency' => $booking->currency ?: 'USD',
                 'href' => route('fan.bookings.show', $booking),

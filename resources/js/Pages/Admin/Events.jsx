@@ -370,7 +370,7 @@ export default function Events({ auth, events = { data: [] }, stats = {}, filter
                             cover: event.image_url || undefined,
                             artwork: event.image_url ? undefined : { icon: 'fas fa-calendar' },
                             meta: [
-                                { label: 'Date', value: event.date || event.start_date || '—' },
+                                { label: 'Date', value: event.date_formatted || '—' },
                                 { label: 'Location', value: event.location || '—' },
                             ],
                             cornerButton: {
@@ -394,7 +394,7 @@ export default function Events({ auth, events = { data: [] }, stats = {}, filter
                                     {filteredEvents.map((event) => (
                                         <tr key={event.id}>
                                             <td className="fw-semibold">{event.title}</td>
-                                            <td>{event.date || event.start_date || '—'}</td>
+                                            <td>{event.date_formatted || '—'}</td>
                                             <td>{event.location || '—'}</td>
                                             <td>
                                                 <span className="tfe-pill tfe-pill--info">

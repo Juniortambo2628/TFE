@@ -69,7 +69,7 @@ trait HandlesPostLogin
                 'ip_address' => $request->ip(),
                 'device' => $device,
                 'location' => 'Unknown',
-                'time' => now()->format('M d, Y \a\t h:i A'),
+                'time' => now()->format('M j, Y \a\t g:i A'),
             ])));
         }
     }

@@ -52,7 +52,7 @@ class ListingApprovalController extends Controller
                     'moderation_status' => $l->moderation_status,
                     'moderation_notes' => $l->moderation_notes,
                     'is_active' => (bool) $l->is_active,
-                    'updated_at' => $l->updated_at?->format('M d, Y H:i'),
+                    'updated_at' => $l->updated_at?->format('M j, Y, g:i A'),
                     'tournament_id' => $l->tournament_id,
                     'tournament_name' => $tCfg['short_name'] ?? $tCfg['name'] ?? $l->tournament_id,
                     'publisher_id' => $l->publisher_id,

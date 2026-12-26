@@ -165,8 +165,8 @@ class ListingController extends Controller
             'is_featured' => $l->is_featured,
             'moderation_status' => $l->moderation_status,
             'moderation_notes' => $l->moderation_notes,
-            'submitted_at' => $l->submitted_at?->format('M d, Y'),
-            'updated_at' => $l->updated_at?->format('M d, Y'),
+            'submitted_at' => $l->submitted_at?->format('M j, Y'),
+            'updated_at' => $l->updated_at?->format('M j, Y'),
             'tournament_id' => $l->tournament_id,
             'tournament_name' => $tCfg['short_name'] ?? $tCfg['name'] ?? $l->tournament_id,
         ];

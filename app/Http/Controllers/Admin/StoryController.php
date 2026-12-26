@@ -23,9 +23,9 @@ class StoryController extends Controller
                 'caption' => $story->caption,
                 'views_count' => $story->views_count,
                 'replies_count' => $story->replies_count,
-                'expires_at' => $story->expires_at->format('M d, Y H:i'),
+                'expires_at' => $story->expires_at->format('M j, Y, g:i A'),
                 'is_expired' => $story->isExpired(),
-                'created_at' => $story->created_at->format('M d, Y'),
+                'created_at' => $story->created_at->format('M j, Y'),
             ]);
 
         return Inertia::render('Admin/Stories', [

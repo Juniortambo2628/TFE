@@ -197,7 +197,7 @@ class BudgetController extends Controller
                     'id' => $budget->id,
                     'name' => $budget->name,
                     'reference_id' => $budget->reference_id,
-                    'created_at' => $budget->created_at->format('M d, Y'),
+                    'created_at' => $budget->created_at->format('M j, Y'),
                     'total_cost' => $budget->total_cost,
                     'currency' => $budget->currency ?: 'USD',
                     // Sprint 66 — say who the plan is waiting on, or what to do.

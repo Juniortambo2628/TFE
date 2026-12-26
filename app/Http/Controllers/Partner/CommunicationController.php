@@ -40,7 +40,7 @@ class CommunicationController extends Controller
                         'sender_type' => $msg->sender_type, // 'partner' or 'fan'
                         'is_read' => $msg->is_read,
                         'created_at' => $msg->created_at->diffForHumans(),
-                        'created_at_full' => $msg->created_at->format('M d, Y H:i'),
+                        'created_at_full' => $msg->created_at->format('M j, Y, g:i A'),
                     ];
                 });
 

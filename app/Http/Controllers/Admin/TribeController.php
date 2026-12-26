@@ -27,7 +27,7 @@ class TribeController extends Controller
                     'creator_name' => $tribe->creator->name ?? 'Unknown',
                     'member_count' => $tribe->member_count,
                     'privacy' => $tribe->privacy,
-                    'created_at' => $tribe->created_at->format('M d, Y'),
+                    'created_at' => $tribe->created_at->format('M j, Y'),
                     'tournament_id' => $tribe->tournament_id,
                     'tournament_short' => $tCfg['short_name'] ?? $tCfg['name'] ?? null,
                 ];

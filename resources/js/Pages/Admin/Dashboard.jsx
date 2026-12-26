@@ -4,16 +4,13 @@ import DashboardHero from '@/Components/Common/DashboardHero';
 import SummaryTiles from '@/Components/Common/SummaryTiles';
 import QuickActionsGrid from '@/Components/Common/QuickActionsGrid';
 import AccentCard from '@/Components/Common/AccentCard';
-import { titleCase } from '@/lib/utils';
+import { formatDay, titleCase } from '@/lib/utils';
 import { AdminBarChart } from '@/Components/Admin/AdminChart';
 import { Link, usePage } from '@inertiajs/react';
 import '../../../css/admin-dashboard.css';
 
 const ACCENT_BY_ID = { wc_2026: '#d4af37', euro_2024: '#3b82f6', afcon_2027: '#16a34a' };
-const shortDate = (iso) => {
-    if (!iso) return '—';
-    try { return new Date(iso).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }); } catch { return iso; }
-};
+const shortDate = (day) => formatDay(day, { day: undefined }) || '—';
 
 /**
  * Admin dashboard — connection metrics only. Money moves on the partner's

@@ -3017,6 +3017,14 @@ tests/
 - Never format a date with `toLocaleDateString` in something a test must
   pin. Its output varies with the host's locale and ICU build, so the same
   row reads differently on two machines (Sprint 60).
+- Never call `confirm()`, `alert()` or a bare `toLocaleDateString()`. Use
+  `ConfirmationDialog` (or undo), and from `lib/utils` `formatDate` for a
+  timestamp and `formatDay` for a calendar date (a match day, an event, a
+  deadline). Laravel sends a `date` column as midnight UTC, so reading one as
+  a timestamp shows the day before in the Americas. In PHP the same format is
+  `M j, Y`. Guarded by `tests/JS/dates.test.mjs` (Dec 2026).
+- Never compare a `date` column with `now()`. It is midnight, so an event
+  happening today was already "past"; use `today()->toDateString()` (Dec 2026).
 - Never `text-transform: capitalize` a chip that renders arbitrary text. It
   exists to prettify a raw slug, and it re-cased every written label handed
   to it — a category of "Running a club" rendered "Running A Club". Case at

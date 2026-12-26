@@ -26,7 +26,7 @@ class ActivityController extends Controller
                     'title' => 'New Booking: '.$booking->package_name,
                     'description' => 'Status: '.ucfirst($booking->status),
                     'amount' => $booking->total_amount,
-                    'date' => $booking->created_at->format('M d, Y'),
+                    'date' => $booking->created_at->format('M j, Y'),
                     'raw_date' => $booking->created_at,
                     'icon' => 'fa-ticket-alt',
                 ];
@@ -44,7 +44,7 @@ class ActivityController extends Controller
                     'title' => 'Registered for '.($rsvp->event->title ?? 'Event'),
                     'description' => 'Status: '.ucfirst($rsvp->status),
                     'amount' => 0,
-                    'date' => $rsvp->created_at->format('M d, Y'),
+                    'date' => $rsvp->created_at->format('M j, Y'),
                     'raw_date' => $rsvp->created_at,
                     'icon' => 'fa-calendar-check',
                 ];
