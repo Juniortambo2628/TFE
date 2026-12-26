@@ -34,8 +34,9 @@ class PasskeyCarryOverTest extends TestCase
     private function migrateAgain(): void
     {
         $migration = require database_path('migrations/2026_12_26_000001_create_passkeys_table.php');
-        $migration->down();
-        $migration->up();
+        DB::table('passkeys')->delete();
+        // Only the copying: MySQL ends the test's transaction on CREATE TABLE.
+        (fn () => $this->carryOver())->call($migration);
     }
 
     public function test_old_passkeys_of_both_kinds_sign_in(): void
