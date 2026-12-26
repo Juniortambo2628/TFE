@@ -122,7 +122,7 @@ Route::get('/news-categories', [NewsController::class, 'categories'])->name('new
 
 // Web push (Nov 2026): opt in / out from a browser, and what a push shows.
 // See App\Services\WebPushService for why pushes carry no payload.
-Route::middleware(['auth', 'throttle:30,1'])->prefix('push')->name('push.')->group(function () {
+Route::middleware(['auth', 'throttle:30,1,push'])->prefix('push')->name('push.')->group(function () {
     Route::post('/subscriptions', [PushSubscriptionController::class, 'store'])->name('subscriptions.store');
     Route::delete('/subscriptions', [PushSubscriptionController::class, 'destroy'])->name('subscriptions.destroy');
     Route::get('/latest', [PushSubscriptionController::class, 'latest'])->name('latest');
@@ -151,19 +151,19 @@ Route::post('/analytics/track', [AnalyticsController::class, 'track'])->name('an
 Route::middleware('auth')->get('/notifications/{id}/open', [NotificationController::class, 'open'])
     ->name('notifications.open');
 // Opening the header's bell / envelope marks what they show as seen (Nov 2026).
-Route::middleware(['auth', 'throttle:60,1'])->group(function () {
+Route::middleware(['auth', 'throttle:60,1,seen'])->group(function () {
     Route::post('/notifications/seen', [NotificationController::class, 'seen'])->name('notifications.seen');
     Route::post('/messages/seen', [NotificationController::class, 'messagesSeen'])->name('messages.seen');
 });
 
 Route::post('/client-errors', [ClientErrorController::class, 'store'])
-    ->middleware('throttle:30,1')
+    ->middleware('throttle:30,1,client-errors')
     ->name('client-errors.store');
 
 // Safaricom's STK result (Nov 2026) — public, server-to-server, throttled
 // per IP so a misbehaving gateway cannot flood the log.
 Route::post('/mpesa/callback', [MpesaCallbackController::class, 'handle'])
-    ->middleware('throttle:60,1')
+    ->middleware('throttle:60,1,mpesa')
     ->name('mpesa.callback');
 
 // Public single-listing page (Sprint 63). Deliberately OUTSIDE the fan auth
@@ -180,11 +180,11 @@ Route::middleware(PublicPageCopy::class)->group(function () {
 // then the estimate itself carries the visitor through sign-in to a booking
 // or to the partner packages for that trip. See TripPlannerController.
 Route::get('/plan-trip/data', [TripPlannerController::class, 'data'])
-    ->middleware('throttle:60,1')->name('plan-trip.data');
+    ->middleware('throttle:60,1,plan-data')->name('plan-trip.data');
 Route::post('/plan-trip/handoff', [TripPlannerController::class, 'handoff'])
-    ->middleware('throttle:30,1')->name('plan-trip.handoff');
+    ->middleware('throttle:30,1,plan-handoff')->name('plan-trip.handoff');
 Route::post('/listings/{listing}/book', [TripPlannerController::class, 'bookListing'])
-    ->middleware('throttle:30,1')->name('listings.book');
+    ->middleware('throttle:30,1,listing-book')->name('listings.book');
 Route::get('/plan-trip/resume', [TripPlannerController::class, 'resume'])
     ->middleware('auth')->name('plan-trip.resume');
 
@@ -283,8 +283,8 @@ Route::middleware(['auth', 'verified'])->prefix('fan')->name('fan.')->group(func
     Route::put('/profile/update', [ProfileController::class, 'update'])->name('profile.update');
     Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar.update');
     // Opt-in SMS / WhatsApp alerts (Sprint 66).
-    Route::post('/text-alerts', [TextAlertsController::class, 'store'])->middleware('throttle:5,10')->name('text-alerts.store');
-    Route::post('/text-alerts/verify', [TextAlertsController::class, 'verify'])->middleware('throttle:10,10')->name('text-alerts.verify');
+    Route::post('/text-alerts', [TextAlertsController::class, 'store'])->middleware('throttle:5,10,text-alerts')->name('text-alerts.store');
+    Route::post('/text-alerts/verify', [TextAlertsController::class, 'verify'])->middleware('throttle:10,10,text-alerts-verify')->name('text-alerts.verify');
     Route::delete('/text-alerts', [TextAlertsController::class, 'destroy'])->name('text-alerts.destroy');
 
     // Social Feed
