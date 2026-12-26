@@ -9,6 +9,7 @@ use App\Models\TicketPurchase;
 use App\Models\TicketTier;
 use App\Models\User;
 use App\Notifications\TicketPaidNotification;
+use App\Services\MpesaService;
 use App\Support\NextStep;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
@@ -292,7 +293,7 @@ class TicketPaymentTest extends TestCase
         $payment = Payment::sole();
         $this->assertSame('62400.00', $payment->amount, '480 USD at 130.');
 
-        $this->postJson(route('mpesa.callback'), ['Body' => ['stkCallback' => [
+        $this->postJson(app(MpesaService::class)->callbackUrl($payment->transaction_id), ['Body' => ['stkCallback' => [
             'CheckoutRequestID' => 'wco_tix1',
             'ResultCode' => 0,
             'CallbackMetadata' => ['Item' => [

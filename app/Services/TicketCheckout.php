@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Payment;
 use App\Models\TicketPurchase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -70,6 +71,21 @@ class TicketCheckout
     }
 
     public function start(TicketPurchase $purchase, string $method, ?string $phone, string $callbackUrl): array
+    {
+        // One attempt at a time, or a double click sends two prompts.
+        $lock = Cache::lock('order-pay:'.$purchase->id, 90);
+        if (! $lock->get()) {
+            return ['error' => 'A payment for this order is already being made. Give it a moment.'];
+        }
+
+        try {
+            return $this->attempt($purchase->refresh(), $method, $phone, $callbackUrl);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function attempt(TicketPurchase $purchase, string $method, ?string $phone, string $callbackUrl): array
     {
         if (! $purchase->isPayable()) {
             return ['error' => $purchase->isPending()
@@ -157,7 +173,7 @@ class TicketCheckout
         }
 
         if (! $paid || $currency !== strtoupper($payment->currency) || $amount + 0.001 < (float) $payment->amount) {
-            $payment->update(['status' => 'failed']);
+            $payment->markFailed();
 
             return [false, 'Payment was not completed.'];
         }
@@ -232,7 +248,7 @@ class TicketCheckout
             'status' => 'pending',
         ]);
 
-        $result = $this->mpesa->stkPush($kes, $phone, 'TFE-T'.$purchase->id, 'Tickets', route('mpesa.callback'));
+        $result = $this->mpesa->stkPush($kes, $phone, 'TFE-T'.$purchase->id, 'Tickets', $this->mpesa->callbackUrl($reference));
 
         $checkoutId = $result['CheckoutRequestID'] ?? null;
         if ((string) ($result['ResponseCode'] ?? '') !== '0' || ! filled($checkoutId)) {
