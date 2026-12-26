@@ -65,6 +65,21 @@ pm2 startup systemd -u dev --hp /home/dev
 If you forget the symlink, or Hestia rebuilds the domain and undoes it, the
 deploy's verify step fails and prints this exact command.
 
+#### Uploads rule
+
+Also once, as **root**, after a deploy that contains `deploy/nginx/storage.conf`.
+It makes the web server hand out only pictures and video from `/storage/`:
+
+```bash
+C=/home/dev/conf/web/tfe.okjtech.co.ke; F=/home/dev/web/tfe.okjtech.co.ke/private/tfe/current/deploy/nginx/storage.conf; install -m 644 $F $C/nginx.conf_storage && install -m 644 $F $C/nginx.ssl.conf_storage && if nginx -t; then systemctl reload nginx; else rm -f $C/nginx.conf_storage $C/nginx.ssl.conf_storage; echo "NOT installed: nginx refused the rule"; fi
+```
+
+Hestia's templates include `nginx.conf_*` and `nginx.ssl.conf_*` from that
+folder. Every deploy checks the rule and shows a warning on the run while it is
+missing, for instance if Hestia ever drops it when rebuilding the domain.
+Removing the two files and reloading nginx undoes it. Run it again if
+`storage.conf` changes.
+
 ### 2. The `.env`
 
 **Recommended: a GitHub secret.** Repo → Settings → Secrets → Actions →

@@ -3134,6 +3134,9 @@ tests/
   Fit each footprint axis against the field of view it actually spans (length →
   horizontal, width → vertical) and re-frame on resize, or the bowl sits small
   in a lot of sky (Sprint 57).
+- Never add an upload type (PDF, audio) to the public disk without adding its
+  extension to `deploy/nginx/storage.conf` and installing that again as root:
+  the server hands out only pictures and video from `/storage/` (Dec 2026).
 - Never name a stored upload from `getClientOriginalExtension()` or
   `getClientOriginalName()`. Use `App\Support\UploadType` (or `->store()`),
   which reads the content; `mimes:` says nothing about the name (Dec 2026).
