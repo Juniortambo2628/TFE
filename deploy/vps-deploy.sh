@@ -66,7 +66,11 @@ log "Seeded accounts: a password is configured"
 "$PHP_BIN" artisan tfe:secure-demo-accounts --check \
   || die "DEMO_ACCOUNT_PASSWORD is missing from the server .env (docs/deploy/vps.md, step 2). The live site is unchanged."
 
-log "Clearing application cache"
+# This release's own cache (config/cache.php uses the directory when it is
+# there). The live release keeps its own until the switch, so nobody waits
+# while this one is filled. The clear is for a cache store that is not files.
+log "Clearing this release's cache"
+mkdir -p "$REL/bootstrap/cache/app"
 "$PHP_BIN" artisan cache:clear || true
 
 log "Migrating"
@@ -89,6 +93,14 @@ log "Building caches"
 "$PHP_BIN" artisan route:cache
 "$PHP_BIN" artisan view:cache
 "$PHP_BIN" artisan event:cache
+
+# Last before the switch, so it holds what the migrations and seeders wrote.
+# Never stops a deploy: whatever is missing is built on the first request.
+log "Filling the cache"
+timeout 180 "$PHP_BIN" artisan tfe:warm-cache \
+  || echo "!!! The cache was not completely filled; the first visits may be slow."
+
+PREVIOUS="$(readlink -f "$APP_ROOT/current" 2>/dev/null || true)"
 
 log "Switching current -> $RELEASE"
 ln -sfn "$REL" "$APP_ROOT/current.new"
@@ -126,7 +138,11 @@ else
   # first made PM2 bring the OLD worker back up for a moment, so every
   # deploy counted two restarts and the verify step read two deploys in an
   # hour as a crash loop.
-  "$PHP_BIN" "$APP_ROOT/current/artisan" queue:restart
+  # Sent through the PREVIOUS release: the signal is a cache entry, and the
+  # old worker reads the old release's cache.
+  if [[ -n "$PREVIOUS" && -f "$PREVIOUS/artisan" ]]; then
+    "$PHP_BIN" "$PREVIOUS/artisan" queue:restart
+  fi
 fi
 
 log "Pruning old releases (keeping $KEEP_RELEASES)"

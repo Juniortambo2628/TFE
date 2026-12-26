@@ -12,7 +12,7 @@ Deploys are fully automatic: push to `main` → **Test and Autofix** passes →
   private/tfe/
     releases/20261011120000-abc1234/            # one per deploy, last 5 kept
     shared/.env                                 # persistent, chmod 600
-    shared/storage/                             # persistent: uploads, logs, sessions, cache
+    shared/storage/                             # persistent: uploads, logs, sessions, locks
     current -> releases/<live release>
 ```
 
@@ -28,7 +28,8 @@ Apache both follow it (everything is owned by `dev`).
 `npm run build`) and rsyncs into a new release folder, hard-linking unchanged
 files against the live one. `deploy/vps-deploy.sh` then links `.env` +
 `storage`, sets permissions, runs `migrate --force` + the (idempotent,
-non-fatal) seeders + `tfe:fix-asset-paths`, builds the caches, and only then
+non-fatal) seeders + `tfe:fix-asset-paths`, builds the caches, fills the
+release's own application cache (`tfe:warm-cache`), and only then
 swaps `current` atomically, reloads PHP-FPM (clears OPcache) and signals the
 queue worker. A failure before the swap leaves the live site untouched.
 `deploy/vps-verify.sh` then checks the structure and requests the home page (on the server's public IP),
@@ -37,10 +38,14 @@ a static file and a built asset from the VPS itself.
 **Rollback** (as `dev`):
 ```bash
 cd ~/web/tfe.okjtech.co.ke/private/tfe && ls releases/
+php current/artisan queue:restart
+php releases/<previous>/artisan cache:clear && php releases/<previous>/artisan tfe:warm-cache
 ln -sfn "$PWD/releases/<previous>" current.new && mv -Tf current.new current
-sudo -n systemctl reload php8.3-fpm && php current/artisan queue:restart
+sudo -n systemctl reload php8.3-fpm
 ```
-Migrations are not rolled back by this — only code.
+Migrations are not rolled back by this — only code. Each release has its own
+cache (`bootstrap/cache/app`), so the older one's is out of date until it is
+rebuilt, and `queue:restart` has to go through the release that is live.
 
 ---
 
