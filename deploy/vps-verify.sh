@@ -115,5 +115,22 @@ if [[ -n "$ASSET" ]]; then
   c="$(code "http://$DOMAIN/build/$ASSET")"; [[ "$c" == 200 ]] && ok "built asset 200" || bad "built asset /build/$ASSET returned $c"
 fi
 
+# The uploads rule (deploy/nginx/storage.conf) is put in place once, by root.
+# A harmless page in the uploads folder must not be served. A warning, not a
+# failure: the app refuses such uploads itself, and dev cannot install it.
+PROBE="$SHARED/storage/app/public/verify-$$-$RANDOM.html"
+if printf 'probe\n' > "$PROBE" && chmod 644 "$PROBE"; then
+  trap 'rm -f "$PROBE"' EXIT
+  c="$(code "https://$DOMAIN/storage/$(basename "$PROBE")")"
+  rm -f "$PROBE"
+  case "$c" in
+    403|404) ok "uploads folder serves pictures and video only" ;;
+    200)
+      echo "  TODO  the uploads rule is not installed (docs/deploy/vps.md, \"Uploads rule\")"
+      echo "::warning title=Uploads rule not installed::Run the root command in docs/deploy/vps.md, \"Uploads rule\"." ;;
+    *) echo "  ?     could not check the uploads rule (got $c)" ;;
+  esac
+fi
+
 if [[ $FAIL -ne 0 ]]; then echo "Verification FAILED"; exit 1; fi
 echo "Verification passed — $(basename "$(readlink -f "$CUR")") is live."
