@@ -62,6 +62,10 @@ find "$SHARED/storage/app/public" -type f -exec chmod 644 {} +
 
 cd "$REL"
 
+log "Seeded accounts: a password is configured"
+"$PHP_BIN" artisan tfe:secure-demo-accounts --check \
+  || die "DEMO_ACCOUNT_PASSWORD is missing from the server .env (docs/deploy/vps.md, step 2). The live site is unchanged."
+
 log "Clearing application cache"
 "$PHP_BIN" artisan cache:clear || true
 
@@ -72,6 +76,11 @@ log "Seeding (idempotent; non-fatal)"
 if ! "$PHP_BIN" artisan db:seed --force; then
   echo "!!! SEEDING FAILED — deploy continues; run 'php artisan db:seed --force' in $APP_ROOT/current and read the error."
 fi
+
+# Accounts seeded before the password was configured still have the default.
+"$PHP_BIN" artisan tfe:secure-demo-accounts
+"$PHP_BIN" artisan tfe:quarantine-uploads
+"$PHP_BIN" artisan tfe:move-quote-documents
 
 "$PHP_BIN" artisan tfe:fix-asset-paths || true
 

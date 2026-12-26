@@ -19,7 +19,8 @@ class EventController extends Controller
         $userRsvpMap = EventRsvp::where('user_id', $user->id)
             ->pluck('status', 'event_id');
 
-        $events = Event::where('date', '>=', now())
+        // `date` has no time, so an event is upcoming until its day is over.
+        $events = Event::where('date', '>=', today()->toDateString())
             ->withCount(['rsvps as attendees_count' => function ($q) {
                 $q->where('status', 'attending');
             }])
@@ -30,7 +31,8 @@ class EventController extends Controller
                     'id' => $event->id,
                     'title' => $event->title,
                     'description' => $event->description,
-                    'date' => $event->date->format('M d, Y'),
+                    'date' => $event->date->toDateString(),
+                    'time' => $event->time ? substr($event->time, 0, 5) : null,
                     'location' => $event->location,
                     'type' => $event->type,
                     'attendees' => $event->attendees_count,
@@ -39,7 +41,7 @@ class EventController extends Controller
             });
 
         // Past events
-        $pastEvents = Event::where('date', '<', now())
+        $pastEvents = Event::where('date', '<', today()->toDateString())
             ->orderByDesc('date')
             ->limit(5)
             ->get()
@@ -47,7 +49,7 @@ class EventController extends Controller
                 return [
                     'id' => $event->id,
                     'title' => $event->title,
-                    'date' => $event->date->format('M d, Y'),
+                    'date' => $event->date->format('M j, Y'),
                     'location' => $event->location,
                 ];
             });
@@ -57,9 +59,9 @@ class EventController extends Controller
             ->pluck('event_id');
 
         $stats = [
-            'upcoming' => Event::where('date', '>=', now())->count(),
+            'upcoming' => Event::where('date', '>=', today()->toDateString())->count(),
             'attending' => EventRsvp::where('user_id', $user->id)->where('status', 'attending')->count(),
-            'past' => Event::where('date', '<', now())->count(),
+            'past' => Event::where('date', '<', today()->toDateString())->count(),
         ];
 
         return Inertia::render('Fan/Events', [

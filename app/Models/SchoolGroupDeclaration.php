@@ -135,7 +135,7 @@ class SchoolGroupDeclaration extends Model
             'party_summary' => $this->partySummary(),
             'involves_minors' => $this->involvesMinors(),
             'is_complete' => $this->isComplete(),
-            'declared_at' => $this->declared_at?->format('Y-m-d H:i'),
+            'declared_at' => $this->declared_at?->format('M j, Y, g:i A'),
             'notes' => $this->notes,
         ];
     }

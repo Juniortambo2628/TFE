@@ -117,6 +117,15 @@ export default function Itineraries({ itineraries }) {
                                                 <p className="tfe-form-help mb-2">{itinerary.next_step}</p>
                                             )}
 
+                                            {itinerary.document_url && (
+                                                <p className="mb-2">
+                                                    <a href={itinerary.document_url} className="tfe-btn tfe-btn--sm" download>
+                                                        <i className="fas fa-file-arrow-down me-2" aria-hidden="true"></i>
+                                                        Quote document
+                                                    </a>
+                                                </p>
+                                            )}
+
                                             <div className="itin-plan-card__facts">
                                                 <div>
                                                     <div className="itin-plan-card__fact-label">Your estimate</div>

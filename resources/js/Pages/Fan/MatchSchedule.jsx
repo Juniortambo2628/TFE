@@ -10,7 +10,7 @@ import { TEAM_FLAGS } from '@/Data/countryFlags';
 import TripPlannerDialog from '@/Components/Common/TripPlannerDialog';
 import { openTripPlanner } from '@/lib/tripPlanner';
 import { matchTripFrom, MATCH_TRIP_NIGHTS } from '@/lib/tripEstimate';
-import { formatMoney } from '@/lib/utils';
+import { formatDay, formatMoney } from '@/lib/utils';
 
 export default function MatchSchedule({ auth, allFixtures = [], groups = [], stages = [], teams = [], stats = {}, userFavorites = [], isConcluded = false, pricing = {}, hosts = [] }) {
     const { tournament } = useTournament();
@@ -84,16 +84,6 @@ export default function MatchSchedule({ auth, allFixtures = [], groups = [], sta
         return '🏟️';
     };
 
-    // Format date
-    const formatDate = (dateStr) => {
-        return new Date(dateStr).toLocaleDateString('en-US', { 
-            weekday: 'long', 
-            year: 'numeric', 
-            month: 'long', 
-            day: 'numeric' 
-        });
-    };
-
     return (
         <FanLayout title="Match Schedule">
             <Head title="Match Schedule" />
@@ -112,12 +102,12 @@ export default function MatchSchedule({ auth, allFixtures = [], groups = [], sta
                         <div className="d-flex align-items-center gap-2">
                             <span className="tfe-pill tfe-pill--info">
                                 <i className={`fas ${isConcluded ? 'fa-check' : 'fa-play'} me-2`}></i>
-                                {new Date(tournament.start_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                                {formatDay(tournament.start_date, { year: undefined })}
                             </span>
                             <span className="text-white-50 small">to</span>
                             <span className="tfe-pill tfe-pill--live">
                                 <i className="fas fa-trophy me-2"></i>
-                                {new Date(tournament.end_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                                {formatDay(tournament.end_date, { year: undefined })}
                             </span>
                         </div>
                     )}
@@ -187,7 +177,7 @@ export default function MatchSchedule({ auth, allFixtures = [], groups = [], sta
                             <div key={date} className="match-day-section">
                                 <h3 className="match-day-title">
                                     <i className="far fa-calendar"></i>
-                                    {formatDate(date)}
+                                    {formatDay(date, { weekday: 'long', month: 'long' })}
                                     <span className="match-count">{matches.length} matches</span>
                                 </h3>
                                 <div className="matches-grid">

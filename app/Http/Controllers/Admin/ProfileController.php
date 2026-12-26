@@ -42,7 +42,7 @@ class ProfileController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'avatar' => $user->profile?->avatar_path ?? $user->avatar,
-                'created_at' => $user->created_at->format('M d, Y'),
+                'created_at' => $user->created_at->format('M j, Y'),
                 'email_verified' => (bool) $user->email_verified_at,
             ],
         ]);

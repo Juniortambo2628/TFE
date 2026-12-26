@@ -121,7 +121,7 @@ class AccountSurfacesTest extends TestCase
         // registered, so each button threw the moment it was clicked. The
         // shared component names its routes per role; all of them must exist.
         foreach (['fan', 'partner', 'admin'] as $role) {
-            foreach (['security.password', 'security.two-factor', 'security.two-factor.confirm', 'security.notifications'] as $name) {
+            foreach (['security.password', 'security.two-factor', 'security.two-factor.confirm', 'security.two-factor.recovery-codes', 'security.notifications'] as $name) {
                 $this->assertTrue(
                     Route::has("{$role}.{$name}"),
                     "Route {$role}.{$name} is referenced by the shared security page but not registered."

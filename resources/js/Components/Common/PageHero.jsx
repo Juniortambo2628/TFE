@@ -19,7 +19,7 @@ import BackNav from '@/Components/Common/BackNav';
  *  - breadcrumbs [{label, href?}] — the trail after Home, current page last;
  *    renders BackNav (Back + breadcrumb) above the eyebrow
  */
-export default function PageHero({ eyebrow, title, tagline, background, accent = '#dc143c', cta, ctas, media, breadcrumbs, children }) {
+export default function PageHero({ eyebrow, title, tagline, background, accent = '#dc143c', cta, ctas, media, breadcrumbs, children, titleAs: Title = 'h1' }) {
     const bg = assetPath(background) || '';
     const ctaList = (ctas && ctas.length) ? ctas : (cta ? [cta] : []);
 
@@ -48,7 +48,7 @@ export default function PageHero({ eyebrow, title, tagline, background, accent =
                 <div className="page-hero__grid">
                     <div className="page-hero__body">
                         {eyebrow && <div className="partner-hub-hero__eyebrow">{eyebrow}</div>}
-                        <h1 className="partner-hub-hero__title">{title}</h1>
+                        <Title className="partner-hub-hero__title">{title}</Title>
                         {tagline && <p className="partner-hub-hero__tagline page-hero__tagline">{tagline}</p>}
                         {children}
                         {ctaList.length > 0 && (

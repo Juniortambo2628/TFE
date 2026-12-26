@@ -8,6 +8,7 @@ import React, { useState } from 'react';
 import IntroLoader from './Components/IntroLoader';
 import { installErrorReporter } from './lib/errorReporter';
 import { installNavHistory } from './lib/navHistory';
+import { addShellStyles, dropOtherShellStyles } from './lib/shellStyles';
 import { installChunkReload } from '@okjt/ui/helpers';
 
 // Uncaught errors and failed same-origin asset loads reach the server log
@@ -22,6 +23,10 @@ installChunkReload();
 // (Components/Common/BackNav) can go back one step without ever leaving the
 // site for wherever the visitor came from.
 installNavHistory(router);
+
+// Public pages and dashboards use different stylesheets; swap them when a
+// visit crosses from one to the other (lib/shellStyles).
+router.on('navigate', (event) => dropOtherShellStyles(event.detail.page.component));
 
 // Installable website (docs/proposals/mobile-app.md, phase 0): the service
 // worker gives an installed TFE its offline page and keeps the built assets
@@ -69,10 +74,13 @@ createInertiaApp({
     // layout or its CSS stack; the page itself imports the same module, so
     // this resolves to a chunk that is being fetched anyway.
     resolve: async (name) => {
-        const page = await resolvePageComponent(
-            `./Pages/${name}.jsx`,
-            import.meta.glob('./Pages/**/*.jsx'),
-        );
+        const [page] = await Promise.all([
+            resolvePageComponent(
+                `./Pages/${name}.jsx`,
+                import.meta.glob('./Pages/**/*.jsx'),
+            ),
+            addShellStyles(name),
+        ]);
 
         const loadShell = SHELLS[name.split('/')[0]];
         // `=== undefined` and not a falsy check: a page can opt out of the

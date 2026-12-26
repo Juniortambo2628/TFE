@@ -85,7 +85,9 @@ Seeded by `DemoPartnerSeeder` + `DemoFinancePartnerSeeder` +
 **The deploy seeds automatically (Sprint 63)**, so these accounts now exist
 wherever the app is deployed. The password below is the DEFAULT — set
 `DEMO_ACCOUNT_PASSWORD` in the production `.env` and every seeded account
-uses that instead (`DemoCredentials::password()`, wired through
+uses that instead, including accounts seeded earlier with the default
+(`tfe:secure-demo-accounts`, run by the deploy, which stops without it;
+`DemoCredentials::password()`, wired through
 `config('app.demo_account_password')`). Leave it unset on a reachable site
 and `password` is a known credential for `admin@tfe.com`.
 
@@ -174,6 +176,10 @@ sidebar click looked and behaved exactly like a full browser reload.
 - **Add a page under `Pages/{Admin,Fan,Partner}/` and it is covered** — no
   wiring. Opt out with `export const layout = null` (the check is
   `=== undefined`, not falsy).
+- Never load a stylesheet in `app.blade.php` behind an `@if` on the page. The
+  blade runs once; an Inertia visit from a public page to a dashboard (every
+  sign-in) keeps the first page's `<head>`. Both sets are in `<head>` with
+  `data-shell`, and `lib/shellStyles.js` switches them (Dec 2026).
 - Never move the `<Head title>` into the shell: two live `<Head>` titles
   fight over `document.title`. `BaseLayout` only renders one when the shell
   itself was given a title, which the persistent wrapper never is.
@@ -596,6 +602,10 @@ short-circuit, so a dev machine with keys pushes real sandbox prompts.
   `payments.gateway_reference` (CheckoutRequestID, migration
   `2026_11_27_000002`). Acknowledges unknown/malformed payloads with 200 —
   retrying those can never succeed, and a non-2xx makes Safaricom hammer us.
+- **The callback address carries a secret per payment** (Dec 2026,
+  `MpesaService::callbackUrl($reference)`). The endpoint is public and a
+  checkout id proves nothing, so a callback without the right token settles
+  nothing. Never send that address to a browser.
 - **Lost callbacks recover via `stkQuery`** — `JourneyController::show`'s
   `mpesaAttempt()` polls: a pending prompt older than 75s (STK dies at ~60)
   asks Safaricom directly, throttled to once per attempt per 30s. The page's
@@ -604,9 +614,11 @@ short-circuit, so a dev machine with keys pushes real sandbox prompts.
 - **`BookingSettlement`** — extracted from `BookingPaymentController`'s
   private `settle()` so the demo path, the Paystack callback and the Daraja
   callback share ONE copy (it advances `amount_paid`, derives the booking
-  status from the arithmetic, notifies). `BankSavingsController` still has its
-  own variant — it always force-sets `confirmed` and writes no
-  `settles_amount`.
+  status from the arithmetic, notifies). Bank savings use it too (Dec 2026).
+  It re-reads the booking and payment under a row lock, so one payment is
+  credited once however many times its result arrives; `exclusively()` runs
+  one attempt to pay a booking at a time. A failed result goes through
+  `Payment::markFailed()`, which never overwrites a completed payment.
 - **UI** (`BookingDetails.jsx`): the M-Pesa button opens a `TfeModal` phone
   prompt (prefilled from `notification_contacts`), then shows a "check your
   phone" panel while pending; card and savings buttons stand down during a
@@ -937,10 +949,12 @@ One structure: `[Back slot #tfe-header-back] [logo] [site links | role badge] [a
   `::after`), with Details and the partner badge above it
   (`.package-picker__over`). A link inside a `<button>` is invisible to a
   screen reader (axe `nested-interactive`).
-- **Accessibility is tested**: `tests/e2e/a11y.spec.js` runs axe
-  (`@axe-core/playwright`, WCAG 2 A/AA + 2.2 AA, which includes target
-  size) on the main public and fan pages; serious or critical findings
-  fail CI.
+- **Accessibility is tested on every page of every role** (Dec 2026):
+  `tests/e2e/a11y.spec.js` runs axe (WCAG 2 A/AA + 2.2 AA) and checks for
+  exactly one h1. Add a new page to its `PAGES` list. Serious or critical
+  findings fail CI. A partner's own colour used as TEXT goes through
+  `oklch(from var(--partner-accent) max(l, 0.68) c h)`, or a dark one
+  cannot be read.
 - **Red as text** on the dark surfaces is `--dv2-accent-text` (#ff4b52;
   amber/blue for partner/admin). `#e31b23` measures 3.9:1 there; keep it
   for fills and buttons. Muted labels are at least `rgba(255,255,255,0.58)`.
@@ -1833,6 +1847,12 @@ challenge, POST = assertion), which is why a browser console only ever says
   migration. Ours capped it at 191, and a credential ID is authenticator-chosen
   and routinely longer once base64url-encoded — on MySQL that truncated or
   errored, after which the browser's full-length ID matched no stored row.
+
+- **Two-factor recovery codes** (Dec 2026): 8, shown once (after set-up and
+  from Security → New codes, which asks for a current app code), each works
+  once at the challenge. Both kinds of code share the one attempt limit. The
+  challenge finishes like the other two sign-ins (login history, alert, the
+  role's own dashboard).
 
 Regression coverage: `tests/Feature/Auth/WebAuthnLoginTest.php` builds real
 ECDSA assertions rather than fixtures.
@@ -3003,6 +3023,14 @@ tests/
 - Never format a date with `toLocaleDateString` in something a test must
   pin. Its output varies with the host's locale and ICU build, so the same
   row reads differently on two machines (Sprint 60).
+- Never call `confirm()`, `alert()` or a bare `toLocaleDateString()`. Use
+  `ConfirmationDialog` (or undo), and from `lib/utils` `formatDate` for a
+  timestamp and `formatDay` for a calendar date (a match day, an event, a
+  deadline). Laravel sends a `date` column as midnight UTC, so reading one as
+  a timestamp shows the day before in the Americas. In PHP the same format is
+  `M j, Y`. Guarded by `tests/JS/dates.test.mjs` (Dec 2026).
+- Never compare a `date` column with `now()`. It is midnight, so an event
+  happening today was already "past"; use `today()->toDateString()` (Dec 2026).
 - Never `text-transform: capitalize` a chip that renders arbitrary text. It
   exists to prettify a raw slug, and it re-cased every written label handed
   to it — a category of "Running a club" rendered "Running A Club". Case at
@@ -3106,6 +3134,21 @@ tests/
   Fit each footprint axis against the field of view it actually spans (length →
   horizontal, width → vertical) and re-frame on resize, or the bowl sits small
   in a lot of sky (Sprint 57).
+- Never name a stored upload from `getClientOriginalExtension()` or
+  `getClientOriginalName()`. Use `App\Support\UploadType` (or `->store()`),
+  which reads the content; `mimes:` says nothing about the name (Dec 2026).
+- Never list or open a `Post` for a person without `visibleTo($user)` /
+  `isVisibleTo($user)`. "Friends" means both follow each other; "tribe" means
+  they share one (Dec 2026).
+- Never add a seeded account without adding its email to
+  `DemoCredentials::EMAILS`: the deploy moves those off the default password
+  (`tfe:secure-demo-accounts`), and stops when none is configured (Dec 2026).
+- Never add a `users` column without putting it in `User::PRIVATE` or in
+  `UserPrivacyTest`'s public list. A user attached to a message or post is
+  sent whole to other people's browsers; only `auth.user` gets the private
+  fields back (Dec 2026).
+- Never store a file about a person on the public disk. A partner's quote
+  document is on `local`, read through `QuoteDocumentController` (Dec 2026).
 - Never give a listing card its photo as a floating `thumb`. On a phone the
   92px thumbnail sat on the title and description. A listing's image is
   the card's `cover` (background) with the text over it; `accent-card.css`
@@ -3121,6 +3164,14 @@ tests/
   screen, clipped by `<main>`'s `overflow-x: clip` so nothing scrolled to
   show it. Write `minmax(min(320px, 100%), 1fr)`. 56 grids had it;
   `tests/JS/gridOverflow.test.mjs` fails on a new one (Nov 2026).
+- Never add a background ping (analytics, error reports) without listing its
+  path in `ReadOnlySession::PATHS`. Laravel saves the whole session at the end
+  of every request, so a ping overlapping the planner's hand-off wrote back
+  its older copy and the visitor's trip was lost at sign-up (Dec 2026).
+- Never write `throttle:30,1` without a name (`throttle:30,1,plan-handoff`).
+  Unnamed limits share ONE counter per person or address, so loading the
+  planner used up a visitor's allowance to book. Guarded by
+  `RouteThrottleTest` (Dec 2026).
 - Never edit `StadiumImageService::normalize()`/`matches()` without editing
   their mirrors in `resources/js/Data/stadiumImages.js` in the same commit —
   the two sides index the same shared map, so a drift means the server

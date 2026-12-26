@@ -18,6 +18,7 @@ export default function Security(props) {
                     password: 'fan.security.password',
                     twoFactor: 'fan.security.two-factor',
                     twoFactorConfirm: 'fan.security.two-factor.confirm',
+                    recoveryCodes: 'fan.security.two-factor.recovery-codes',
                     notifications: 'fan.security.notifications',
                 }}
             />

@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\Payment;
 use App\Models\User;
 use App\Notifications\BookingPaidNotification;
+use App\Services\MpesaService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Http;
@@ -90,6 +91,12 @@ class MpesaDirectTest extends TestCase
         ], $overrides));
     }
 
+    /** The address Safaricom was given for a pending payment. */
+    private function callbackFor(string $checkoutId): string
+    {
+        return app(MpesaService::class)->callbackUrl(Payment::where('gateway_reference', $checkoutId)->value('transaction_id'));
+    }
+
     // ── The push ──────────────────────────────────────────────────────────
 
     public function test_a_direct_stk_push_records_the_attempt_and_returns_to_the_page(): void
@@ -127,7 +134,7 @@ class MpesaDirectTest extends TestCase
             && $r['PhoneNumber'] === '254712345678'
             && $r['PartyA'] === '254712345678'
             && $r['Amount'] === 195000
-            && str_contains($r['CallBackURL'], '/mpesa/callback'));
+            && $r['CallBackURL'] === $this->callbackFor('wco_abc123'));
     }
 
     public function test_an_invalid_phone_is_refused_before_anything_is_sent(): void
@@ -210,7 +217,7 @@ class MpesaDirectTest extends TestCase
         $payment = $this->pendingPayment($booking);
         Notification::fake();
 
-        $this->postJson(route('mpesa.callback'), [
+        $this->postJson($this->callbackFor('wco_test123'), [
             'Body' => ['stkCallback' => [
                 'MerchantRequestID' => 'm-1',
                 'CheckoutRequestID' => 'wco_test123',
@@ -248,8 +255,8 @@ class MpesaDirectTest extends TestCase
             ]],
         ]]];
 
-        $this->postJson(route('mpesa.callback'), $payload)->assertOk();
-        $this->postJson(route('mpesa.callback'), $payload)->assertOk();
+        $this->postJson($this->callbackFor('wco_test123'), $payload)->assertOk();
+        $this->postJson($this->callbackFor('wco_test123'), $payload)->assertOk();
 
         $this->assertEquals(1500, $booking->fresh()->amount_paid);
         $this->assertSame('confirmed', $booking->fresh()->status);
@@ -265,7 +272,7 @@ class MpesaDirectTest extends TestCase
 
         // We asked Safaricom to charge 195000; a callback claiming 100 is not
         // the transaction we started — same rule as the Paystack verify.
-        $this->postJson(route('mpesa.callback'), [
+        $this->postJson($this->callbackFor('wco_test123'), [
             'Body' => ['stkCallback' => [
                 'CheckoutRequestID' => 'wco_test123',
                 'ResultCode' => 0,
@@ -289,7 +296,7 @@ class MpesaDirectTest extends TestCase
         Notification::fake();
 
         // 1032 = "Request cancelled by user" at the PIN prompt.
-        $this->postJson(route('mpesa.callback'), [
+        $this->postJson($this->callbackFor('wco_test123'), [
             'Body' => ['stkCallback' => [
                 'CheckoutRequestID' => 'wco_test123',
                 'ResultCode' => 1032,

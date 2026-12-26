@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Partner;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\QuoteDocumentController;
 use App\Models\Budget;
 use App\Models\Listing;
 use App\Models\LoanApplication;
@@ -106,7 +107,7 @@ class DashboardController extends Controller
             return [
                 'id' => $p->id,
                 'reference_id' => $p->reference,
-                'created_at' => $p->created_at->format('Y-m-d H:i'),
+                'created_at' => $p->created_at->format('M j, Y, g:i A'),
                 'total_cost' => (float) $p->total,
                 'partner_cost' => (float) $p->total,
                 'status' => strtolower($p->status ?? 'paid'),
@@ -136,7 +137,7 @@ class DashboardController extends Controller
                 return [
                     'id' => $l->id,
                     'reference_id' => 'LOAN-'.str_pad($l->id, 6, '0', STR_PAD_LEFT),
-                    'created_at' => $l->created_at->format('Y-m-d H:i'),
+                    'created_at' => $l->created_at->format('M j, Y, g:i A'),
                     'total_cost' => (float) $l->amount,
                     'partner_cost' => (float) $l->amount,
                     'status' => strtolower($l->status),
@@ -172,6 +173,7 @@ class DashboardController extends Controller
                 'partner_breakdown' => $budget->partner_breakdown,
                 'partner_notes' => $budget->partner_notes,
                 'school_group' => $budget->schoolDeclaration?->toPayload(),
+                'document_url' => $budget->documentUrl(),
             ],
         ]);
     }
@@ -201,10 +203,9 @@ class DashboardController extends Controller
         ];
 
         if ($request->hasFile('document')) {
-            $file = $request->file('document');
-            $filename = time().'_'.$file->getClientOriginalName();
-            $path = $file->storeAs('documents/partner', $filename, 'public');
-            $updateData['partner_document'] = $path;
+            // Private: read through QuoteDocumentController. store() names it
+            // itself: random, with the extension of the file's real type.
+            $updateData['partner_document'] = $request->file('document')->store(QuoteDocumentController::FOLDER, 'local');
         }
 
         $budget->update($updateData);
@@ -295,7 +296,7 @@ class DashboardController extends Controller
                     'reference_id' => $budget->reference_id,
                     'name' => $budget->name,
                     'fan' => ['name' => $budget->user?->name],
-                    'created_at' => $budget->created_at->format('Y-m-d H:i'),
+                    'created_at' => $budget->created_at->format('M j, Y, g:i A'),
                     'total_cost' => $budget->total_cost,
                     'currency' => $budget->currency ?: 'USD',
                     'status' => $budget->partner_status,

@@ -79,7 +79,7 @@ class MediaController extends Controller
             'size' => $asset->size,
             'width' => $asset->width,
             'height' => $asset->height,
-            'created_at' => $asset->created_at?->format('M d, Y'),
+            'created_at' => $asset->created_at?->format('M j, Y'),
         ];
     }
 }

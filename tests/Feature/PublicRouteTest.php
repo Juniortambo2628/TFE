@@ -33,12 +33,6 @@ class PublicRouteTest extends TestCase
         $response->assertStatus(200);
     }
 
-    public function test_testimonials_page_is_accessible(): void
-    {
-        $response = $this->get('/testimonials');
-        $response->assertStatus(200);
-    }
-
     public function test_dashboard_requires_auth(): void
     {
         $response = $this->get('/dashboard');

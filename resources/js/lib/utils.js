@@ -38,6 +38,22 @@ export function formatDateTime(value, options = {}) {
     }).format(d);
 }
 
+/** The date of a timestamp, e.g. "Jun 14, 2027", in the viewer's time zone. */
+export function formatDate(value, options = {}) {
+    return formatDateTime(value, { hour: undefined, minute: undefined, ...options });
+}
+
+/**
+ * A CALENDAR date (a match day, an event, a savings deadline): "Jun 14, 2027".
+ * Laravel sends a `date` column as midnight UTC, so reading it in the viewer's
+ * zone shows the day before anywhere west of Greenwich. A day is the same day
+ * everywhere, so only its YYYY-MM-DD is read.
+ */
+export function formatDay(value, options = {}) {
+    const day = /^\d{4}-\d{2}-\d{2}/.exec(String(value ?? ''))?.[0];
+    return day ? formatDate(`${day}T00:00:00Z`, { ...options, timeZone: 'UTC' }) : '';
+}
+
 /** Kickoff time on a ticket or fixture: "Mon, Jun 14, 7:00 PM". */
 export function formatKickoff(value) {
     return formatDateTime(value, { weekday: 'short', year: undefined });

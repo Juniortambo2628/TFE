@@ -4,7 +4,7 @@ import FanLayout from '@/Layouts/FanLayout';
 import DashboardHero from '@/Components/Common/DashboardHero';
 import ContentCard from '@/Components/Common/ContentCard';
 import ConfirmationDialog from '@/Components/ConfirmationDialog';
-import { formatMoney, formatDateTime } from '@/lib/utils';
+import { formatDate, formatMoney, formatDateTime } from '@/lib/utils';
 import { savingsProgress } from '@/lib/savings';
 import '../../../css/trust-signals.css';
 import '../../../css/trip-planner.css';
@@ -112,7 +112,7 @@ export default function BankSavings({ link, goal, available, balances = {}, asOf
                                     <tbody>
                                         {transactions.map((t) => (
                                             <tr key={t.reference}>
-                                                <td>{new Date(t.occurred_at).toLocaleDateString()}</td>
+                                                <td>{formatDate(t.occurred_at)}</td>
                                                 <td>{t.description}</td>
                                                 <td className="text-end">{t.amount < 0 ? '−' : '+'}{formatMoney(Math.abs(t.amount), t.currency)}</td>
                                             </tr>
@@ -126,7 +126,7 @@ export default function BankSavings({ link, goal, available, balances = {}, asOf
 
                 <ContentCard className="mt-4" title="Connection">
                     <p className="tfe-form-help">
-                        Connected {link.consented_at ? new Date(link.consented_at).toLocaleDateString() : ''}. TFE can show your balance and history,
+                        Connected {formatDate(link.consented_at)}. TFE can show your balance and history,
                         start deposits, and ask {link.bank} to pay a partner when you authorise it.
                     </p>
                     <button type="button" className="tfe-btn tfe-btn--sm" onClick={() => setConfirmDisconnect(true)}>

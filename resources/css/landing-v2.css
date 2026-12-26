@@ -53,7 +53,8 @@
     font-weight: 700;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--v2-accent);
+    /* The partner's own colour, kept light enough to read on near-black. */
+    color: oklch(from var(--v2-accent) max(l, 0.68) c h);
 }
 .v2-eyebrow--light { color: rgba(255, 255, 255, 0.82); }
 

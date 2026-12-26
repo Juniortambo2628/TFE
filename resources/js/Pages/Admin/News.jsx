@@ -7,6 +7,7 @@ import FilePondUploader from '@/Components/Common/FilePondUploader';
 import ListingGrid from '@/Components/Common/ListingGrid';
 import { useForm, router } from '@inertiajs/react';
 import ConfirmationDialog from '@/Components/ConfirmationDialog';
+import { formatDate } from '@/lib/utils';
 
 export default function News({ auth, news = { data: [] } }) {
     const items = news.data || [];
@@ -73,7 +74,6 @@ export default function News({ auth, news = { data: [] } }) {
         setShowForm(true);
     };
 
-    const formatDate = (value) => (value ? new Date(value).toLocaleDateString() : '—');
 
     return (
         <AdminLayout title="News Management">
@@ -115,7 +115,7 @@ export default function News({ auth, news = { data: [] } }) {
                             accent: '#06b6d4',
                             cover: article.image_url || undefined,
                             artwork: article.image_url ? undefined : { icon: 'fas fa-newspaper' },
-                            meta: [{ label: 'Posted', value: formatDate(article.created_at) }],
+                            meta: [{ label: 'Posted', value: formatDate(article.created_at) || '—' }],
                             cornerButton: {
                                 icon: 'fas fa-edit',
                                 label: `Edit ${article.title}`,
@@ -139,7 +139,7 @@ export default function News({ auth, news = { data: [] } }) {
                                             <td>
                                                 <span className="tfe-pill tfe-pill--info">{article.category || 'General'}</span>
                                             </td>
-                                            <td>{formatDate(article.created_at)}</td>
+                                            <td>{formatDate(article.created_at) || '—'}</td>
                                             <td>
                                                 <div className="d-flex gap-2">
                                                     <button type="button" className="tfe-btn tfe-btn--sm tfe-btn--icon" aria-label="View article" onClick={() => handleView(article)}>

@@ -2,7 +2,7 @@ import React from 'react';
 import FanLayout from '@/Layouts/FanLayout';
 import { Head, Link, router, usePage, usePoll } from '@inertiajs/react';
 import DashboardHero from '@/Components/Common/DashboardHero';
-import { formatMoney, formatDateTime } from '@/lib/utils';
+import { formatDay, formatMoney, formatDateTime } from '@/lib/utils';
 import StepFlow from '@/Components/Common/StepFlow';
 import MobileActionBar from '@/Components/Common/MobileActionBar';
 import TfeModal from '@/Components/Common/TfeModal';
@@ -219,7 +219,7 @@ export default function BookingDetails({
                                     <div key={fixture.id} className="p-3 bg-dark rounded border border-secondary d-flex align-items-center justify-content-between hover-glow" style={{ transition: 'all 0.3s' }}>
                                         <div className="d-flex align-items-center gap-4">
                                             <div className="text-center" style={{ minWidth: '80px' }}>
-                                                <div className="small text-white-50">{new Date(fixture.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</div>
+                                                <div className="small text-white-50">{formatDay(fixture.date, { year: undefined })}</div>
                                                 <div className="fw-bold">{fixture.time}</div>
                                             </div>
                                             <div className="fs-5 fw-bold">

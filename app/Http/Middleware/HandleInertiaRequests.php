@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\ContactMessage;
 use App\Models\SiteSetting;
+use App\Models\User;
 use App\Services\StadiumImageService;
 use App\Services\TournamentService;
 use App\Services\WebPushService;
@@ -55,7 +56,8 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $user,
+                // Their own record, so with their own details.
+                'user' => $user ? (clone $user)->makeVisible(User::PRIVATE) : null,
                 // Guest requests short-circuit every notification/message
                 // query — no DB round-trips on landing pages. Auth requests
                 // still send eagerly, driven by the header dropdown.
@@ -73,7 +75,7 @@ class HandleInertiaRequests extends Middleware
                     : [],
                 'messages' => fn () => $user
                     ? ($user->is_admin
-                        ? collect($user->receivedMessages()->with('sender')->latest()->take(5)->get())
+                        ? collect($user->receivedMessages()->with('sender:id,name,avatar')->latest()->take(5)->get())
                             ->merge(ContactMessage::latest()->take(5)->get()->map(function ($m) {
                                 return [
                                     'id' => $m->id,
@@ -87,7 +89,7 @@ class HandleInertiaRequests extends Middleware
                             ->sortByDesc('created_at')
                             ->take(5)
                             ->values()
-                        : $user->receivedMessages()->with('sender')->latest()->take(5)->get())
+                        : $user->receivedMessages()->with('sender:id,name,avatar')->latest()->take(5)->get())
                     : [],
             ],
             'assetUrl' => asset(''),
@@ -140,6 +142,8 @@ class HandleInertiaRequests extends Middleware
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
                 'two_factor_setup' => $request->session()->get('two_factor_setup'),
+                // Shown once, right after they are made.
+                'two_factor_recovery_codes' => $request->session()->get('two_factor_recovery_codes'),
                 'two_factor_code' => $request->session()->get('two_factor_code'),
                 'tournament_refresh_output' => $request->session()->get('tournament_refresh_output'),
                 // The id of a just-saved plan that still needs its school

@@ -275,7 +275,7 @@ export default function Profile({
                     {userTribes.length > 0 ? (
                         <div className="tribes-grid-compact">
                             {userTribes.map((tribe) => (
-                                <Link key={tribe.id} href={route('fan.tribes.show', tribe.slug)} className="compact-tribe-item">
+                                <Link key={tribe.id} href={route('fan.tribes.show', tribe.id)} className="compact-tribe-item">
                                     <img src={tribe.avatar || '/assets/img/fan/tribes/default.png'} alt={tribe.name} className="compact-tribe-avatar" />
                                     <span className="compact-tribe-name">{tribe.name}</span>
                                 </Link>

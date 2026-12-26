@@ -4,7 +4,7 @@ import FanLayout from '@/Layouts/FanLayout';
 import DashboardHero from '@/Components/Common/DashboardHero';
 import SummaryTiles from '@/Components/Common/SummaryTiles';
 import TfeModal from '@/Components/Common/TfeModal';
-import { formatMoney } from '@/lib/utils';
+import { formatDay, formatMoney } from '@/lib/utils';
 import { SUPPORTED_CURRENCIES } from '@/Data/BudgetPricingData';
 import { useTournament } from '@/Context/TournamentContext';
 import BankConnectDialog from '@/Components/Fan/BankConnectDialog';
@@ -157,8 +157,8 @@ export default function SavingsGoals({ auth, goals: allGoals, bankLinks = {}, ba
                                         <div className="flex justify-between items-start mb-3">
                                             <div>
                                                 <h3 className="text-white font-semibold">{goal.name}</h3>
-                                                <p className="text-white/40 text-xs">
-                                                    {goal.target_date ? `Target: ${new Date(goal.target_date).toLocaleDateString()}` : 'No deadline'}
+                                                <p className="text-white/60 text-xs">
+                                                    {goal.target_date ? `Target: ${formatDay(goal.target_date)}` : 'No deadline'}
                                                 </p>
                                             </div>
                                             <button type="button" onClick={() => remove(goal)} className="tfe-btn tfe-btn--sm tfe-btn--icon" aria-label={`Delete ${goal.name}`}>
@@ -167,13 +167,13 @@ export default function SavingsGoals({ auth, goals: allGoals, bankLinks = {}, ba
                                         </div>
                                         <div className="flex justify-between items-end mb-2">
                                             <span className="text-white font-bold">{formatMoney(goal.current_amount, goal.currency || 'USD')}</span>
-                                            <span className="text-white/40 text-xs">of {formatMoney(goal.target_amount, goal.currency || 'USD')}</span>
+                                            <span className="text-white/60 text-xs">of {formatMoney(goal.target_amount, goal.currency || 'USD')}</span>
                                         </div>
                                         <div className="h-2 bg-white/5 rounded-full overflow-hidden">
                                             <div className="h-full bg-blue-500 rounded-full transition-all duration-500"
                                                 style={{ width: `${progress}%` }} />
                                         </div>
-                                        <p className="text-white/40 text-xs mt-2 text-right">{Math.round(progress)}%</p>
+                                        <p className="text-white/60 text-xs mt-2 text-right">{Math.round(progress)}%</p>
 
                                         {/* Sprint 67 — a real account at the bank behind the goal. */}
                                         <div className="mt-3 pt-3 border-t border-white/10">

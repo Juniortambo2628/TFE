@@ -24,7 +24,7 @@ class LoginAlertNotification extends Notification
         $ip = $this->loginData['ip_address'] ?? 'Unknown';
         $device = $this->loginData['device'] ?? 'Unknown Device';
         $location = $this->loginData['location'] ?? 'Unknown Location';
-        $time = $this->loginData['time'] ?? now()->format('M d, Y \a\t h:i A');
+        $time = $this->loginData['time'] ?? now()->format('M j, Y \a\t g:i A');
 
         return (new MailMessage)
             ->subject('New Login Alert – The Football Experience')

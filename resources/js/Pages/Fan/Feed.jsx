@@ -421,15 +421,17 @@ export default function Feed({
                                                                 <i className="far fa-comment" />
                                                                 {pst.comment_count > 0 && <span>{pst.comment_count}</span>}
                                                             </button>
-                                                            <button
-                                                                type="button"
-                                                                className="action-item action-retweet"
-                                                                onClick={(e) => handleRepost(pst.id, e)}
-                                                                title="Repost"
-                                                            >
-                                                                <i className="fas fa-retweet" />
-                                                                {pst.share_count > 0 && <span>{pst.share_count}</span>}
-                                                            </button>
+                                                            {pst.can_share && (
+                                                                <button
+                                                                    type="button"
+                                                                    className="action-item action-retweet"
+                                                                    onClick={(e) => handleRepost(pst.id, e)}
+                                                                    title="Repost"
+                                                                >
+                                                                    <i className="fas fa-retweet" />
+                                                                    {pst.share_count > 0 && <span>{pst.share_count}</span>}
+                                                                </button>
+                                                            )}
                                                             <button
                                                                 type="button"
                                                                 className={`action-item action-like ${pst.is_liked ? 'liked' : ''}`}
@@ -439,14 +441,16 @@ export default function Feed({
                                                                 <i className={pst.is_liked ? 'fas fa-heart' : 'far fa-heart'} />
                                                                 {pst.like_count > 0 && <span>{pst.like_count}</span>}
                                                             </button>
-                                                            <button
-                                                                type="button"
-                                                                className="action-item action-share"
-                                                                onClick={(e) => handleShare(pst, e)}
-                                                                title="Share"
-                                                            >
-                                                                <i className="far fa-share-square" />
-                                                            </button>
+                                                            {pst.can_share && (
+                                                                <button
+                                                                    type="button"
+                                                                    className="action-item action-share"
+                                                                    onClick={(e) => handleShare(pst, e)}
+                                                                    title="Share"
+                                                                >
+                                                                    <i className="far fa-share-square" />
+                                                                </button>
+                                                            )}
                                                             {pst.user.id === user.id && (
                                                                 <button
                                                                     type="button"

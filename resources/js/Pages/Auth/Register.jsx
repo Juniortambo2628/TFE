@@ -6,7 +6,7 @@ import axios from 'axios';
 import AuthLayout from '@/Layouts/AuthLayout';
 import TfeModal from '@/Components/Common/TfeModal';
 import StepFlow from '@/Components/Common/StepFlow';
-import { TermsOfService, PrivacyPolicy, CookiePolicy } from '../../Components/LegalDocs';
+import LegalDialog from '@/Components/Common/LegalDialog';
 import { useTournamentTeams } from '@/Hooks/useTournamentTeams';
 import { useTournament } from '@/Context/TournamentContext';
 
@@ -218,25 +218,7 @@ export default function Register() {
                 { icon: 'fas fa-earth-africa', label: 'Every tournament' },
             ]}
         >
-            <TfeModal
-                open={activeModal !== null}
-                onClose={() => setActiveModal(null)}
-                title="Legal Documents"
-                label="Compliance"
-                activeTab={activeModal === 'privacy' ? 'privacy' : (activeModal === 'terms' ? 'terms' : 'cookies')}
-                onTabChange={(tab) => setActiveModal(tab)}
-                tabs={[
-                    { id: 'privacy', label: 'Privacy Policy', icon: 'fas fa-shield-alt' },
-                    { id: 'terms', label: 'Terms of Service', icon: 'fas fa-file-contract' },
-                    { id: 'cookies', label: 'Cookie Policy', icon: 'fas fa-cookie-bite' }
-                ]}
-            >
-                <div>
-                    {activeModal === 'privacy' && <PrivacyPolicy />}
-                    {activeModal === 'terms' && <TermsOfService />}
-                    {activeModal === 'cookies' && <CookiePolicy />}
-                </div>
-            </TfeModal>
+            <LegalDialog doc={activeModal} onChange={setActiveModal} />
 
             {fromPlanner && (
                 <div className="tfe-auth__alt mb-3">
@@ -283,23 +265,24 @@ export default function Register() {
                                     </h3>
                                     <div className="row g-3">
                                         <div className="col-md-6">
-                                            <label className="tfe-form-label">First Name <span className="text-danger">*</span></label>
-                                            <input type="text" className="tfe-input" value={data.first_name} onChange={e => handleInputChange('first_name', e.target.value)} required />
+                                            <label className="tfe-form-label" htmlFor="first_name">First Name <span className="text-danger">*</span></label>
+                                            <input type="text" id="first_name" autoComplete="given-name" className="tfe-input" value={data.first_name} onChange={e => handleInputChange('first_name', e.target.value)} required />
                                             {errors.first_name && <div className="invalid-feedback d-block">{errors.first_name}</div>}
                                         </div>
                                         <div className="col-md-6">
-                                            <label className="tfe-form-label">Last Name <span className="text-danger">*</span></label>
-                                            <input type="text" className="tfe-input" value={data.last_name} onChange={e => handleInputChange('last_name', e.target.value)} required />
+                                            <label className="tfe-form-label" htmlFor="last_name">Last Name <span className="text-danger">*</span></label>
+                                            <input type="text" id="last_name" autoComplete="family-name" className="tfe-input" value={data.last_name} onChange={e => handleInputChange('last_name', e.target.value)} required />
                                             {errors.last_name && <div className="invalid-feedback d-block">{errors.last_name}</div>}
                                         </div>
                                         <div className="col-md-6">
-                                            <label className="tfe-form-label d-flex align-items-center">
+                                            <label className="tfe-form-label d-flex align-items-center" htmlFor="email">
                                                 Email Address <span className="text-danger me-1">*</span>
                                                 <ValidationIcon state={validationState.email} loading={emailCheckLoading} />
                                                 {validationState.email === 'taken' && <span className="text-danger small ms-2">Email already taken</span>}
                                             </label>
                                             <div className="position-relative">
                                                 <input 
+                                                    id="email"
                                                     type="email" 
                                                     className={`tfe-input ${validationState.email === 'taken' ? 'is-invalid' : ''}`}
                                                     value={data.email} 
@@ -329,13 +312,13 @@ export default function Register() {
                                         </div>
                                         <div className="col-12 mt-2"><hr className="border-secondary" /></div>
                                         <div className="col-md-6">
-                                            <label className="tfe-form-label">Password <span className="text-danger">*</span></label>
-                                            <input type="password" className="tfe-input" value={data.password} onChange={e => setData('password', e.target.value)} required />
+                                            <label className="tfe-form-label" htmlFor="password">Password <span className="text-danger">*</span></label>
+                                            <input type="password" id="password" autoComplete="new-password" className="tfe-input" value={data.password} onChange={e => setData('password', e.target.value)} required />
                                             {errors.password && <div className="invalid-feedback d-block">{errors.password}</div>}
                                         </div>
                                         <div className="col-md-6">
-                                            <label className="tfe-form-label">Confirm Password <span className="text-danger">*</span></label>
-                                            <input type="password" className="tfe-input" value={data.password_confirmation} onChange={e => setData('password_confirmation', e.target.value)} required />
+                                            <label className="tfe-form-label" htmlFor="password_confirmation">Confirm Password <span className="text-danger">*</span></label>
+                                            <input type="password" id="password_confirmation" autoComplete="new-password" className="tfe-input" value={data.password_confirmation} onChange={e => setData('password_confirmation', e.target.value)} required />
                                             {errors.password_confirmation && <div className="invalid-feedback d-block">{errors.password_confirmation}</div>}
                                         </div>
                                     </div>

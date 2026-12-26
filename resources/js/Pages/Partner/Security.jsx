@@ -22,6 +22,7 @@ export default function Security(props) {
                     password: 'partner.security.password',
                     twoFactor: 'partner.security.two-factor',
                     twoFactorConfirm: 'partner.security.two-factor.confirm',
+                    recoveryCodes: 'partner.security.two-factor.recovery-codes',
                     notifications: 'partner.security.notifications',
                 }}
             />

@@ -4,6 +4,7 @@ import DashboardHero from '@/Components/Common/DashboardHero';
 import AdminToolbar from '@/Components/Admin/AdminToolbar';
 import { router, useForm } from '@inertiajs/react';
 import ConfirmationDialog from '@/Components/ConfirmationDialog';
+import { formatDate } from '@/lib/utils';
 import ListingGrid from '@/Components/Common/ListingGrid';
 
 // Card accent per announcement type — mirrors the old badge colours.
@@ -213,7 +214,7 @@ export default function Announcements({ auth, announcements = { data: [] } }) {
                                     accent: TYPE_ACCENT[ann.type] || TYPE_ACCENT.info,
                                     status: ann.is_active ? 'Active' : 'Inactive',
                                     artwork: { icon: 'fas fa-bullhorn' },
-                                    meta: [{ label: 'Posted', value: new Date(ann.created_at).toLocaleDateString() }],
+                                    meta: [{ label: 'Posted', value: formatDate(ann.created_at) }],
                                     cornerButton: {
                                         icon: 'fas fa-edit',
                                         label: `Edit ${ann.title}`,
@@ -245,7 +246,7 @@ export default function Announcements({ auth, announcements = { data: [] } }) {
                                                         <div className="fw-semibold">{ann.title}</div>
                                                         <small className="text-white-50">{ann.content}</small>
                                                     </td>
-                                                    <td>{new Date(ann.created_at).toLocaleDateString()}</td>
+                                                    <td>{formatDate(ann.created_at)}</td>
                                                     <td>
                                                         <div className="d-flex gap-2">
                                                             <button type="button" className="tfe-btn tfe-btn--sm tfe-btn--icon" aria-label="Edit announcement" onClick={() => handleEdit(ann)}>

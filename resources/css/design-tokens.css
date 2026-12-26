@@ -27,7 +27,7 @@
     --text-primary: #ffffff;
     --text-secondary: #a0a0a0;
     --text-muted: #888888;
-    --text-dim: #666666;
+    --text-dim: #949494; /* the faintest TEXT colour: 58% white */
     --text-light: #aaaaaa;
 
     /* ── Surface Colors ── */

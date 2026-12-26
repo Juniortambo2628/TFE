@@ -57,9 +57,9 @@ use App\Http\Controllers\Partner\PricingController;
 use App\Http\Controllers\Partner\TicketController as PartnerTicketController;
 use App\Http\Controllers\PartnerHubController;
 use App\Http\Controllers\PushSubscriptionController;
+use App\Http\Controllers\QuoteDocumentController;
 use App\Http\Controllers\SandboxBankController;
 use App\Http\Controllers\SerpApiController;
-use App\Http\Controllers\TestimonialController;
 use App\Http\Controllers\TripPlannerController;
 use App\Http\Middleware\PublicPageCopy;
 use Illuminate\Http\Request;
@@ -92,7 +92,8 @@ Route::middleware(PublicPageCopy::class)->group(function () {
     Route::get('/services', [HomeController::class, 'services'])->name('services');
     Route::get('/news', [HomeController::class, 'news'])->name('news');
     Route::get('/contact', [HomeController::class, 'contact'])->name('contact');
-    Route::post('/contact', [HomeController::class, 'contactStore'])->name('contact.store');
+    Route::post('/contact', [HomeController::class, 'contactStore'])
+        ->middleware('throttle:5,1,contact')->name('contact.store');
 
     // Public single-view tournament pages (recap for past, plan-your-trip for
     // upcoming). Reached by slug, e.g. /tournaments/afcon-2027.
@@ -122,7 +123,7 @@ Route::get('/news-categories', [NewsController::class, 'categories'])->name('new
 
 // Web push (Nov 2026): opt in / out from a browser, and what a push shows.
 // See App\Services\WebPushService for why pushes carry no payload.
-Route::middleware(['auth', 'throttle:30,1'])->prefix('push')->name('push.')->group(function () {
+Route::middleware(['auth', 'throttle:30,1,push'])->prefix('push')->name('push.')->group(function () {
     Route::post('/subscriptions', [PushSubscriptionController::class, 'store'])->name('subscriptions.store');
     Route::delete('/subscriptions', [PushSubscriptionController::class, 'destroy'])->name('subscriptions.destroy');
     Route::get('/latest', [PushSubscriptionController::class, 'latest'])->name('latest');
@@ -142,28 +143,29 @@ Route::middleware('auth')->group(function () {
     })->name('profile.privacy');
 });
 
-Route::get('/testimonials', [TestimonialController::class, 'index']);
-Route::post('/testimonials', [TestimonialController::class, 'store']);
-Route::post('/analytics/track', [AnalyticsController::class, 'track'])->name('analytics.track');
+// The document attached to a quote: the fan's, its partner's or an admin's.
+Route::middleware('auth')->get('/budgets/{budget}/document', QuoteDocumentController::class)->name('budgets.document');
+Route::post('/analytics/track', [AnalyticsController::class, 'track'])
+    ->middleware('throttle:60,1,analytics')->name('analytics.track');
 // Browser error reports (Sprint 69). Throttled per IP: one broken page in a
 // render loop must not fill the disk.
 // Open a bell notification — any signed-in role (Sprint 70).
 Route::middleware('auth')->get('/notifications/{id}/open', [NotificationController::class, 'open'])
     ->name('notifications.open');
 // Opening the header's bell / envelope marks what they show as seen (Nov 2026).
-Route::middleware(['auth', 'throttle:60,1'])->group(function () {
+Route::middleware(['auth', 'throttle:60,1,seen'])->group(function () {
     Route::post('/notifications/seen', [NotificationController::class, 'seen'])->name('notifications.seen');
     Route::post('/messages/seen', [NotificationController::class, 'messagesSeen'])->name('messages.seen');
 });
 
 Route::post('/client-errors', [ClientErrorController::class, 'store'])
-    ->middleware('throttle:30,1')
+    ->middleware('throttle:30,1,client-errors')
     ->name('client-errors.store');
 
 // Safaricom's STK result (Nov 2026) — public, server-to-server, throttled
 // per IP so a misbehaving gateway cannot flood the log.
-Route::post('/mpesa/callback', [MpesaCallbackController::class, 'handle'])
-    ->middleware('throttle:60,1')
+Route::post('/mpesa/callback/{token?}', [MpesaCallbackController::class, 'handle'])
+    ->middleware('throttle:60,1,mpesa')
     ->name('mpesa.callback');
 
 // Public single-listing page (Sprint 63). Deliberately OUTSIDE the fan auth
@@ -180,11 +182,11 @@ Route::middleware(PublicPageCopy::class)->group(function () {
 // then the estimate itself carries the visitor through sign-in to a booking
 // or to the partner packages for that trip. See TripPlannerController.
 Route::get('/plan-trip/data', [TripPlannerController::class, 'data'])
-    ->middleware('throttle:60,1')->name('plan-trip.data');
+    ->middleware('throttle:60,1,plan-data')->name('plan-trip.data');
 Route::post('/plan-trip/handoff', [TripPlannerController::class, 'handoff'])
-    ->middleware('throttle:30,1')->name('plan-trip.handoff');
+    ->middleware('throttle:30,1,plan-handoff')->name('plan-trip.handoff');
 Route::post('/listings/{listing}/book', [TripPlannerController::class, 'bookListing'])
-    ->middleware('throttle:30,1')->name('listings.book');
+    ->middleware('throttle:30,1,listing-book')->name('listings.book');
 Route::get('/plan-trip/resume', [TripPlannerController::class, 'resume'])
     ->middleware('auth')->name('plan-trip.resume');
 
@@ -262,7 +264,8 @@ Route::middleware(['auth', 'verified'])->prefix('fan')->name('fan.')->group(func
     Route::get('/events', [EventController::class, 'index'])->name('events');
     Route::get('/security', [SecurityController::class, 'index'])->name('security');
     Route::get('/contact', [ContactController::class, 'index'])->name('contact');
-    Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
+    Route::post('/contact', [ContactController::class, 'store'])
+        ->middleware('throttle:5,1,fan-contact')->name('contact.store');
 
     // Ticketing (Sprint 46)
     Route::get('/tickets', [FanTicketController::class, 'index'])->name('tickets.index');
@@ -283,8 +286,8 @@ Route::middleware(['auth', 'verified'])->prefix('fan')->name('fan.')->group(func
     Route::put('/profile/update', [ProfileController::class, 'update'])->name('profile.update');
     Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar.update');
     // Opt-in SMS / WhatsApp alerts (Sprint 66).
-    Route::post('/text-alerts', [TextAlertsController::class, 'store'])->middleware('throttle:5,10')->name('text-alerts.store');
-    Route::post('/text-alerts/verify', [TextAlertsController::class, 'verify'])->middleware('throttle:10,10')->name('text-alerts.verify');
+    Route::post('/text-alerts', [TextAlertsController::class, 'store'])->middleware('throttle:5,10,text-alerts')->name('text-alerts.store');
+    Route::post('/text-alerts/verify', [TextAlertsController::class, 'verify'])->middleware('throttle:10,10,text-alerts-verify')->name('text-alerts.verify');
     Route::delete('/text-alerts', [TextAlertsController::class, 'destroy'])->name('text-alerts.destroy');
 
     // Social Feed
@@ -371,6 +374,7 @@ Route::middleware(['auth', 'verified'])->prefix('fan')->name('fan.')->group(func
 
     // 2FA Routes
     Route::post('/security/two-factor/confirm', [SecurityController::class, 'confirmTwoFactor'])->name('security.two-factor.confirm');
+    Route::post('/security/two-factor/recovery-codes', [SecurityController::class, 'newRecoveryCodes'])->name('security.two-factor.recovery-codes');
 
     // Communication Routes (Enhanced)
     Route::post('/communication/{message}/read', [CommunicationController::class, 'markAsRead'])->name('communication.read');
@@ -408,6 +412,7 @@ Route::middleware(['auth', 'verified', 'is_admin'])->prefix('admin')->name('admi
     Route::post('/security/password', [App\Http\Controllers\Admin\SecurityController::class, 'changePassword'])->name('security.password');
     Route::post('/security/two-factor', [App\Http\Controllers\Admin\SecurityController::class, 'toggleTwoFactor'])->name('security.two-factor');
     Route::post('/security/two-factor/confirm', [App\Http\Controllers\Admin\SecurityController::class, 'confirmTwoFactor'])->name('security.two-factor.confirm');
+    Route::post('/security/two-factor/recovery-codes', [App\Http\Controllers\Admin\SecurityController::class, 'newRecoveryCodes'])->name('security.two-factor.recovery-codes');
     Route::post('/security/notifications', [App\Http\Controllers\Admin\SecurityController::class, 'toggleLoginNotifications'])->name('security.notifications');
 
     // Events Management
@@ -508,6 +513,7 @@ Route::middleware(['auth', 'verified', 'is_partner'])->prefix('partner')->name('
     Route::post('/security/password', [App\Http\Controllers\Partner\SecurityController::class, 'changePassword'])->name('security.password');
     Route::post('/security/two-factor', [App\Http\Controllers\Partner\SecurityController::class, 'toggleTwoFactor'])->name('security.two-factor');
     Route::post('/security/two-factor/confirm', [App\Http\Controllers\Partner\SecurityController::class, 'confirmTwoFactor'])->name('security.two-factor.confirm');
+    Route::post('/security/two-factor/recovery-codes', [App\Http\Controllers\Partner\SecurityController::class, 'newRecoveryCodes'])->name('security.two-factor.recovery-codes');
     Route::post('/security/notifications', [App\Http\Controllers\Partner\SecurityController::class, 'toggleLoginNotifications'])->name('security.notifications');
 
     // Sprint 10 — Publish tab: partner-authored listings CRUD.

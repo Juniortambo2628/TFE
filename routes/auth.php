@@ -22,14 +22,17 @@ Route::middleware('guest')->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])
         ->name('register');
 
-    Route::post('register', [RegisteredUserController::class, 'store']);
+    Route::post('register', [RegisteredUserController::class, 'store'])
+        ->middleware('throttle:20,1,register');
 
     // Institutions sign up through their own form (Sprint 62) — the
     // questions are different, not merely more numerous.
     Route::get('register/institution', [RegisteredInstitutionController::class, 'create'])
         ->name('register.institution');
-    Route::post('register/institution', [RegisteredInstitutionController::class, 'store']);
-    Route::post('check-email', [RegisteredUserController::class, 'checkEmail'])->name('check-email');
+    Route::post('register/institution', [RegisteredInstitutionController::class, 'store'])
+        ->middleware('throttle:20,1,register-institution');
+    Route::post('check-email', [RegisteredUserController::class, 'checkEmail'])
+        ->middleware('throttle:30,1,check-email')->name('check-email');
 
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');
@@ -45,19 +48,19 @@ Route::middleware('guest')->group(function () {
     Route::get('webauthn/login', [WebAuthnLoginController::class, 'options'])
         ->name('webauthn.login.options');
     Route::post('webauthn/login', [WebAuthnLoginController::class, 'login'])
-        ->name('webauthn.login');
+        ->middleware('throttle:20,1,passkey-login')->name('webauthn.login');
 
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
         ->name('password.request');
 
     Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])
-        ->name('password.email');
+        ->middleware('throttle:10,1,forgot-password')->name('password.email');
 
     Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])
         ->name('password.reset');
 
     Route::post('reset-password', [NewPasswordController::class, 'store'])
-        ->name('password.store');
+        ->middleware('throttle:10,1,reset-password')->name('password.store');
 
     // Social Authentication
     Route::get('/auth/{provider}', [SocialAuthController::class, 'redirect'])->name('social.redirect');
@@ -73,11 +76,11 @@ Route::middleware('auth')->group(function () {
         ->name('verification.notice');
 
     Route::get('verify-email/{id}/{hash}', VerifyEmailController::class)
-        ->middleware(['signed', 'throttle:6,1'])
+        ->middleware(['signed', 'throttle:6,1,verify-email'])
         ->name('verification.verify');
 
     Route::post('email/verification-notification', [EmailVerificationNotificationController::class, 'store'])
-        ->middleware('throttle:6,1')
+        ->middleware('throttle:6,1,verify-email-send')
         ->name('verification.send');
 
     Route::get('confirm-password', [ConfirmablePasswordController::class, 'show'])
@@ -90,7 +93,7 @@ Route::middleware('auth')->group(function () {
     Route::get('confirm-passkey/options', [WebAuthnConfirmController::class, 'options'])
         ->name('passkey.confirm.options');
     Route::post('confirm-passkey', [WebAuthnConfirmController::class, 'confirm'])
-        ->middleware('throttle:10,1')->name('passkey.confirm');
+        ->middleware('throttle:10,1,passkey-confirm')->name('passkey.confirm');
 
     Route::put('password', [PasswordController::class, 'update'])->name('password.update');
 

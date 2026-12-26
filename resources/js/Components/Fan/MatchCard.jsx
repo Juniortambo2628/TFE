@@ -3,6 +3,7 @@ import { router, usePage } from '@inertiajs/react';
 import { countryFlagMap, TEAM_FLAGS } from '@/Data/countryFlags';
 import { resolveStadiumImage } from '@/Data/stadiumImages';
 import { useTournament } from '@/Context/TournamentContext';
+import { formatDay } from '@/lib/utils';
 
 /**
  * Reusable Match Card component
@@ -51,10 +52,7 @@ const MatchCard = ({
         return code ? `/assets/Flags/${code}.png` : null;
     };
 
-    const formatMatchDate = (dateStr) => {
-        const date = new Date(dateStr + 'T00:00:00');
-        return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
-    };
+    const formatMatchDate = (day) => formatDay(day, { weekday: 'short' });
 
     // Legacy WC2026 venue -> file map. Kept because these images live under a
     // different directory with non-slug filenames; AFCON (and any future

@@ -20,7 +20,7 @@ class ContactController extends Controller
     {
         $request->validate([
             'subject' => 'required|string|max:255',
-            'message' => 'required|string',
+            'message' => 'required|string|max:4000',
         ]);
 
         ContactMessage::create([

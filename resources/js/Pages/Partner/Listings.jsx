@@ -6,6 +6,7 @@ import TournamentPill from '@/Components/Common/TournamentPill';
 import CapacityBar from '@/Components/Common/CapacityBar';
 import ModalRow from '@/Components/Common/ModalRow';
 import TfeModal from '@/Components/Common/TfeModal';
+import ConfirmationDialog from '@/Components/ConfirmationDialog';
 import ImageUpload from '@/Components/Common/ImageUpload';
 import { formatMoney } from '@/lib/utils';
 import { toLocalInput } from '@/lib/schedule';
@@ -43,6 +44,14 @@ const showsTravel = (type) => type === 'package';
 export default function Listings({ listings = [], tournaments = [], status_counts, partner_type }) {
     const [editing, setEditing] = useState(null); // null | 'new' | listing.id
     const [filter, setFilter] = useState('all');
+    const [deleting, setDeleting] = useState(null); // the listing being asked about
+    const [busy, setBusy] = useState(false);
+
+    const destroy = () => router.delete(route('partner.listings.destroy', deleting.id), {
+        preserveScroll: true,
+        onStart: () => setBusy(true),
+        onFinish: () => { setBusy(false); setDeleting(null); },
+    });
 
     const filtered = filter === 'all'
         ? listings
@@ -171,11 +180,7 @@ export default function Listings({ listings = [], tournaments = [], status_count
                                                     <button
                                                         type="button"
                                                         className="tfe-btn tfe-btn--sm"
-                                                        onClick={() => {
-                                                            if (confirm(`Delete "${l.name}"?`)) {
-                                                                router.delete(route('partner.listings.destroy', l.id));
-                                                            }
-                                                        }}
+                                                        onClick={() => setDeleting(l)}
                                                     >
                                                         Delete
                                                     </button>
@@ -198,6 +203,17 @@ export default function Listings({ listings = [], tournaments = [], status_count
                     onClose={() => setEditing(null)}
                 />
             )}
+
+            <ConfirmationDialog
+                open={!!deleting}
+                onOpenChange={(open) => { if (!open) setDeleting(null); }}
+                title={`Delete "${deleting?.name || ''}"?`}
+                description="It comes off your hub for good. To take it down for now, use Hide instead."
+                confirmText="Delete"
+                variant="destructive"
+                onConfirm={destroy}
+                isLoading={busy}
+            />
         </PartnerLayout>
     );
 }

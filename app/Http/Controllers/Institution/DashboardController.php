@@ -56,7 +56,7 @@ class DashboardController extends Controller
             'id' => $trip->id,
             'name' => $trip->name,
             'reference_id' => $trip->reference_id,
-            'created_at' => $trip->created_at->format('M d, Y'),
+            'created_at' => $trip->created_at->format('M j, Y'),
             'total_cost' => $trip->total_cost,
             'currency' => $trip->currency ?? 'USD',
             'status' => $trip->partner_status,

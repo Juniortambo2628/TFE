@@ -7,6 +7,7 @@ import ListingGrid from '@/Components/Common/ListingGrid';
 import TfeModal from '@/Components/Common/TfeModal';
 import { router } from '@inertiajs/react';
 import ConfirmationDialog from '@/Components/ConfirmationDialog';
+import { formatDate } from '@/lib/utils';
 
 export default function Messages({ auth, contactMessages = { data: [] }, internalMessages = { data: [] }, sentMessages = { data: [] }, notifications = { data: [] }, stats = {} }) {
     const [activeTab, setActiveTab] = useState('inbox');
@@ -47,7 +48,7 @@ export default function Messages({ auth, contactMessages = { data: [] }, interna
             from: m.name || 'External User',
             subject: m.subject || 'Contact Inquiry',
             excerpt: m.message,
-            date: new Date(m.created_at).toLocaleDateString(),
+            date: formatDate(m.created_at),
             read: !!m.is_read,
             type: 'inbox',
             source: 'external',
@@ -58,7 +59,7 @@ export default function Messages({ auth, contactMessages = { data: [] }, interna
             from: m.sender?.name || 'Internal User',
             subject: m.subject || 'System Message',
             excerpt: m.body,
-            date: new Date(m.created_at).toLocaleDateString(),
+            date: formatDate(m.created_at),
             read: !!m.is_read,
             type: 'inbox',
             source: 'internal',
@@ -72,7 +73,7 @@ export default function Messages({ auth, contactMessages = { data: [] }, interna
             from: 'System',
             subject: n.data?.title || 'System Notification',
             excerpt: n.data?.message || n.data?.body || 'New system update',
-            date: new Date(n.created_at).toLocaleDateString(),
+            date: formatDate(n.created_at),
             read: !!n.read_at,
             type: 'notifications',
             raw: n
@@ -83,7 +84,7 @@ export default function Messages({ auth, contactMessages = { data: [] }, interna
             from: `To: ${m.recipient?.name || 'User'}`,
             subject: m.subject || 'Internal Message',
             excerpt: m.body,
-            date: new Date(m.created_at).toLocaleDateString(),
+            date: formatDate(m.created_at),
             read: true,
             type: 'sent',
             source: 'internal',

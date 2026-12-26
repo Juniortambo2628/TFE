@@ -47,7 +47,7 @@ class PartnerController extends Controller
                     'tagline' => $profile?->tagline,
                     'logo_url' => $profile?->logo_url,
                     'theme_accent' => $profile?->theme_accent,
-                    'created_at' => $u->created_at?->format('M d, Y'),
+                    'created_at' => $u->created_at?->format('M j, Y'),
                 ];
             });
 

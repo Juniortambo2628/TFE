@@ -3,6 +3,7 @@ import AdminLayout from '@/Layouts/AdminLayout';
 import DashboardHero from '@/Components/Common/DashboardHero';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import ConfirmationDialog from '@/Components/ConfirmationDialog';
+import { formatDate } from '@/lib/utils';
 import { toast } from 'sonner';
 
 export default function TribeDetail({ auth, tribe }) {
@@ -177,7 +178,7 @@ export default function TribeDetail({ auth, tribe }) {
                                         </tr>
                                         <tr>
                                             <td className="text-white-50">Created At</td>
-                                            <td className="text-white">{new Date(tribe.created_at).toLocaleDateString()}</td>
+                                            <td className="text-white">{formatDate(tribe.created_at)}</td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -211,7 +212,7 @@ export default function TribeDetail({ auth, tribe }) {
                                                     </span>
                                                 </td>
                                                 <td className="text-white-50">
-                                                    {member.joined_at ? new Date(member.joined_at).toLocaleDateString() : 'N/A'}
+                                                    {formatDate(member.joined_at) || 'N/A'}
                                                 </td>
                                             </tr>
                                         ))}

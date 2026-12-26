@@ -8,10 +8,9 @@ use App\Models\Booking;
 use App\Models\Listing;
 use App\Models\Payment;
 use App\Models\SavingsGoal;
-use App\Notifications\BookingPaidNotification;
+use App\Services\BookingSettlement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -149,7 +148,7 @@ class BankSavingsController extends Controller
      * The bank moves the money; TFE records only that the booking was paid
      * and the bank's payment reference.
      */
-    public function payBooking(Request $request, Booking $booking)
+    public function payBooking(Request $request, Booking $booking, BookingSettlement $settlement)
     {
         abort_unless($booking->user_id === Auth::id(), 403);
 
@@ -157,10 +156,19 @@ class BankSavingsController extends Controller
         $link = BankSavingsLink::where('user_id', Auth::id())->findOrFail($data['link_id']);
         $this->authorizeLink($link);
 
+        return $settlement->exclusively($booking, fn (Booking $booking) => $this->payFrom($link, $booking, $settlement));
+    }
+
+    private function payFrom(BankSavingsLink $link, Booking $booking, BookingSettlement $settlement)
+    {
         $due = round(max(0, (float) $booking->total_amount - (float) $booking->amount_paid), 2);
         $currency = $booking->currency ?: 'USD';
         if ($booking->status !== 'pending_payment' || $due <= 0) {
             return back()->with('error', 'This booking has nothing left to pay.');
+        }
+
+        if (Payment::promptIsLive($booking->id)) {
+            return back()->with('error', 'An M-Pesa prompt is already waiting on your phone for this booking. Finish it, or wait for it to expire.');
         }
 
         $listing = $booking->listing_id ? Listing::with('publisher.partnerProfile')->find($booking->listing_id) : null;
@@ -175,21 +183,7 @@ class BankSavingsController extends Controller
             return back()->with('error', $result['message'] ?? 'Your bank did not complete the payment.');
         }
 
-        DB::transaction(function () use ($booking, $due, $currency, $result) {
-            Payment::create([
-                'user_id' => $booking->user_id,
-                'booking_id' => $booking->id,
-                'amount' => $due,
-                'currency' => $currency,
-                'payment_method' => 'bank_savings',
-                'transaction_id' => $result['reference'],
-                'status' => 'completed',
-                'paid_at' => now(),
-            ]);
-            $booking->update(['amount_paid' => (float) $booking->amount_paid + $due, 'status' => 'confirmed']);
-        });
-
-        Auth::user()->notify(new BookingPaidNotification($booking->fresh(), $due, $currency));
+        $settlement->settle($booking, $result['reference'], $due, $currency, 'bank_savings');
 
         return redirect()->route('fan.bookings.show', $booking)->with('success', $result['message'].' Your booking is confirmed.');
     }

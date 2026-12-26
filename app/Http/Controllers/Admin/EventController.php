@@ -24,7 +24,7 @@ class EventController extends Controller
                     'title' => $event->title,
                     'description' => $event->description,
                     'date' => $event->date->format('Y-m-d'), // Use Y-m-d for date input compatibility
-                    'date_formatted' => $event->date->format('M d, Y'),
+                    'date_formatted' => $event->date->format('M j, Y'),
                     'location' => $event->location,
                     'type' => $event->type,
                     'image_url' => $event->image_url,
@@ -34,8 +34,8 @@ class EventController extends Controller
 
         $stats = [
             'total' => Event::count(),
-            'upcoming' => Event::where('date', '>=', now())->count(),
-            'past' => Event::where('date', '<', now())->count(),
+            'upcoming' => Event::where('date', '>=', today()->toDateString())->count(),
+            'past' => Event::where('date', '<', today()->toDateString())->count(),
             'attendees' => \DB::table('event_rsvps')->count(),
         ];
 

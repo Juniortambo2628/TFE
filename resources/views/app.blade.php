@@ -38,15 +38,14 @@
         {{-- Landing template styles bleed into dashboard pages (body
              background, huge TFE watermark, flat hero cards) — only load
              on public/marketing pages, not on Fan/Admin/Partner dashboards. --}}
+        {{-- Both sets are always here, in their place in the cascade; the one
+             this page does not need carries data-href, so it is not
+             downloaded. lib/shellStyles.js switches them when an Inertia
+             visit goes from one kind of page to the other. --}}
         @php
-            $component = $page['component'] ?? '';
-            $isDashboard = str_starts_with($component, 'Fan/')
-                || str_starts_with($component, 'Admin/')
-                || str_starts_with($component, 'Partner/');
+            $isDashboard = in_array(explode('/', $page['component'] ?? '')[0], ['Fan', 'Admin', 'Partner', 'Institution'], true);
         @endphp
-        @unless ($isDashboard)
-            <link rel="stylesheet" href="{{ asset('new-landing-template/assets/css/styles.css') }}">
-        @endunless
+        <link rel="stylesheet" data-shell="public" {{ $isDashboard ? 'data-href' : 'href' }}="{{ asset('new-landing-template/assets/css/styles.css') }}">
 
         {{-- Sprint 32 — Bootstrap utilities + grid on dashboards.
              The dashboard JSX is peppered with `d-flex`, `flex-column`,
@@ -57,15 +56,13 @@
              get layout classes without pulling in Bootstrap's reset,
              typography, or component styles — those clobber the fan
              design tokens (learned the hard way in Sprint 11). --}}
-        @if ($isDashboard)
-            <link rel="stylesheet" href="{{ asset('new-landing-template/assets/css/bootstrap-utilities.css') }}">
-            <link rel="stylesheet" href="{{ asset('new-landing-template/assets/css/bootstrap-grid.css') }}">
-            {{-- Bootstrap's `.border` is `!important` and paints #dee2e6, so
-                 a Tailwind `border border-white/10` on a dashboard came out
-                 as a light-grey outline on the dark canvas. Point its colour
-                 at the theme hairline instead. --}}
-            <style>:root { --bs-border-color: var(--border-divider, rgba(255, 255, 255, 0.1)); --bs-border-color-translucent: var(--border-divider, rgba(255, 255, 255, 0.1)); }</style>
-        @endif
+        <link rel="stylesheet" data-shell="dashboard" {{ $isDashboard ? 'href' : 'data-href' }}="{{ asset('new-landing-template/assets/css/bootstrap-utilities.css') }}">
+        <link rel="stylesheet" data-shell="dashboard" {{ $isDashboard ? 'href' : 'data-href' }}="{{ asset('new-landing-template/assets/css/bootstrap-grid.css') }}">
+        {{-- Bootstrap's `.border` is `!important` and paints #dee2e6, so
+             a Tailwind `border border-white/10` on a dashboard came out
+             as a light-grey outline on the dark canvas. Point its colour
+             at the theme hairline instead. --}}
+        <style data-shell="dashboard" @unless ($isDashboard) media="not all" @endunless>:root { --bs-border-color: var(--border-divider, rgba(255, 255, 255, 0.1)); --bs-border-color-translucent: var(--border-divider, rgba(255, 255, 255, 0.1)); }</style>
 
         <!-- Scripts -->
         @routes

@@ -76,7 +76,7 @@ class CommunicationController extends Controller
                 return [
                     'id' => $ann->id,
                     'title' => $ann->title,
-                    'content' => $ann->content,
+                    'content' => $ann->plainContent(),
                     'type' => $ann->type,
                     'created_at' => $ann->created_at->diffForHumans(),
                 ];

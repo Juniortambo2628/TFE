@@ -35,7 +35,13 @@ export default function HubPreview({ data, partnerName, isVerified, partnerTypeL
         : `linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.9) 100%)`;
 
     return (
-        <div className="hub-preview" style={{ '--partner-accent': accent }}>
+        <div
+            className="hub-preview"
+            style={{ '--partner-accent': accent }}
+            role="region"
+            aria-label="Live preview"
+            tabIndex={0} // it scrolls, so a keyboard has to reach it
+        >
             <div className="hub-preview__label">
                 <i className="fas fa-eye"></i>
                 Live preview of /partners/{data.slug || 'slug'}

@@ -122,6 +122,22 @@ class MpesaService
     }
 
     /**
+     * Where Safaricom reports one payment's result (Dec 2026). The address
+     * ends in a secret for that payment, because the endpoint is public and
+     * a checkout id is no proof of who is calling: only Safaricom is ever
+     * told this address, and it is never sent to a browser.
+     */
+    public function callbackUrl(string $reference): string
+    {
+        return route('mpesa.callback', ['token' => $this->callbackToken($reference)]);
+    }
+
+    public function callbackToken(string $reference): string
+    {
+        return hash_hmac('sha256', 'mpesa-callback:'.$reference, (string) config('app.key'));
+    }
+
+    /**
      * Ask Safaricom the fate of a push whose callback never arrived (the
      * browser polls this through the booking page while a prompt is pending).
      */
@@ -205,9 +221,9 @@ class MpesaService
         }
 
         if (! $this->isSuccess($result)) {
-            $payment->update(['status' => 'failed']);
+            $payment->markFailed();
 
-            return 'failed';
+            return $payment->status;
         }
 
         $paid = $this->paidAmount($result);
@@ -217,9 +233,9 @@ class MpesaService
                 'expected' => $payment->amount,
                 'reported' => $paid,
             ]);
-            $payment->update(['status' => 'failed']);
+            $payment->markFailed();
 
-            return 'failed';
+            return $payment->status;
         }
 
         if ($receipt = $this->receipt($result)) {

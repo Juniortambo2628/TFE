@@ -4,9 +4,10 @@ import FanLayout from '@/Layouts/FanLayout';
 import DashboardHero from '@/Components/Common/DashboardHero';
 import SummaryTiles from '@/Components/Common/SummaryTiles';
 import PoweredByBadge from '@/Components/Common/PoweredByBadge';
+import ConfirmationDialog from '@/Components/ConfirmationDialog';
 import AccentCard from '@/Components/Common/AccentCard';
 import RequestFinancingWizard from '@/Components/Fan/RequestFinancingWizard';
-import { formatMoney } from '@/lib/utils';
+import { formatDate, formatMoney } from '@/lib/utils';
 import { useTournament } from '@/Context/TournamentContext';
 
 /**
@@ -34,11 +35,14 @@ export default function LoanApplications({
     const hasBudgets = savedBudgets.length > 0;
     const [wizardOpen, setWizardOpen] = useState(false);
 
-    const withdraw = (id) => {
-        if (confirm('Withdraw this application?')) {
-            router.delete(route('fan.loan-applications.destroy', id));
-        }
-    };
+    const [withdrawing, setWithdrawing] = useState(null); // the loan id being asked about
+    const [busy, setBusy] = useState(false);
+
+    const withdraw = () => router.delete(route('fan.loan-applications.destroy', withdrawing), {
+        preserveScroll: true,
+        onStart: () => setBusy(true),
+        onFinish: () => { setBusy(false); setWithdrawing(null); },
+    });
 
     return (
         <FanLayout title="Financing">
@@ -84,7 +88,7 @@ export default function LoanApplications({
                     />
                 ) : (
                     <div className="loan-list mt-3">
-                        {loans.map((loan) => <LoanRow key={loan.id} loan={loan} onWithdraw={withdraw} />)}
+                        {loans.map((loan) => <LoanRow key={loan.id} loan={loan} onWithdraw={setWithdrawing} />)}
                     </div>
                 )}
             </div>
@@ -95,6 +99,18 @@ export default function LoanApplications({
                 budgets={savedBudgets}
                 partners={financePartners}
                 tournament={tournament}
+            />
+
+            <ConfirmationDialog
+                open={withdrawing !== null}
+                onOpenChange={(open) => { if (!open) setWithdrawing(null); }}
+                title="Withdraw this application?"
+                description="The finance partner will no longer see it. To ask again, you send a new request."
+                confirmText="Withdraw"
+                cancelText="Keep it"
+                variant="destructive"
+                onConfirm={withdraw}
+                isLoading={busy}
             />
         </FanLayout>
     );
@@ -337,7 +353,7 @@ function LoanRow({ loan, onWithdraw }) {
                 {loan.interest_rate != null && (
                     <span><i className="fas fa-percent me-1"></i>{Number(loan.interest_rate).toFixed(2)}% interest</span>
                 )}
-                <span><i className="far fa-calendar me-1"></i>Applied {new Date(loan.created_at).toLocaleDateString()}</span>
+                <span><i className="far fa-calendar me-1"></i>Applied {formatDate(loan.created_at)}</span>
             </div>
 
             {loan.notes && (

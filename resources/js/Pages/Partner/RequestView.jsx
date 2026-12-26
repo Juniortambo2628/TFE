@@ -194,6 +194,7 @@ export default function RequestView({ budget, variant = 'travel', loan = null })
                                             <td>
                                                 <input
                                                     type="number"
+                                                    aria-label={`Your quote for ${item.category.replace(/_/g, ' ')}`}
                                                     className="tfe-input tfe-input--sm cost-input"
                                                     value={item.cost}
                                                     onChange={(e) => updateBreakdownItem(index, e.target.value)}
@@ -227,6 +228,7 @@ export default function RequestView({ budget, variant = 'travel', loan = null })
                     <div className="tfe-slab__body">
                         <textarea
                             className="tfe-textarea"
+                            aria-label="Notes and comments"
                             rows={5}
                             placeholder="Add notes for the fan about pricing, inclusions, special offers, or any important details…"
                             value={data.partner_notes}
@@ -240,16 +242,33 @@ export default function RequestView({ budget, variant = 'travel', loan = null })
                         <h3 className="tfe-slab__title"><i className="fas fa-paperclip me-2" /> Attach Document</h3>
                     </div>
                     <div className="tfe-slab__body">
+                        {budget.document_url && (
+                            <p className="mb-3">
+                                <a href={budget.document_url} className="tfe-btn tfe-btn--sm" download>
+                                    <i className="fas fa-file-arrow-down me-2" aria-hidden="true"></i>
+                                    Current document
+                                </a>
+                            </p>
+                        )}
                         <input
                             type="file"
                             ref={fileInputRef}
                             onChange={handleFileChange}
                             className="hidden-file-input"
+                            aria-label="Document to attach"
                             accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
                         />
                         <div
                             className="document-upload-zone"
+                            role="button"
+                            tabIndex={0}
                             onClick={() => fileInputRef.current?.click()}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    fileInputRef.current?.click();
+                                }
+                            }}
                         >
                             {attachedFile ? (
                                 <>

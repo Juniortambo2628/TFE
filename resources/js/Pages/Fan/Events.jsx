@@ -7,6 +7,7 @@ import DashboardHero from '@/Components/Common/DashboardHero';
 import SummaryTiles from '@/Components/Common/SummaryTiles';
 import useUndoableRemoval from '@/hooks/useUndoableRemoval';
 import TfeModal from '@/Components/Common/TfeModal';
+import { formatDay } from '@/lib/utils';
 import { useTournament } from '@/Context/TournamentContext';
 
 export default function Events({ auth, events, userRsvps = [] }) {
@@ -128,7 +129,7 @@ export default function Events({ auth, events, userRsvps = [] }) {
                                             <div className="event-content">
                                                 <div className="event-date">
                                                     <i className="fas fa-calendar"></i>
-                                                    {new Date(event.date).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                                    {formatDay(event.date, { weekday: 'long', month: 'long' })}{event.time ? ` · ${event.time}` : ''}
                                                 </div>
                                                 <h4 className="event-title">{event.title}</h4>
                                                 <p className="event-description">{event.description}</p>
@@ -210,13 +211,17 @@ export default function Events({ auth, events, userRsvps = [] }) {
                                         <span className="tfe-pill tfe-pill--info">{selectedEvent.type.replace('_', ' ')}</span>
                                         {isRsvped(selectedEvent.id) && <span className="tfe-pill tfe-pill--approved">Registered</span>}
                                     </div>
-                                    <h4 className="text-white mb-2">Date & Time</h4>
+                                    <h4 className="text-white mb-2">{selectedEvent.time ? 'Date & time' : 'Date'}</h4>
                                     <div className="text-white-50">
                                         <i className="fas fa-calendar me-2"></i>
-                                        {new Date(selectedEvent.date).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
-                                        <br />
-                                        <i className="fas fa-clock me-2"></i>
-                                        {new Date(selectedEvent.date).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
+                                        {formatDay(selectedEvent.date, { weekday: 'long', month: 'long' })}
+                                        {selectedEvent.time && (
+                                            <>
+                                                <br />
+                                                <i className="fas fa-clock me-2"></i>
+                                                {selectedEvent.time}
+                                            </>
+                                        )}
                                     </div>
                                 </div>
                             </div>

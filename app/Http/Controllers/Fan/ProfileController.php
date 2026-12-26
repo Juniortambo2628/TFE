@@ -8,7 +8,6 @@ use App\Models\NotificationContact;
 use App\Models\Post;
 use App\Models\Profile;
 use App\Models\User;
-use App\Models\UserSecuritySetting;
 use App\Services\MediaLibraryService;
 use App\Traits\HasSocialStats;
 use App\Traits\Uploadable;
@@ -62,15 +61,21 @@ class ProfileController extends Controller
         $profile = [
             'id' => $viewingUser->id,
             'name' => $viewingUser->name,
-            'email' => $viewingUser->email,
             'avatar' => $viewingUser->profile?->avatar_path ?? $viewingUser->avatar ?? asset('assets/img/avatars/default-avatar.png'),
             'team_support' => $viewingUser->team_support ?? '',
-            'marketing_consent' => (bool) $viewingUser->marketing_consent,
-            'community_consent' => (bool) $viewingUser->community_consent,
-            'terms_agreed' => (bool) $viewingUser->terms_agreed,
             'bio' => $viewingUser->bio,
             'cover_image' => $viewingUser->cover_image ?? ($flagCode ? asset('assets/Flags/'.$flagCode.'.png') : null),
         ];
+
+        // Email and consent choices are nobody else's business.
+        if ($isOwnProfile) {
+            $profile += [
+                'email' => $viewingUser->email,
+                'marketing_consent' => (bool) $viewingUser->marketing_consent,
+                'community_consent' => (bool) $viewingUser->community_consent,
+                'terms_agreed' => (bool) $viewingUser->terms_agreed,
+            ];
+        }
 
         // Get followers and following detailed lists using trait
         $followers = $this->getFollowers($viewingUser->id);
@@ -83,6 +88,7 @@ class ProfileController extends Controller
 
         // Get user's recent posts
         $userPosts = Post::where('user_id', $viewingUser->id)
+            ->visibleTo($currentUser)
             ->whereNull('parent_post_id') // Only main posts
             ->latest()
             ->take(5)
@@ -116,10 +122,6 @@ class ProfileController extends Controller
             'userPosts' => $userPosts,
             'followers' => $followers,
             'followingList' => $following,
-            'security_settings' => UserSecuritySetting::where('user_id', $currentUser->id)->first()?->toArray() ?? [
-                'two_factor_enabled' => false,
-                'login_notifications' => true,
-            ],
         ]);
     }
 
