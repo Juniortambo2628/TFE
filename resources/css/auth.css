@@ -467,6 +467,17 @@
   gap: 12px;
 }
 
+/* A link-looking button inside a sentence (the legal documents). */
+.tfe-auth__inline-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #ff4b52;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
 .tfe-auth__alt {
   text-align: center;
   margin-top: 22px;

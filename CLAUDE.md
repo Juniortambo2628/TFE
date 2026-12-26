@@ -3100,6 +3100,10 @@ tests/
   Fit each footprint axis against the field of view it actually spans (length →
   horizontal, width → vertical) and re-frame on resize, or the bowl sits small
   in a lot of sky (Sprint 57).
+- Never load a stylesheet in `app.blade.php` behind an `@if` on the page. The
+  blade runs once; an Inertia visit from a public page to a dashboard (every
+  sign-in) keeps the first page's `<head>`. Both sets are in `<head>` with
+  `data-shell`, and `lib/shellStyles.js` switches them (Dec 2026).
 - Never give a listing card its photo as a floating `thumb`. On a phone the
   92px thumbnail sat on the title and description. A listing's image is
   the card's `cover` (background) with the text over it; `accent-card.css`

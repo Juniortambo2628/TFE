@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useForm } from '@inertiajs/react';
 import AuthLayout from '@/Layouts/AuthLayout';
 import StepFlow from '@/Components/Common/StepFlow';
+import LegalDialog from '@/Components/Common/LegalDialog';
 
 /**
  * Institution sign-up (Sprint 62).
@@ -41,6 +42,7 @@ export default function RegisterInstitution({ institutionTypes = {} }) {
     });
 
     const [step, setStep] = useState(1);
+    const [legalDoc, setLegalDoc] = useState(null);
 
     const institutionReady = Boolean(
         data.institution_name.trim() && data.institution_type && data.country.trim(),
@@ -273,7 +275,7 @@ export default function RegisterInstitution({ institutionTypes = {} }) {
                                     checked={data.terms_agreed}
                                     onChange={(e) => setData('terms_agreed', e.target.checked)}
                                 />
-                                <span>I agree to the platform's terms and conditions.</span>
+                                <span>I agree to the platform's <button type="button" className="tfe-auth__inline-link" onClick={() => setLegalDoc('terms')}>terms and conditions</button>.</span>
                             </label>
                             {errors.terms_agreed && <div className="tfe-form-error">{errors.terms_agreed}</div>}
 
@@ -283,7 +285,7 @@ export default function RegisterInstitution({ institutionTypes = {} }) {
                                     checked={data.privacy_consent}
                                     onChange={(e) => setData('privacy_consent', e.target.checked)}
                                 />
-                                <span>I have read the privacy policy.</span>
+                                <span>I have read the <button type="button" className="tfe-auth__inline-link" onClick={() => setLegalDoc('privacy')}>privacy policy</button>.</span>
                             </label>
                             {errors.privacy_consent && <div className="tfe-form-error">{errors.privacy_consent}</div>}
                         </div>
@@ -326,6 +328,8 @@ export default function RegisterInstitution({ institutionTypes = {} }) {
                     )}
                 </div>
             </form>
+
+            <LegalDialog doc={legalDoc} onChange={setLegalDoc} />
 
             <p className="tfe-form-help text-center mt-4 mb-0">
                 Already registered? <Link href={route('login')} className="text-white">Sign in</Link>

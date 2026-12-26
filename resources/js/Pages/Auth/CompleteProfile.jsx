@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { useForm, usePage } from '@inertiajs/react';
 import '../../../css/register-dark.css';
 import AuthLayout from '@/Layouts/AuthLayout';
+import LegalDialog from '@/Components/Common/LegalDialog';
 import { useTournamentTeams } from '@/Hooks/useTournamentTeams';
 
 /**
@@ -11,6 +13,8 @@ import { useTournamentTeams } from '@/Hooks/useTournamentTeams';
 export default function CompleteProfile({ auth }) {
     const { assetUrl } = usePage().props;
     const tournamentTeams = useTournamentTeams({ assetUrl });
+
+    const [legalDoc, setLegalDoc] = useState(null);
 
     const { data, setData, post, processing, errors } = useForm({
         team_support: '',
@@ -88,7 +92,7 @@ export default function CompleteProfile({ auth }) {
                         onChange={e => setData('terms_agreed', e.target.checked)}
                     />
                     <label htmlFor="terms" className="text-sm text-zinc-400">
-                        I agree to the <a href="#" className="text-red-500 hover:underline">Terms & Conditions</a> and <a href="#" className="text-red-500 hover:underline">Privacy Policy</a>
+                        I agree to the <button type="button" className="tfe-auth__inline-link" onClick={() => setLegalDoc('terms')}>Terms &amp; Conditions</button> and <button type="button" className="tfe-auth__inline-link" onClick={() => setLegalDoc('privacy')}>Privacy Policy</button>
                     </label>
                 </div>
                 {errors.terms_agreed && <p className="text-red-500 text-xs mt-1">{errors.terms_agreed}</p>}
@@ -97,6 +101,8 @@ export default function CompleteProfile({ auth }) {
                     {processing ? 'Saving...' : 'Complete Registration'}
                 </button>
             </form>
+
+            <LegalDialog doc={legalDoc} onChange={setLegalDoc} />
         </AuthLayout>
     );
 }
