@@ -22,7 +22,7 @@ class ConfirmablePasswordController extends Controller
         return Inertia::render('Auth/ConfirmPassword', [
             // Sprint 68 — offer a passkey, and say plainly when a Google
             // sign-up has no password of its own to type here.
-            'hasPasskey' => $user->webAuthnCredentials()->whereEnabled()->exists(),
+            'hasPasskey' => $user->hasPasskeysEnabled(),
             'socialOnly' => filled($user->google_id ?? null),
         ]);
     }

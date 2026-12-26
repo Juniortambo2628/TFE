@@ -2,28 +2,44 @@
 
 namespace App\Http\Controllers\WebAuthn;
 
-use Illuminate\Contracts\Support\Responsable;
-use Laragear\WebAuthn\Http\Requests\AttestationRequest;
-use Laragear\WebAuthn\Http\Requests\AttestedRequest;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
+use Laravel\Passkeys\Actions\GenerateRegistrationOptions;
+use Laravel\Passkeys\Actions\StorePasskey;
+use Laravel\Passkeys\Http\Requests\PasskeyRegistrationRequest;
+use Laravel\Passkeys\Support\WebAuthn;
+use Throwable;
 
 class WebAuthnRegisterController
 {
     /**
      * Returns a challenge to be verified by the user device.
      */
-    public function options(AttestationRequest $request): Responsable
+    public function options(Request $request, GenerateRegistrationOptions $generate): JsonResponse
     {
-        return $request
-            ->fastRegistration()
-            ->toCreate();
+        $options = $generate($request->user());
+        $request->session()->put('passkey.registration_options', WebAuthn::toJson($options));
+
+        return response()->json(WebAuthn::toBrowserArray($options));
     }
 
     /**
      * Registers a device for further WebAuthn authentication.
      */
-    public function register(AttestedRequest $request)
+    public function register(PasskeyRegistrationRequest $request, StorePasskey $store): RedirectResponse
     {
-        $request->save();
+        try {
+            $store($request->user(), $request->string('name')->toString(), $request->credential(), $request->registrationOptions());
+        } catch (Throwable $e) {
+            if (! $e instanceof ValidationException) {
+                Log::error('Passkey registration failed: '.$e->getMessage(), ['exception' => $e::class]);
+            }
+
+            return back()->withErrors(['passkey' => 'That passkey could not be added. Please try again.']);
+        }
 
         return back()->with('success', 'Passkey registered successfully');
     }
@@ -31,9 +47,9 @@ class WebAuthnRegisterController
     /**
      * Removes a registered passkey.
      */
-    public function destroy(string $id)
+    public function destroy(Request $request, string $id): RedirectResponse
     {
-        auth()->user()->webAuthnCredentials()->where('id', $id)->delete();
+        $request->user()->passkeys()->whereKey($id)->delete();
 
         return back()->with('success', 'Passkey removed successfully');
     }

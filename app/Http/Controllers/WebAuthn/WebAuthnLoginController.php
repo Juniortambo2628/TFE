@@ -2,15 +2,18 @@
 
 namespace App\Http\Controllers\WebAuthn;
 
+use App\Models\User;
 use App\Traits\HandlesPostLogin;
-use Illuminate\Contracts\Encryption\DecryptException;
-use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
-use Laragear\WebAuthn\Http\Requests\AssertedRequest;
-use Laragear\WebAuthn\Http\Requests\AssertionRequest;
-use Laragear\WebAuthn\Models\WebAuthnCredential;
+use Illuminate\Validation\ValidationException;
+use Laravel\Passkeys\Actions\GenerateVerificationOptions;
+use Laravel\Passkeys\Actions\VerifyPasskey;
+use Laravel\Passkeys\Http\Requests\PasskeyVerificationRequest;
+use Laravel\Passkeys\Support\WebAuthn;
 use Throwable;
 
 /**
@@ -20,33 +23,33 @@ use Throwable;
  * POST = assertion), which is why a browser console only ever shows
  * "webauthn/login" when one of them fails.
  *
- * Laragear's own assertion pipeline only swallows AssertionException — every
- * other throw (a public key that will not decrypt under the current APP_KEY, a
- * malformed stored credential, a write failure on the signature counter)
- * escaped as a bare 500 with nothing logged and nothing shown to the fan. Both
- * actions now translate anything unexpected into a 422 the client can render,
- * and log the real reason so it is diagnosable from storage/logs/laravel.log.
+ * laravel/passkeys does the checking; its own routes are off, because this
+ * sign-in owes the same two-factor step, login history and landing page as
+ * the password one (HandlesPostLogin). Anything it did not expect becomes a
+ * 422 the client can show, with the real reason in the log.
  */
 class WebAuthnLoginController
 {
     use HandlesPostLogin;
 
     /**
-     * Returns the challenge to assertion.
+     * The challenge to sign.
      */
-    public function options(AssertionRequest $request): Responsable|JsonResponse
+    public function options(Request $request, GenerateVerificationOptions $generate): JsonResponse
     {
-        $credentials = $request->validate(['email' => 'nullable|email|string']);
-
-        // An empty email must mean "discoverable credential", not "find the user
-        // whose email is an empty string" — otherwise the challenge is built for
-        // a user lookup that can never match.
-        $credentials = array_filter($credentials, static fn ($value) => filled($value));
+        $request->validate(['email' => 'nullable|email|string']);
 
         try {
-            return $request->toVerify($credentials);
+            // With an email, name that account's passkeys: a security key that
+            // stores nothing itself is only found that way. Without one the
+            // browser offers whatever passkey it holds.
+            $user = $request->filled('email') ? User::where('email', $request->email)->first() : null;
+            $options = $generate($user);
+            $request->session()->put('passkey.verification_options', WebAuthn::toJson($options));
+
+            return response()->json(WebAuthn::toBrowserArray($options));
         } catch (Throwable $e) {
-            $this->logFailure('options', $e, ['email' => $credentials['email'] ?? null]);
+            $this->logFailure('options', $e);
 
             return response()->json([
                 'message' => 'We could not start a passkey sign-in just now. Please use your email and password.',
@@ -57,37 +60,29 @@ class WebAuthnLoginController
     /**
      * Log the user in.
      */
-    public function login(AssertedRequest $request): RedirectResponse|JsonResponse
+    public function login(PasskeyVerificationRequest $request, VerifyPasskey $verify): RedirectResponse|JsonResponse
     {
         try {
-            $user = $request->login();
-        } catch (DecryptException $e) {
-            // The stored public key cannot be read back under the current
-            // APP_KEY (Laragear encrypts it at rest). The passkey is dead
-            // weight until it is registered again, so retire it rather than
-            // letting every future attempt 500.
-            $this->retireUnreadableCredential($request->input('id'), $e);
-
-            return $this->failed(
-                'This passkey can no longer be verified on this server. Sign in with your password, then remove and re-add the passkey under Security.'
-            );
+            /** @var User $user */
+            $user = $verify($request->credential(), $request->verificationOptions())->user;
+        } catch (ValidationException) {
+            return $this->failed('That passkey was not recognised. Try again, or sign in with your email and password.');
         } catch (Throwable $e) {
-            $this->logFailure('login', $e, ['credential_id' => $request->input('id')]);
+            $this->logFailure('login', $e);
 
             return $this->failed('We could not verify that passkey. Please sign in with your email and password.');
-        }
-
-        if (! $user) {
-            return $this->failed('That passkey was not recognised. Try again, or sign in with your email and password.');
         }
 
         // A passkey is a single factor. If the account opted into 2FA, it still
         // owes us the second one — the old 204 response skipped this entirely.
         if ($this->requiresTwoFactor($user)) {
-            $this->stashTwoFactorChallenge($request, $user, $request->hasRemember());
+            $this->stashTwoFactorChallenge($request, $user, $request->remember());
 
             return redirect()->route('login.two-factor');
         }
+
+        Auth::login($user, $request->remember());
+        $request->session()->regenerate();
 
         $this->recordLoginAndNotify($request, $user);
 
@@ -109,32 +104,11 @@ class WebAuthnLoginController
     }
 
     /**
-     * Disable a credential whose public key no longer decrypts.
-     */
-    protected function retireUnreadableCredential(?string $id, Throwable $e): void
-    {
-        $this->logFailure('login', $e, ['credential_id' => $id, 'action' => 'credential_disabled']);
-
-        if (! $id) {
-            return;
-        }
-
-        try {
-            WebAuthnCredential::whereKey($id)->whereEnabled()->update(['disabled_at' => now()]);
-        } catch (Throwable $inner) {
-            Log::warning('WebAuthn: could not disable unreadable credential.', [
-                'credential_id' => $id,
-                'exception' => $inner->getMessage(),
-            ]);
-        }
-    }
-
-    /**
      * Log the real cause so a 422 shown to the fan stays diagnosable.
      */
-    protected function logFailure(string $stage, Throwable $e, array $context = []): void
+    protected function logFailure(string $stage, Throwable $e): void
     {
-        Log::error("WebAuthn {$stage} failed: ".$e->getMessage(), $context + [
+        Log::error("Passkey {$stage} failed: ".$e->getMessage(), [
             'exception' => $e::class,
             'file' => $e->getFile().':'.$e->getLine(),
         ]);

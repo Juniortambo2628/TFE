@@ -649,8 +649,8 @@ receives or moves savings, and stores no financial data.**
 - `savings.reauth` (`RequireFreshPassword`): savings pages and pay-from-savings
   need a password check within `SAVINGS_REAUTH_SECONDS` (300) and respond
   `no-store`. A passkey also satisfies it (Sprint 68, `WebAuthnConfirmController`
-  → `passkey.confirm`): it uses Laragear's `attemptWhen` so only the SIGNED-IN
-  user's passkey counts, and stamps the same `auth.password_confirmed_at`. A
+  → `passkey.confirm`): it gives the package the signed-in user, so only THEIR
+  passkey counts, and stamps the same `auth.password_confirmed_at`. A
   Google sign-up with no passkey is pointed to Security to add one.
 - Pay a booking from savings: explicit `authorise` + fresh password; the
   provider pays the partner; TFE records a `payments` row (`bank_savings`).
@@ -1824,18 +1824,26 @@ reads them directly.
 
 ## Passkey sign-in (WebAuthn)
 
-`laragear/webauthn` v4. Both endpoints share the URI `webauthn/login` (GET =
-challenge, POST = assertion), which is why a browser console only ever says
-"webauthn/login" when either fails.
+`laravel/passkeys` (Dec 2026; it replaced `laragear/webauthn`, which was
+abandoned). The package checks passkeys; the routes and controllers are ours
+(`Http/Controllers/WebAuthn/`). Both sign-in endpoints share the URI
+`webauthn/login` (GET = challenge, POST = assertion).
 
-- **Laragear's assertion pipeline only catches `AssertionException`.** Anything
-  else escaped as a bare 500 with nothing logged and nothing shown to the fan.
-  The most reachable case: `webauthn_credentials.public_key` is an `encrypted`
-  cast, so a credential stored under a different `APP_KEY` throws
-  `DecryptException` on every attempt. `WebAuthnLoginController` now translates
-  any unexpected throw into a 422 the client can render and logs the real cause
-  to `storage/logs/laravel.log`; an undecryptable credential is disabled so it
-  cannot 500 again, and the fan is told to re-register it.
+- **Keep `Passkeys::ignoreRoutes()`** (AppServiceProvider). The package's own
+  sign-in route would skip two-factor and the login history, and one of its
+  route names is ours.
+- **`config/passkeys.php`**: the domain comes from `WEBAUTHN_ID`, else
+  `APP_URL`; more addresses go in `WEBAUTHN_ORIGINS` (comma-separated).
+  Changing the domain strands every passkey. Locally the current address is
+  allowed too, but use `localhost`: a passkey cannot belong to an IP.
+- Requests send `{ credential, remember }`; adding one sends
+  `{ name, credential }`.
+- **Old passkeys were carried over** by `2026_12_26_000001`, which also keeps
+  `credential_id` at 510 characters (the package's own migration says 191: too
+  short for some devices). `webauthn_credentials` stays, unused, so the
+  previous release can be rolled back to; drop it in a later release.
+- Anything unexpected becomes a 422 the page can show, with the cause in
+  `storage/logs/laravel.log`.
 - **Never answer a passkey login with `noContent()`.** Inertia cannot navigate
   on a 204, so the session was established and the fan stayed parked on the
   login screen. It returns `redirect()->intended(...)` like the password flow.
@@ -1843,10 +1851,6 @@ challenge, POST = assertion), which is why a browser console only ever says
   `App\Traits\HandlesPostLogin` (two-factor gate, login history,
   role-based landing) so they cannot drift apart again — the passkey route
   used to skip 2FA entirely.
-- `webauthn_credentials.id` is **VARCHAR(510)**, matching Laragear's own
-  migration. Ours capped it at 191, and a credential ID is authenticator-chosen
-  and routinely longer once base64url-encoded — on MySQL that truncated or
-  errored, after which the browser's full-length ID matched no stored row.
 
 - **Two-factor recovery codes** (Dec 2026): 8, shown once (after set-up and
   from Security → New codes, which asks for a current app code), each works
@@ -1854,8 +1858,9 @@ challenge, POST = assertion), which is why a browser console only ever says
   challenge finishes like the other two sign-ins (login history, alert, the
   role's own dashboard).
 
-Regression coverage: `tests/Feature/Auth/WebAuthnLoginTest.php` builds real
-ECDSA assertions rather than fixtures.
+Regression coverage: `tests/Concerns/SignsWithPasskeys` signs with real keys
+rather than fixtures (login, confirm, carry-over), and
+`tests/e2e/passkey.spec.js` uses the browser's own software authenticator.
 
 ## Production queue worker
 

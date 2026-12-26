@@ -5,6 +5,7 @@ namespace App\Providers;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Passkeys\Passkeys;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -13,6 +14,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Passkeys use our own routes (routes/auth.php): the package's would
+        // skip two-factor and the login history, and one shares a route name.
+        Passkeys::ignoreRoutes();
+
         if ($this->app->environment('production')) {
             $this->app->bind('path.public', function () {
                 return base_path('../public_html');
@@ -27,6 +32,14 @@ class AppServiceProvider extends ServiceProvider
     {
         if ($this->app->environment('production')) {
             URL::forceScheme('https');
+        }
+
+        // `artisan serve` runs on a port APP_URL doesn't mention.
+        if ($this->app->environment('local', 'testing')) {
+            Passkeys::allowedOriginsUsing(fn () => [
+                ...config('passkeys.allowed_origins'),
+                request()->getSchemeAndHttpHost(),
+            ]);
         }
 
         Schema::defaultStringLength(191);

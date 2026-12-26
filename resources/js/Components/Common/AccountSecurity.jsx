@@ -196,7 +196,7 @@ export default function AccountSecurity({
             const optionsResponse = await axios.get(route('webauthn.register.options'));
             const attestation = await startRegistration({ optionsJSON: optionsResponse.data });
 
-            router.post(route('webauthn.register'), attestation, {
+            router.post(route('webauthn.register'), { name: 'Passkey', credential: attestation }, {
                 preserveScroll: true,
                 onSuccess: () => {
                     setIsRegisteringPasskey(false);
