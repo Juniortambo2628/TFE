@@ -40,7 +40,7 @@ export default function Login({ status, canResetPassword }) {
             const assertion = await startAuthentication({ optionsJSON: optionsResponse.data });
 
             // 3. Hand the signed assertion back; the server redirects on success.
-            router.post(route('webauthn.login'), { ...assertion, remember: data.remember }, {
+            router.post(route('webauthn.login'), { credential: assertion, remember: data.remember }, {
                 onError: (err) => {
                     toast.error(err.passkey || 'That passkey could not be verified. Try your password instead.');
                 },

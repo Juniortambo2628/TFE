@@ -2,13 +2,15 @@
 
 namespace App\Http\Controllers\WebAuthn;
 
-use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
-use Laragear\WebAuthn\Http\Requests\AssertedRequest;
-use Laragear\WebAuthn\Http\Requests\AssertionRequest;
+use Illuminate\Validation\ValidationException;
+use Laravel\Passkeys\Actions\GenerateVerificationOptions;
+use Laravel\Passkeys\Actions\VerifyPasskey;
+use Laravel\Passkeys\Http\Requests\PasskeyVerificationRequest;
+use Laravel\Passkeys\Support\WebAuthn;
 use Throwable;
 
 /**
@@ -22,33 +24,26 @@ use Throwable;
  */
 class WebAuthnConfirmController
 {
-    public function options(AssertionRequest $request): Responsable|JsonResponse
+    public function options(Request $request, GenerateVerificationOptions $generate): JsonResponse
     {
-        try {
-            // Challenge for THIS user's credentials only.
-            return $request->toVerify(Auth::user());
-        } catch (Throwable $e) {
-            Log::error('WebAuthn confirm options failed: '.$e->getMessage());
+        // Challenge for THIS user's passkeys only.
+        $options = $generate($request->user());
+        $request->session()->put('passkey.verification_options', WebAuthn::toJson($options));
 
-            return response()->json(['message' => 'Passkey check is unavailable. Use your password.'], 422);
-        }
+        return response()->json(WebAuthn::toBrowserArray($options));
     }
 
-    public function confirm(AssertedRequest $request): RedirectResponse
+    public function confirm(PasskeyVerificationRequest $request, VerifyPasskey $verify): RedirectResponse
     {
-        $userId = Auth::id();
-
         try {
-            // `attemptWhen` only accepts the assertion if it belongs to the
-            // signed-in user, so someone else's passkey can neither confirm
-            // this session nor swap who is signed in.
-            $user = $request->login(callbacks: [fn ($candidate) => (int) $candidate->getAuthIdentifier() === (int) $userId]);
+            // Given the signed-in user, this refuses anybody else's passkey,
+            // and it never changes who is signed in.
+            $verify($request->credential(), $request->verificationOptions(), $request->user());
         } catch (Throwable $e) {
-            Log::warning('WebAuthn confirm failed: '.$e->getMessage());
-            $user = null;
-        }
+            if (! $e instanceof ValidationException) {
+                Log::warning('Passkey confirm failed: '.$e->getMessage(), ['exception' => $e::class]);
+            }
 
-        if (! $user || (int) $user->getAuthIdentifier() !== (int) $userId) {
             return back()->withErrors(['passkey' => 'That passkey could not confirm this account. Try again or use your password.']);
         }
 

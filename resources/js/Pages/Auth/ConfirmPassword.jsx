@@ -17,7 +17,7 @@ export default function ConfirmPassword({ hasPasskey = false, socialOnly = false
         try {
             const options = await axios.get(route('passkey.confirm.options'));
             const assertion = await startAuthentication({ optionsJSON: options.data });
-            router.post(route('passkey.confirm'), assertion, {
+            router.post(route('passkey.confirm'), { credential: assertion }, {
                 onError: (err) => setPasskeyError(err.passkey || 'That passkey could not be verified.'),
                 onFinish: () => setPasskeyBusy(false),
             });

@@ -64,12 +64,13 @@ class SecurityService
             'security_settings' => $securityData,
             'loginHistory' => $loginHistory,
             'stats' => $stats,
-            'passkeys' => $user->webAuthnCredentials()
+            'passkeys' => $user->passkeys()
                 ->orderByDesc('created_at')
                 ->get()
                 ->map(fn ($p) => [
                     'id' => $p->id,
-                    'alias' => $p->alias,
+                    // "iCloud Keychain", "Windows Hello"…, when the device says.
+                    'alias' => $p->authenticator ?? ($p->name !== 'Passkey' ? $p->name : null),
                     'created_at' => $p->created_at?->toIso8601String(),
                 ]),
         ];
