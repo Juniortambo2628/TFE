@@ -2496,9 +2496,10 @@ The institution and partner roles run on the kit's dashboard shell
   `kit-shell.css` on `html:has(.tfe-kit-shell[data-role=…])` (amber for
   partners, teal for institutions): on `<html>`, because the kit portals its
   tab bar and dialogs to `<body>`, outside the shell element.
-- Kit 0.11.0's sidebar marked every item whose path the page starts with
-  (a ticketing partner's Sales page lit Tickets too); fixed in kit 0.11.1
-  (OKJT#52). Move to it when it is released.
+- **Kit versions** (Dec 2026): ui 0.16.0, dashboard 0.34.0, laravel-kit 0.51.0.
+  Text on a role accent is the kit's `--color-on-accent`, near-black for
+  partners and institutions (`kit-shell.css`). Still missing in the kit: the
+  three candidates above.
 - **The institution's own pages are on the kit's page parts**:
   `AdminPageLayout` + `AdminPageHero` (+ `AdminSummaryCards` on the
   dashboard), in the kit's `bold` look for dark dashboards, set once in

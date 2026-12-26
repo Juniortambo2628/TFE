@@ -94,6 +94,9 @@ jobs:
       uses: stefanzweifel/git-auto-commit-action@v5
       with:
         commit_message: "style: apply Laravel Pint autofixes"
+        # PHP only: `npm install` above can touch package-lock.json, and the
+        # bot's commit then sits as the pull request's head with no checks.
+        file_pattern: '*.php'
         branch: ${{ github.head_ref || github.ref_name }}
 
     # ─── TEST SUITE ───
