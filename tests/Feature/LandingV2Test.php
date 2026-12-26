@@ -58,6 +58,7 @@ class LandingV2Test extends TestCase
                 'away_team' => 'Tanzania',
                 'venue' => 'Raila Odinga International Stadium',
                 'stage' => 'Group Stage',
+                'status' => 'scheduled',
             ]);
         }
         $this->publicPartner('travel_agent');
@@ -70,6 +71,7 @@ class LandingV2Test extends TestCase
             'away_team' => 'B',
             'venue' => 'X',
             'stage' => 'Final',
+            'status' => 'scheduled',
         ]);
 
         $facts = $this->get(route('index'))->viewData('page')['props']['facts'];

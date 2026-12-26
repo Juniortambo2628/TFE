@@ -101,7 +101,7 @@ class TicketPaymentTest extends TestCase
         $fan = User::factory()->create();
         $ticket = $this->fixture();
 
-        $this->order($fan, $ticket)->assertRedirect(route('fan.tickets.orders.show', 1));
+        $this->order($fan, $ticket)->assertRedirect(route('fan.tickets.orders.show', TicketPurchase::sole()));
 
         $order = TicketPurchase::sole();
         $this->assertSame(TicketPurchase::CONFIRMED, $order->status);
@@ -285,7 +285,7 @@ class TicketPaymentTest extends TestCase
         $ticket = $this->fixture();
 
         $this->order($fan, $ticket, ['paid_with' => 'mpesa', 'phone' => '0712345678'])
-            ->assertRedirect(route('fan.tickets.orders.show', 1))
+            ->assertRedirect(route('fan.tickets.orders.show', TicketPurchase::sole()))
             ->assertSessionHas('success');
 
         $order = TicketPurchase::sole();
