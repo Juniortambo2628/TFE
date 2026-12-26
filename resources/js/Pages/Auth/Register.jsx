@@ -6,7 +6,7 @@ import axios from 'axios';
 import AuthLayout from '@/Layouts/AuthLayout';
 import TfeModal from '@/Components/Common/TfeModal';
 import StepFlow from '@/Components/Common/StepFlow';
-import { TermsOfService, PrivacyPolicy, CookiePolicy } from '../../Components/LegalDocs';
+import LegalDialog from '@/Components/Common/LegalDialog';
 import { useTournamentTeams } from '@/Hooks/useTournamentTeams';
 import { useTournament } from '@/Context/TournamentContext';
 
@@ -218,25 +218,7 @@ export default function Register() {
                 { icon: 'fas fa-earth-africa', label: 'Every tournament' },
             ]}
         >
-            <TfeModal
-                open={activeModal !== null}
-                onClose={() => setActiveModal(null)}
-                title="Legal Documents"
-                label="Compliance"
-                activeTab={activeModal === 'privacy' ? 'privacy' : (activeModal === 'terms' ? 'terms' : 'cookies')}
-                onTabChange={(tab) => setActiveModal(tab)}
-                tabs={[
-                    { id: 'privacy', label: 'Privacy Policy', icon: 'fas fa-shield-alt' },
-                    { id: 'terms', label: 'Terms of Service', icon: 'fas fa-file-contract' },
-                    { id: 'cookies', label: 'Cookie Policy', icon: 'fas fa-cookie-bite' }
-                ]}
-            >
-                <div>
-                    {activeModal === 'privacy' && <PrivacyPolicy />}
-                    {activeModal === 'terms' && <TermsOfService />}
-                    {activeModal === 'cookies' && <CookiePolicy />}
-                </div>
-            </TfeModal>
+            <LegalDialog doc={activeModal} onChange={setActiveModal} />
 
             {fromPlanner && (
                 <div className="tfe-auth__alt mb-3">

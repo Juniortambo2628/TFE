@@ -581,6 +581,8 @@ body:has(.tfe-dv2[data-role='institution']) .tfe-tabbar--dashboard { --tfe-tabba
    sheet and its overlay stop where the bar begins. */
 @media (max-width: 767.98px) {
     .tfe-tabbar.tfe-tabbar--dashboard { z-index: 1110; }
+    /* ...but never over a dialog (1080): it covered the dialog's buttons. */
+    body:has(> .tfe-modal-overlay) .tfe-tabbar.tfe-tabbar--dashboard { z-index: 1060; }
     body:has(.tfe-tabbar--dashboard) .tfe-dv2 .fixed.bg-sidebar,
     body:has(.tfe-tabbar--dashboard) .tfe-dv2 .fixed.inset-0 { bottom: var(--tfe-tabbar-h, 0px); }
 }

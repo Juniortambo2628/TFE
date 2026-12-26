@@ -34,7 +34,7 @@ class CompleteProfileController extends Controller
         ]);
 
         $user = User::find(Auth::id());
-        $user->update(['team_support' => $request->team_support]);
+        $user->update(['team_support' => $request->team_support, 'terms_agreed' => true]);
 
         return redirect()->intended(route('fan.dashboard', absolute: false));
     }
