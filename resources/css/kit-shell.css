@@ -114,6 +114,8 @@ html:has(.tfe-kit-shell[data-role='partner']) {
     --color-accent-strong: #f59e0b;
     --color-accent-dark: #f59e0b;
     --color-accent-soft: #fcd9a8;
+    /* White on this accent is under 4.5:1. */
+    --color-on-accent: #0b0b0d;
     --color-action: #d97706;
 }
 html:has(.tfe-kit-shell[data-role='institution']) {
@@ -121,5 +123,7 @@ html:has(.tfe-kit-shell[data-role='institution']) {
     --color-accent-strong: #2dd4bf;
     --color-accent-dark: #2dd4bf;
     --color-accent-soft: #99f6e4;
+    /* White on this accent is under 4.5:1. */
+    --color-on-accent: #0b0b0d;
     --color-action: #0d9488;
 }

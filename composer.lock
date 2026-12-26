@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "26ca67efd7ca9bdbb7b3e90d5d3981e3",
+    "content-hash": "bf21c8a376feb000f4131e4bd1b60f7a",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -3547,16 +3547,16 @@
         },
         {
             "name": "okjt/laravel-kit",
-            "version": "v0.11.0",
+            "version": "v0.51.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Juniortambo2628/okjt-laravel-kit.git",
-                "reference": "6b11a5325ebc51f121b3077bb29d64e3631fbda0"
+                "reference": "7b8958bea2b64ed44d594d70a46607c4b7e6e576"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Juniortambo2628/okjt-laravel-kit/zipball/6b11a5325ebc51f121b3077bb29d64e3631fbda0",
-                "reference": "6b11a5325ebc51f121b3077bb29d64e3631fbda0",
+                "url": "https://api.github.com/repos/Juniortambo2628/okjt-laravel-kit/zipball/7b8958bea2b64ed44d594d70a46607c4b7e6e576",
+                "reference": "7b8958bea2b64ed44d594d70a46607c4b7e6e576",
                 "shasum": ""
             },
             "require": {
@@ -3564,6 +3564,7 @@
                 "illuminate/http": "^12.0",
                 "illuminate/routing": "^12.0",
                 "illuminate/support": "^12.0",
+                "intervention/image": "^3.0",
                 "php": "^8.2",
                 "pragmarx/google2fa": "^8.0|^9.0"
             },
@@ -3576,6 +3577,8 @@
                 "phpunit/phpunit": "^11.5"
             },
             "suggest": {
+                "barryvdh/laravel-dompdf": "Quote and invoice PDFs (Commerce Documents)",
+                "chillerlan/php-qrcode": "The pay-link QR code on quote PDFs (Commerce Documents)",
                 "ext-zip": "Backups (BackupService)",
                 "laravel/passkeys": "Passkeys (PasskeyController)",
                 "laravel/socialite": "Signing in with Google (SocialAuthController)"
@@ -3600,9 +3603,9 @@
             "description": "The server half of the OKJT kit: workspaces and roles, version history, and the middleware that enforces them, for Laravel 12 APIs.",
             "support": {
                 "issues": "https://github.com/Juniortambo2628/okjt-laravel-kit/issues",
-                "source": "https://github.com/Juniortambo2628/okjt-laravel-kit/tree/v0.11.0"
+                "source": "https://github.com/Juniortambo2628/okjt-laravel-kit/tree/v0.51.0"
             },
-            "time": "2026-11-16T01:59:56+00:00"
+            "time": "2026-12-25T01:49:43+00:00"
         },
         {
             "name": "paragonie/constant_time_encoding",
