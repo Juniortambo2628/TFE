@@ -5,6 +5,7 @@ use App\Http\Middleware\ForgetShadowedCookies;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\IsAdmin;
 use App\Http\Middleware\IsPartner;
+use App\Http\Middleware\ReadOnlySession;
 use App\Http\Middleware\RequireFreshPassword;
 use App\Http\Middleware\ResolveTournament;
 use Illuminate\Foundation\Application;
@@ -21,6 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // First, so it can start the session read-only for background pings.
+        $middleware->web(prepend: [ReadOnlySession::class]);
+
         $middleware->web(append: [
             // Clears session/CSRF cookies left on the parent domain by the
             // cPanel deploy, which otherwise shadow ours and 419 every login.
