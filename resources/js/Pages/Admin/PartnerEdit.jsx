@@ -82,8 +82,9 @@ export default function PartnerEdit({ auth, partner, profile, partner_types = {}
                             </div>
                             <div className="card-body">
                                 <div className="admin-form-group">
-                                    <label className="admin-form-label">Archetype</label>
+                                    <label className="admin-form-label" htmlFor="partner_type">Archetype</label>
                                     <select
+                                        id="partner_type"
                                         className="admin-form-input"
                                         value={data.partner_type}
                                         onChange={(e) => setData('partner_type', e.target.value)}
@@ -95,8 +96,9 @@ export default function PartnerEdit({ auth, partner, profile, partner_types = {}
                                     </select>
                                 </div>
                                 <div className="admin-form-group">
-                                    <label className="admin-form-label">Verification</label>
+                                    <label className="admin-form-label" htmlFor="verification_status">Verification</label>
                                     <select
+                                        id="verification_status"
                                         className="admin-form-input"
                                         value={data.verification_status}
                                         onChange={(e) => setData('verification_status', e.target.value)}
@@ -107,8 +109,9 @@ export default function PartnerEdit({ auth, partner, profile, partner_types = {}
                                     </select>
                                 </div>
                                 <div className="admin-form-group">
-                                    <label className="admin-form-label">Services offered</label>
+                                    <label className="admin-form-label" htmlFor="services_offered">Services offered</label>
                                     <textarea
+                                        id="services_offered"
                                         className="admin-form-input"
                                         rows="4"
                                         value={data.services_offered}
@@ -142,8 +145,9 @@ export default function PartnerEdit({ auth, partner, profile, partner_types = {}
                             <div className="card-body">
                                 <div className="row g-3">
                                     <div className="col-md-8">
-                                        <label className="admin-form-label">Display name *</label>
+                                        <label className="admin-form-label" htmlFor="display_name">Display name *</label>
                                         <input
+                                            id="display_name"
                                             className="admin-form-input"
                                             value={data.display_name}
                                             onChange={(e) => setData('display_name', e.target.value)}
@@ -151,8 +155,9 @@ export default function PartnerEdit({ auth, partner, profile, partner_types = {}
                                         />
                                     </div>
                                     <div className="col-md-4">
-                                        <label className="admin-form-label">Theme accent</label>
+                                        <label className="admin-form-label" htmlFor="theme_accent">Theme accent</label>
                                         <input
+                                            id="theme_accent"
                                             type="color"
                                             className="admin-form-input"
                                             style={{ height: 40, padding: 4 }}
@@ -161,8 +166,9 @@ export default function PartnerEdit({ auth, partner, profile, partner_types = {}
                                         />
                                     </div>
                                     <div className="col-12">
-                                        <label className="admin-form-label">Tagline</label>
+                                        <label className="admin-form-label" htmlFor="tagline">Tagline</label>
                                         <input
+                                            id="tagline"
                                             className="admin-form-input"
                                             value={data.tagline}
                                             onChange={(e) => setData('tagline', e.target.value)}
@@ -170,8 +176,9 @@ export default function PartnerEdit({ auth, partner, profile, partner_types = {}
                                         />
                                     </div>
                                     <div className="col-12">
-                                        <label className="admin-form-label">About</label>
+                                        <label className="admin-form-label" htmlFor="about">About</label>
                                         <textarea
+                                            id="about"
                                             className="admin-form-input"
                                             rows="4"
                                             value={data.about}
@@ -180,8 +187,9 @@ export default function PartnerEdit({ auth, partner, profile, partner_types = {}
                                         />
                                     </div>
                                     <div className="col-md-6">
-                                        <label className="admin-form-label">Hero image URL</label>
+                                        <label className="admin-form-label" htmlFor="hero_image">Hero image URL</label>
                                         <input
+                                            id="hero_image"
                                             className="admin-form-input"
                                             value={data.hero_image}
                                             onChange={(e) => setData('hero_image', e.target.value)}
@@ -189,8 +197,9 @@ export default function PartnerEdit({ auth, partner, profile, partner_types = {}
                                         />
                                     </div>
                                     <div className="col-md-6">
-                                        <label className="admin-form-label">Logo URL</label>
+                                        <label className="admin-form-label" htmlFor="logo_url">Logo URL</label>
                                         <input
+                                            id="logo_url"
                                             className="admin-form-input"
                                             value={data.logo_url}
                                             onChange={(e) => setData('logo_url', e.target.value)}
@@ -198,8 +207,9 @@ export default function PartnerEdit({ auth, partner, profile, partner_types = {}
                                         />
                                     </div>
                                     <div className="col-md-6">
-                                        <label className="admin-form-label">Contact email</label>
+                                        <label className="admin-form-label" htmlFor="contact_email">Contact email</label>
                                         <input
+                                            id="contact_email"
                                             className="admin-form-input"
                                             type="email"
                                             value={data.contact_email}
@@ -207,8 +217,9 @@ export default function PartnerEdit({ auth, partner, profile, partner_types = {}
                                         />
                                     </div>
                                     <div className="col-md-6">
-                                        <label className="admin-form-label">Website</label>
+                                        <label className="admin-form-label" htmlFor="website_url">Website</label>
                                         <input
+                                            id="website_url"
                                             className="admin-form-input"
                                             value={data.website_url}
                                             onChange={(e) => setData('website_url', e.target.value)}
@@ -216,8 +227,9 @@ export default function PartnerEdit({ auth, partner, profile, partner_types = {}
                                         />
                                     </div>
                                     <div className="col-md-6">
-                                        <label className="admin-form-label">Service tags</label>
+                                        <label className="admin-form-label" htmlFor="service_tags">Service tags</label>
                                         <textarea
+                                            id="service_tags"
                                             className="admin-form-input"
                                             rows="4"
                                             value={data.service_tags}
@@ -226,8 +238,9 @@ export default function PartnerEdit({ auth, partner, profile, partner_types = {}
                                         />
                                     </div>
                                     <div className="col-md-6">
-                                        <label className="admin-form-label">Stats band</label>
+                                        <label className="admin-form-label" htmlFor="stats_text">Stats band</label>
                                         <textarea
+                                            id="stats_text"
                                             className="admin-form-input"
                                             rows="4"
                                             value={data.stats_text}

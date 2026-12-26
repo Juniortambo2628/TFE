@@ -70,7 +70,7 @@ export default function AuthLayout({
 
                     <div className="tfe-auth__tagline">
                         <img src={logo} alt="The Football Experience" className="tfe-auth__hero-logo" />
-                        <h1>{heroHeadline}</h1>
+                        <p className="tfe-auth__headline">{heroHeadline}</p>
                         <p>{heroTagline}</p>
                         {chips.length > 0 && (
                             <div className="tfe-auth__chips">
@@ -94,7 +94,7 @@ export default function AuthLayout({
                         <span style={{ fontWeight: 700 }}>The Football Experience</span>
                     </Link>
 
-                    {title && <h2 className="tfe-auth__title">{title}</h2>}
+                    {title && <h1 className="tfe-auth__title">{title}</h1>}
                     {subtitle && <p className="tfe-auth__subtitle">{subtitle}</p>}
 
                     {children}

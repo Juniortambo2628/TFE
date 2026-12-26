@@ -118,7 +118,8 @@
 .hub-preview__stat-value {
     font-size: 1.15rem;
     font-weight: 800;
-    color: var(--partner-accent);
+    /* The partner's own colour, kept light enough to read on near-black. */
+    color: oklch(from var(--partner-accent) max(l, 0.68) c h);
     line-height: 1.1;
 }
 

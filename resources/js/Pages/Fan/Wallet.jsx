@@ -56,7 +56,7 @@ export default function Wallet({ auth, walletData }) {
                                                     </div>
                                                     <div>
                                                         <div className="text-white font-medium">{tx.description}</div>
-                                                        <div className="text-white/40 text-xs">{tx.date}</div>
+                                                        <div className="text-white/60 text-xs">{tx.date}</div>
                                                     </div>
                                                 </div>
                                                 <div className={cn(
@@ -72,7 +72,7 @@ export default function Wallet({ auth, walletData }) {
                                             <div className="text-white/20 mb-2">
                                                 <i className="fas fa-receipt text-4xl"></i>
                                             </div>
-                                            <p className="text-white/40">No transactions found</p>
+                                            <p className="text-white/60">No transactions found</p>
                                         </div>
                                     )}
                                 </div>

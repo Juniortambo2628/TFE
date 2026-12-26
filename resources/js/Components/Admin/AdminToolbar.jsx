@@ -53,7 +53,8 @@ export default function AdminToolbar({
                 {/* Sort Dropdown */}
                 {showSort && sortOptions.length > 0 && (
                     <div className="admin-sort">
-                        <select 
+                        <select
+                            aria-label="Sort by"
                             value={sortValue} 
                             onChange={(e) => onSortChange?.(e.target.value)}
                         >

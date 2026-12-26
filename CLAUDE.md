@@ -938,10 +938,12 @@ One structure: `[Back slot #tfe-header-back] [logo] [site links | role badge] [a
   `::after`), with Details and the partner badge above it
   (`.package-picker__over`). A link inside a `<button>` is invisible to a
   screen reader (axe `nested-interactive`).
-- **Accessibility is tested**: `tests/e2e/a11y.spec.js` runs axe
-  (`@axe-core/playwright`, WCAG 2 A/AA + 2.2 AA, which includes target
-  size) on the main public and fan pages; serious or critical findings
-  fail CI.
+- **Accessibility is tested on every page of every role** (Dec 2026):
+  `tests/e2e/a11y.spec.js` runs axe (WCAG 2 A/AA + 2.2 AA) and checks for
+  exactly one h1. Add a new page to its `PAGES` list. Serious or critical
+  findings fail CI. A partner's own colour used as TEXT goes through
+  `oklch(from var(--partner-accent) max(l, 0.68) c h)`, or a dark one
+  cannot be read.
 - **Red as text** on the dark surfaces is `--dv2-accent-text` (#ff4b52;
   amber/blue for partner/admin). `#e31b23` measures 3.9:1 there; keep it
   for fills and buttons. Muted labels are at least `rgba(255,255,255,0.58)`.

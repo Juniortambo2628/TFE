@@ -165,6 +165,7 @@ export default function Content({
                                 preview={(
                                     <div className="admin-hero-preview">
                                         <PageHero
+                                            titleAs="div"
                                             eyebrow={val('eyebrow')}
                                             title={val('title') || page.label}
                                             tagline={val('tagline')}
