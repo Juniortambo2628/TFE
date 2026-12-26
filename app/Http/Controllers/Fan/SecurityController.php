@@ -39,6 +39,11 @@ class SecurityController extends Controller
         return $this->securityService->confirmTwoFactor($request);
     }
 
+    public function newRecoveryCodes(Request $request)
+    {
+        return $this->securityService->newRecoveryCodes($request);
+    }
+
     public function toggleLoginNotifications(Request $request)
     {
         return $this->securityService->toggleLoginNotifications($request);

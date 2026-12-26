@@ -374,6 +374,7 @@ Route::middleware(['auth', 'verified'])->prefix('fan')->name('fan.')->group(func
 
     // 2FA Routes
     Route::post('/security/two-factor/confirm', [SecurityController::class, 'confirmTwoFactor'])->name('security.two-factor.confirm');
+    Route::post('/security/two-factor/recovery-codes', [SecurityController::class, 'newRecoveryCodes'])->name('security.two-factor.recovery-codes');
 
     // Communication Routes (Enhanced)
     Route::post('/communication/{message}/read', [CommunicationController::class, 'markAsRead'])->name('communication.read');
@@ -411,6 +412,7 @@ Route::middleware(['auth', 'verified', 'is_admin'])->prefix('admin')->name('admi
     Route::post('/security/password', [App\Http\Controllers\Admin\SecurityController::class, 'changePassword'])->name('security.password');
     Route::post('/security/two-factor', [App\Http\Controllers\Admin\SecurityController::class, 'toggleTwoFactor'])->name('security.two-factor');
     Route::post('/security/two-factor/confirm', [App\Http\Controllers\Admin\SecurityController::class, 'confirmTwoFactor'])->name('security.two-factor.confirm');
+    Route::post('/security/two-factor/recovery-codes', [App\Http\Controllers\Admin\SecurityController::class, 'newRecoveryCodes'])->name('security.two-factor.recovery-codes');
     Route::post('/security/notifications', [App\Http\Controllers\Admin\SecurityController::class, 'toggleLoginNotifications'])->name('security.notifications');
 
     // Events Management
@@ -511,6 +513,7 @@ Route::middleware(['auth', 'verified', 'is_partner'])->prefix('partner')->name('
     Route::post('/security/password', [App\Http\Controllers\Partner\SecurityController::class, 'changePassword'])->name('security.password');
     Route::post('/security/two-factor', [App\Http\Controllers\Partner\SecurityController::class, 'toggleTwoFactor'])->name('security.two-factor');
     Route::post('/security/two-factor/confirm', [App\Http\Controllers\Partner\SecurityController::class, 'confirmTwoFactor'])->name('security.two-factor.confirm');
+    Route::post('/security/two-factor/recovery-codes', [App\Http\Controllers\Partner\SecurityController::class, 'newRecoveryCodes'])->name('security.two-factor.recovery-codes');
     Route::post('/security/notifications', [App\Http\Controllers\Partner\SecurityController::class, 'toggleLoginNotifications'])->name('security.notifications');
 
     // Sprint 10 — Publish tab: partner-authored listings CRUD.

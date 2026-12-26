@@ -2913,6 +2913,25 @@ label.tfe-modal-row__title { cursor: pointer; }
     box-shadow: 0 6px 18px rgb(0 0 0 / 35%);
 }
 
+.recovery-codes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 1.05rem;
+    color: #fff;
+}
+
+.recovery-codes li {
+    padding: 10px 12px;
+    border: 1px solid var(--border-divider);
+    border-radius: 10px;
+    text-align: center;
+}
+
 .twofa-modal__code {
     text-align: center;
     font-size: 1.5rem;

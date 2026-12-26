@@ -56,7 +56,7 @@ export default function AccountSecurity({
     passkeys = [],
     stats = {},
 }) {
-    const { flash, auth } = usePage().props;
+    const { auth } = usePage().props;
     const user = auth?.user || {};
 
     const {
@@ -76,7 +76,16 @@ export default function AccountSecurity({
     const [successMessage, setSuccessMessage] = useState('');
     const [errorMessage, setErrorMessage] = useState('');
     const [show2FAModal, setShow2FAModal] = useState(false);
+    // Kept here, not read from the flash: a mistyped code answers with an
+    // error and no flash, which used to blank the QR code and lose the secret.
+    const [setup, setSetup] = useState(null);
     const [setupCode, setSetupCode] = useState('');
+    const [setupError, setSetupError] = useState('');
+    const [showCodesDialog, setShowCodesDialog] = useState(false);
+    const [recoveryCodes, setRecoveryCodes] = useState(null); // shown once, then gone
+    const [appCode, setAppCode] = useState('');
+    const [appCodeError, setAppCodeError] = useState('');
+    const [copied, setCopied] = useState(false);
     const [confirmDisable2FA, setConfirmDisable2FA] = useState(false);
     const [passkeyToDelete, setPasskeyToDelete] = useState(null);
     const [isRegisteringPasskey, setIsRegisteringPasskey] = useState(false);
@@ -110,7 +119,12 @@ export default function AccountSecurity({
         }
         router.post(route(routeNames.twoFactor), {}, {
             preserveScroll: true,
-            onSuccess: () => setShow2FAModal(true),
+            onSuccess: (page) => {
+                setSetup(page.props.flash?.two_factor_setup || null);
+                setSetupCode('');
+                setSetupError('');
+                setShow2FAModal(true);
+            },
         });
     };
 
@@ -128,15 +142,51 @@ export default function AccountSecurity({
         e.preventDefault();
         router.post(route(routeNames.twoFactorConfirm), {
             code: setupCode,
-            secret: flash?.two_factor_setup?.secret,
+            secret: setup?.secret,
         }, {
             preserveScroll: true,
-            onSuccess: () => {
+            onSuccess: (page) => {
                 setShow2FAModal(false);
-                setSetupCode('');
-                setSuccessMessage('Two-factor authentication enabled successfully!');
+                setSetup(null);
+                openCodesDialog(page.props.flash?.two_factor_recovery_codes);
             },
+            onError: (errs) => setSetupError(errs.two_factor_code || errs.code || 'That did not work. Please try again.'),
         });
+    };
+
+    const openCodesDialog = (codes = null) => {
+        setRecoveryCodes(codes || null);
+        setAppCode('');
+        setAppCodeError('');
+        setCopied(false);
+        setShowCodesDialog(true);
+    };
+
+    const closeCodesDialog = () => {
+        setShowCodesDialog(false);
+        setRecoveryCodes(null);
+    };
+
+    const makeRecoveryCodes = (e) => {
+        e.preventDefault();
+        router.post(route(routeNames.recoveryCodes), { code: appCode }, {
+            preserveScroll: true,
+            onSuccess: (page) => {
+                setRecoveryCodes(page.props.flash?.two_factor_recovery_codes || null);
+                setAppCodeError('');
+            },
+            onError: (errs) => setAppCodeError(errs.recovery_code || errs.code || 'That did not work. Please try again.'),
+        });
+    };
+
+    const copyRecoveryCodes = async () => {
+        try {
+            await navigator.clipboard.writeText(recoveryCodes.join('\n'));
+            setCopied(true);
+        } catch {
+            // No clipboard here (an old browser, a refused permission): the
+            // codes are on screen to write down.
+        }
     };
 
     const registerPasskey = async () => {
@@ -189,6 +239,7 @@ export default function AccountSecurity({
     };
 
     const twoFactorOn = !!securitySettings.two_factor_enabled;
+    const codesLeft = securitySettings.recovery_codes_left ?? 0;
 
     return (
         <div className="pb-5">
@@ -269,6 +320,22 @@ export default function AccountSecurity({
                                     aria-label="Toggle two-factor authentication"
                                 />
                             </div>
+
+                            {twoFactorOn && routeNames.recoveryCodes && (
+                                <div className="tfe-setting-row">
+                                    <div>
+                                        <h4>Recovery codes</h4>
+                                        <p>
+                                            {codesLeft > 0
+                                                ? `${codesLeft} left. Each one signs you in once if you lose your phone.`
+                                                : 'You have none. Make some now, or losing your phone locks you out.'}
+                                        </p>
+                                    </div>
+                                    <button type="button" className="tfe-btn tfe-btn--sm" onClick={() => openCodesDialog()}>
+                                        <i className="fas fa-life-ring me-2" aria-hidden="true" /> New codes
+                                    </button>
+                                </div>
+                            )}
 
                             {routeNames.notifications && (
                                 <div className="tfe-setting-row">
@@ -492,10 +559,10 @@ export default function AccountSecurity({
                 )}
             >
                 <div className="twofa-modal">
-                    {flash?.two_factor_setup?.qr_code && (
+                    {setup?.qr_code && (
                         <div
                             className="twofa-modal__qr"
-                            dangerouslySetInnerHTML={{ __html: flash.two_factor_setup.qr_code }}
+                            dangerouslySetInnerHTML={{ __html: setup.qr_code }}
                         />
                     )}
 
@@ -518,10 +585,78 @@ export default function AccountSecurity({
                                 onChange={(e) => setSetupCode(e.target.value)}
                                 required
                                 data-autofocus
+                                aria-describedby={setupError ? 'twofa-error' : undefined}
                             />
+                            {setupError && <div id="twofa-error" role="alert" className="tfe-form-error">{setupError}</div>}
                         </ModalRow>
                     </form>
                 </div>
+            </TfeModal>
+
+            {/* Recovery codes: ask for the app's current code, then show the
+                new ones once. Opens on the codes right after 2FA is set up. */}
+            <TfeModal
+                open={showCodesDialog}
+                onClose={closeCodesDialog}
+                closeOnBackdrop={!recoveryCodes}
+                size="sm"
+                label="Security"
+                title="Recovery codes"
+                tabs={[{ id: 'codes', label: 'Recovery codes', icon: 'fas fa-life-ring' }]}
+                heading={recoveryCodes ? 'Save these codes now' : 'Make new recovery codes'}
+                subheading={recoveryCodes
+                    ? 'They are shown only once. Keep them somewhere other than your phone; each works one time.'
+                    : 'Your old codes stop working.'}
+                footer={recoveryCodes ? (
+                    <>
+                        <button key="copy" type="button" className="tfe-btn" onClick={copyRecoveryCodes}>
+                            <i className={`fas ${copied ? 'fa-check' : 'fa-copy'} me-2`} aria-hidden="true" /> {copied ? 'Copied' : 'Copy'}
+                        </button>
+                        <button key="saved" type="button" className="tfe-btn tfe-btn--filled" onClick={closeCodesDialog}>
+                            I have saved them
+                        </button>
+                    </>
+                ) : (
+                    <>
+                        <button key="cancel" type="button" className="tfe-btn" onClick={closeCodesDialog}>
+                            Cancel
+                        </button>
+                        <button key="make" type="submit" form="recovery-codes-form" className="tfe-btn tfe-btn--filled">
+                            Make new codes
+                        </button>
+                    </>
+                )}
+            >
+                {recoveryCodes ? (
+                    <ul className="recovery-codes" translate="no">
+                        {recoveryCodes.map((c) => <li key={c}>{c}</li>)}
+                    </ul>
+                ) : (
+                    <form id="recovery-codes-form" onSubmit={makeRecoveryCodes}>
+                        <ModalRow
+                            title="Verification code"
+                            desc="Enter the 6-digit code your app is showing."
+                            htmlFor="recovery-app-code"
+                            stacked
+                        >
+                            <input
+                                id="recovery-app-code"
+                                type="text"
+                                inputMode="numeric"
+                                autoComplete="one-time-code"
+                                className="tfe-input twofa-modal__code"
+                                placeholder="000000"
+                                maxLength="6"
+                                value={appCode}
+                                onChange={(e) => setAppCode(e.target.value)}
+                                required
+                                data-autofocus
+                                aria-describedby={appCodeError ? 'recovery-error' : undefined}
+                            />
+                            {appCodeError && <div id="recovery-error" role="alert" className="tfe-form-error">{appCodeError}</div>}
+                        </ModalRow>
+                    </form>
+                )}
             </TfeModal>
 
             <StatusDialog
