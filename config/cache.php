@@ -49,7 +49,13 @@ return [
 
         'file' => [
             'driver' => 'file',
-            'path' => storage_path('framework/cache/data'),
+            // On the server each release has its own cache, made by
+            // deploy/vps-deploy.sh, so it can be filled before the release
+            // goes live. Locks stay in the shared storage: a payment being
+            // taken during a deploy must still be locked after it.
+            'path' => is_dir(base_path('bootstrap/cache/app'))
+                ? base_path('bootstrap/cache/app')
+                : storage_path('framework/cache/data'),
             'lock_path' => storage_path('framework/cache/data'),
         ],
 

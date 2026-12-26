@@ -76,8 +76,8 @@ done
 IP="${VERIFY_IP:-$(hostname -I | awk '{print $1}')}"
 echo "HTTP (via $IP, bypassing DNS):"
 code() {
-  # Generous timeout: the first request after a deploy warms the caches
-  # (tournament data, config) and can take well over 20s.
+  # Generous timeout: the deploy fills the caches first, but if that failed
+  # this request builds them and can take well over 20s.
   curl -s -o /dev/null -w '%{http_code}' -L --max-time 90 -k \
     --resolve "$DOMAIN:80:$IP" --resolve "$DOMAIN:443:$IP" "$1"
 }
@@ -106,8 +106,9 @@ recent_errors() {
   tail -n 400 "$log" | grep -E '^\[[0-9-]+ [0-9:]+\] [a-z]+\.(ERROR|CRITICAL|ALERT|EMERGENCY):' \
     | tail -n 5 | cut -c1-240 | sed 's/^/          /'
 }
+began="$(date +%s)"
 c="$(code_retry "http://$DOMAIN/")"
-if [[ "$c" == 200 ]]; then ok "home page 200"; else bad "home page returned $c"; recent_errors; fi
+if [[ "$c" == 200 ]]; then ok "home page 200 ($(($(date +%s) - began))s, first request)"; else bad "home page returned $c"; recent_errors; fi
 c="$(code_retry "http://$DOMAIN/robots.txt")";  [[ "$c" == 200 ]] && ok "static file 200"          || bad "static file returned $c"
 ASSET="$(grep -o '"file": *"assets/[^"]*\.css"' "$CUR/public/build/manifest.json" | head -1 | sed 's/.*"assets/assets/; s/"$//')"
 if [[ -n "$ASSET" ]]; then

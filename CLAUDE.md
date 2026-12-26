@@ -1935,6 +1935,14 @@ up, then `pm2 delete` + `start`), so three merges inside an hour failed
 deploy no longer runs `queue:restart`: `pm2 delete` stops the old worker
 gracefully.
 
+**Each release has its own cache, filled before it goes live** (Dec 2026).
+The deploy used to run `cache:clear` on the cache the live site was using, so
+the next visitor waited 20+ seconds for Wikipedia. Now `bootstrap/cache/app`
+belongs to the release (`config/cache.php`), and `tfe:warm-cache` fills it
+before the switch. Locks stay in the shared storage. Anything a public page
+fetches from another site belongs in `WarmCache` (`WarmCacheTest` fails if
+one still does). The verify step prints how long the first request took.
+
 **Changing `SESSION_DOMAIN` strands old cookies.** cPanel ran with
 `SESSION_DOMAIN=".okjtech.co.ke"`; the VPS issues on `tfe.okjtech.co.ke`. A
 browser that used the old site then holds the session + `XSRF-TOKEN` cookies
