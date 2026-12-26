@@ -50,6 +50,12 @@ test('two-factor: set up, lose the phone, sign in with a recovery code', async (
     await page.goto('/fan/security');
     await expect(page.getByText('7 left.')).toBeVisible();
     await page.getByRole('button', { name: 'Toggle two-factor authentication' }).click();
-    await page.getByRole('button', { name: 'Disable' }).click();
+    const off = page.getByRole('dialog');
+    await off.locator('#disable-2fa-code').fill('000000');
+    await off.getByRole('button', { name: 'Turn off', exact: true }).click();
+    await expect(off.getByRole('alert')).toContainText('That code is not right');
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/2fc-${testInfo.project.name}.png` });
+    await off.locator('#disable-2fa-code').fill(appCode(secret));
+    await off.getByRole('button', { name: 'Turn off', exact: true }).click();
     await expect(page.getByText('8 left.')).toHaveCount(0);
 });

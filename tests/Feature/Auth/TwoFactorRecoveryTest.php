@@ -138,4 +138,54 @@ class TwoFactorRecoveryTest extends TestCase
     {
         $this->get(route('login.two-factor'))->assertRedirect(route('login'));
     }
+
+    public function test_turning_it_off_needs_a_code(): void
+    {
+        [$user, $secret] = $this->withTwoFactor();
+        $on = fn () => (bool) UserSecuritySetting::where('user_id', $user->id)->value('two_factor_enabled');
+        $this->actingAs($user);
+
+        foreach ([[], ['code' => ''], ['code' => '000000'], ['code' => 'wrong-wrong']] as $data) {
+            $this->post(route('fan.security.two-factor'), $data)->assertSessionHasErrors('disable_code');
+            $this->assertTrue($on());
+        }
+
+        $this->post(route('fan.security.two-factor'), ['code' => (new Google2FA)->getCurrentOtp($secret)])->assertSessionHasNoErrors();
+        $this->assertFalse($on());
+    }
+
+    public function test_a_recovery_code_turns_it_off_when_the_phone_is_lost(): void
+    {
+        [$user, , $codes] = $this->withTwoFactor();
+
+        $this->actingAs($user)->post(route('fan.security.two-factor'), ['code' => $codes[3]])->assertSessionHasNoErrors();
+
+        $this->assertFalse((bool) UserSecuritySetting::where('user_id', $user->id)->value('two_factor_enabled'));
+    }
+
+    public function test_turning_it_off_shares_the_attempt_limit(): void
+    {
+        [$user, $secret] = $this->withTwoFactor();
+        $this->actingAs($user);
+
+        for ($i = 0; $i < TwoFactorChallengeController::MAX_ATTEMPTS; $i++) {
+            $this->post(route('fan.security.two-factor'), ['code' => 'wrong-wrong']);
+        }
+
+        $this->post(route('fan.security.two-factor'), ['code' => (new Google2FA)->getCurrentOtp($secret)])->assertSessionHasErrors('disable_code');
+        $this->assertTrue((bool) UserSecuritySetting::where('user_id', $user->id)->value('two_factor_enabled'));
+    }
+
+    public function test_setting_up_again_cannot_swap_the_authenticator(): void
+    {
+        [$user] = $this->withTwoFactor();
+        $before = UserSecuritySetting::where('user_id', $user->id)->value('two_factor_secret');
+        $new = (new Google2FA)->generateSecretKey();
+
+        $this->actingAs($user)->post(route('fan.security.two-factor.confirm'), [
+            'secret' => $new, 'code' => (new Google2FA)->getCurrentOtp($new),
+        ])->assertSessionHasErrors('two_factor_code');
+
+        $this->assertSame($before, UserSecuritySetting::where('user_id', $user->id)->value('two_factor_secret'));
+    }
 }

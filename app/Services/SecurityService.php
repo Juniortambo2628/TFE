@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Models\LoginHistory;
+use App\Models\User;
 use App\Models\UserSecuritySetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -104,6 +105,15 @@ class SecurityService
         $settings = UserSecuritySetting::where('user_id', $user->id)->first();
 
         if ($settings && $settings->two_factor_enabled) {
+            // An open session is not enough to take the second factor off
+            // (Dec 2026). A code rather than the password: somebody who signed
+            // up with Google has no password they know.
+            $request->validate(['code' => 'nullable|string|max:40']);
+
+            if ($error = $this->checkSecondFactor($user, $settings, (string) $request->code, allowRecovery: true)) {
+                return back()->withErrors(['disable_code' => $error]);
+            }
+
             $this->twoFactorService->disable($user);
 
             return back()->with('success', 'Two-factor authentication disabled');
@@ -131,6 +141,12 @@ class SecurityService
 
         $user = $request->user();
 
+        // The secret comes from the request, so with two-factor already on
+        // this would swap the authenticator without a code from the old one.
+        if (UserSecuritySetting::where('user_id', $user->id)->value('two_factor_enabled')) {
+            return back()->withErrors(['two_factor_code' => 'Two-factor is already on. Turn it off first to use another app.']);
+        }
+
         if ($this->twoFactorService->verifyCode($request->secret, $request->code)) {
             $codes = $this->twoFactorService->enable($user, $request->secret);
 
@@ -144,8 +160,7 @@ class SecurityService
 
     /**
      * New recovery codes, for a current code from the authenticator app: an
-     * unattended open session must not be enough to walk away with them. It
-     * shares the sign-in challenge's limit, since it checks the same code.
+     * unattended open session must not be enough to walk away with them.
      */
     public function newRecoveryCodes(Request $request): RedirectResponse
     {
@@ -155,21 +170,44 @@ class SecurityService
         $settings = UserSecuritySetting::where('user_id', $user->id)->first();
         abort_unless($settings?->two_factor_enabled, 404);
 
-        $key = 'two-factor:'.$user->id;
-        if (RateLimiter::tooManyAttempts($key, TwoFactorChallengeController::MAX_ATTEMPTS)) {
-            return back()->withErrors(['recovery_code' => 'Too many wrong codes. Try again in '
-                .max(1, (int) ceil(RateLimiter::availableIn($key) / 60)).' minute(s).']);
+        if ($error = $this->checkSecondFactor($user, $settings, $request->code)) {
+            return back()->withErrors(['recovery_code' => $error]);
         }
 
-        if (! $this->twoFactorService->verifyCode(Crypt::decryptString($settings->two_factor_secret), $request->code)) {
+        return back()->with('two_factor_recovery_codes', $this->twoFactorService->replaceRecoveryCodes($user));
+    }
+
+    /**
+     * Check a code from the authenticator app (or, where allowed, a recovery
+     * code, which is then used up). It shares the sign-in challenge's limit,
+     * since it checks the same codes.
+     *
+     * @return string|null what to tell the person, or null when it is right
+     */
+    private function checkSecondFactor(User $user, UserSecuritySetting $settings, string $code, bool $allowRecovery = false): ?string
+    {
+        $key = 'two-factor:'.$user->id;
+        if (RateLimiter::tooManyAttempts($key, TwoFactorChallengeController::MAX_ATTEMPTS)) {
+            return 'Too many wrong codes. Try again in '
+                .max(1, (int) ceil(RateLimiter::availableIn($key) / 60)).' minute(s).';
+        }
+
+        $digits = preg_replace('/\s+/', '', $code);
+        $right = preg_match('/^\d{6}$/', $digits)
+            ? $this->twoFactorService->verifyCode(Crypt::decryptString($settings->two_factor_secret), $digits)
+            : $allowRecovery && $this->twoFactorService->useRecoveryCode($user, $code);
+
+        if (! $right) {
             RateLimiter::hit($key, TwoFactorChallengeController::LOCK_SECONDS);
 
-            return back()->withErrors(['recovery_code' => 'That code is not right. Use the one your app is showing now.']);
+            return $allowRecovery
+                ? 'That code is not right. Use the one your app is showing now, or an unused recovery code.'
+                : 'That code is not right. Use the one your app is showing now.';
         }
 
         RateLimiter::clear($key);
 
-        return back()->with('two_factor_recovery_codes', $this->twoFactorService->replaceRecoveryCodes($user));
+        return null;
     }
 
     /**
