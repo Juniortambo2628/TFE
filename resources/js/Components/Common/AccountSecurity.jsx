@@ -675,6 +675,7 @@ export default function AccountSecurity({
                 open={confirmDisable2FA}
                 onClose={() => setConfirmDisable2FA(false)}
                 closeOnBackdrop={false}
+                fit
                 size="sm"
                 label="Security"
                 title="Turn off two-factor"
