@@ -70,6 +70,10 @@ class ShareController extends Controller
         // Verify the post/story exists
         if ($shareType === 'post') {
             $shareable = Post::findOrFail($shareId);
+            abort_unless($shareable->isVisibleTo($user), 404);
+            if (! $shareable->isShareableBy($user)) {
+                return back()->withErrors(['share' => 'Only public posts can be shared.']);
+            }
             $shareUrl = route('fan.feed.post.show', $shareId);
             $shareContent = substr($shareable->content, 0, 100);
         } else {

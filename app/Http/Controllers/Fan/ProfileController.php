@@ -83,6 +83,7 @@ class ProfileController extends Controller
 
         // Get user's recent posts
         $userPosts = Post::where('user_id', $viewingUser->id)
+            ->visibleTo($currentUser)
             ->whereNull('parent_post_id') // Only main posts
             ->latest()
             ->take(5)

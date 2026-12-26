@@ -8,6 +8,7 @@ use App\Models\Story;
 use App\Models\StoryReply;
 use App\Models\StoryView;
 use App\Models\User;
+use App\Support\UploadType;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -131,9 +132,8 @@ class StoriesController extends Controller
         ]);
 
         $file = $request->file('media');
-        $mediaType = strpos($file->getMimeType(), 'video') !== false ? 'video' : 'image';
-        $fileName = time().'_'.uniqid().'.'.$file->getClientOriginalExtension();
-        $filePath = $file->storeAs('stories', $fileName, 'public');
+        $mediaType = UploadType::isVideo($file) ? 'video' : 'image';
+        $filePath = $file->storeAs('stories', UploadType::filename($file), 'public');
         $mediaUrl = asset('storage/'.$filePath);
 
         $story = Story::create([

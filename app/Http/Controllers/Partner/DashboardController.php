@@ -201,10 +201,9 @@ class DashboardController extends Controller
         ];
 
         if ($request->hasFile('document')) {
-            $file = $request->file('document');
-            $filename = time().'_'.$file->getClientOriginalName();
-            $path = $file->storeAs('documents/partner', $filename, 'public');
-            $updateData['partner_document'] = $path;
+            // store() names it itself: random, with the extension of the
+            // file's real type.
+            $updateData['partner_document'] = $request->file('document')->store('documents/partner', 'public');
         }
 
         $budget->update($updateData);

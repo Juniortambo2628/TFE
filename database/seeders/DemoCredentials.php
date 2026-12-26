@@ -19,11 +19,23 @@ namespace Database\Seeders;
  */
 class DemoCredentials
 {
+    /** The documented development password. */
+    public const DEFAULT = 'password';
+
+    /** Every account a seeder creates (checked by DemoAccountPasswordTest). */
+    public const EMAILS = [
+        'admin@tfe.com', 'partner@tfe.com', 'finance@tfe.com', 'airline@tfe.com',
+        'betting@tfe.com', 'ticketing@tfe.com', 'schools@tfe.com',
+        'fan@tfe.com', 'amina@tfe.com', 'joseph@tfe.com', 'fatima@tfe.com',
+        'tunde@tfe.com', 'grace@tfe.com', 'samir@tfe.com',
+        'games@nairobigirls.sc.ke', 'test@example.com', 'fan@example.com',
+    ];
+
     public static function password(): string
     {
         $configured = config('app.demo_account_password');
 
-        return is_string($configured) && $configured !== '' ? $configured : 'password';
+        return is_string($configured) && $configured !== '' ? $configured : self::DEFAULT;
     }
 
     /**
@@ -32,6 +44,6 @@ class DemoCredentials
      */
     public static function isDefault(): bool
     {
-        return self::password() === 'password';
+        return self::password() === self::DEFAULT;
     }
 }

@@ -85,7 +85,8 @@ encrypted bank links can't be decrypted and everyone is logged out),
 `APP_DEBUG=false`, `APP_URL=https://tfe.okjtech.co.ke`, `DB_CONNECTION=mysql`,
 `DB_HOST=localhost`, `DB_DATABASE`/`DB_USERNAME`/`DB_PASSWORD` from Hestia
 (Hestia prefixes them: `dev_…`), `QUEUE_CONNECTION=database`,
-`DEMO_ACCOUNT_PASSWORD`.
+`DEMO_ACCOUNT_PASSWORD` (the deploy stops without it, and moves seeded
+accounts still on the default password to it).
 
 **`APP_ENV` while testing over plain HTTP:** in `production` the app forces
 `https://` on every generated URL (`AppServiceProvider`), so before SSL is on

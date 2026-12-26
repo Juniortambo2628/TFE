@@ -80,7 +80,9 @@ Seeded by `DemoPartnerSeeder` + `DemoFinancePartnerSeeder` +
 **The deploy seeds automatically (Sprint 63)**, so these accounts now exist
 wherever the app is deployed. The password below is the DEFAULT — set
 `DEMO_ACCOUNT_PASSWORD` in the production `.env` and every seeded account
-uses that instead (`DemoCredentials::password()`, wired through
+uses that instead, including accounts seeded earlier with the default
+(`tfe:secure-demo-accounts`, run by the deploy, which stops without it;
+`DemoCredentials::password()`, wired through
 `config('app.demo_account_password')`). Leave it unset on a reachable site
 and `password` is a known credential for `admin@tfe.com`.
 
@@ -3115,6 +3117,15 @@ tests/
   screen, clipped by `<main>`'s `overflow-x: clip` so nothing scrolled to
   show it. Write `minmax(min(320px, 100%), 1fr)`. 56 grids had it;
   `tests/JS/gridOverflow.test.mjs` fails on a new one (Nov 2026).
+- Never name a stored upload from `getClientOriginalExtension()` or
+  `getClientOriginalName()`. Use `App\Support\UploadType` (or `->store()`),
+  which reads the content; `mimes:` says nothing about the name (Dec 2026).
+- Never list or open a `Post` for a person without `visibleTo($user)` /
+  `isVisibleTo($user)`. "Friends" means both follow each other; "tribe" means
+  they share one (Dec 2026).
+- Never add a seeded account without adding its email to
+  `DemoCredentials::EMAILS`: the deploy moves those off the default password
+  (`tfe:secure-demo-accounts`), and stops when none is configured (Dec 2026).
 - Never edit `StadiumImageService::normalize()`/`matches()` without editing
   their mirrors in `resources/js/Data/stadiumImages.js` in the same commit —
   the two sides index the same shared map, so a drift means the server

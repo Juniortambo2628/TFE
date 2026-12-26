@@ -129,14 +129,16 @@ export default function PostDetail({ auth, post, comments, likers, threadReplies
                                     <i className="far fa-comment"></i>
                                     <span>{post.comment_count > 0 && post.comment_count}</span>
                                 </button>
-                                <button 
-                                    className="action-item action-retweet"
-                                    onClick={handleRepost}
-                                    title="Repost"
-                                >
-                                    <i className="fas fa-retweet"></i>
-                                    <span>{post.share_count > 0 && post.share_count}</span>
-                                </button>
+                                {post.can_share && (
+                                    <button 
+                                        className="action-item action-retweet"
+                                        onClick={handleRepost}
+                                        title="Repost"
+                                    >
+                                        <i className="fas fa-retweet"></i>
+                                        <span>{post.share_count > 0 && post.share_count}</span>
+                                    </button>
+                                )}
                                 <button 
                                     className={`action-item action-like ${post.is_liked ? 'liked' : ''}`}
                                     onClick={handleLike}
@@ -147,13 +149,15 @@ export default function PostDetail({ auth, post, comments, likers, threadReplies
                                         <span>{post.like_count || likers.length}</span>
                                     )}
                                 </button>
-                                <button 
-                                    className="action-item action-share"
-                                    onClick={handleShare}
-                                    title="Share"
-                                >
-                                    <i className="far fa-share-square"></i>
-                                </button>
+                                {post.can_share && (
+                                    <button 
+                                        className="action-item action-share"
+                                        onClick={handleShare}
+                                        title="Share"
+                                    >
+                                        <i className="far fa-share-square"></i>
+                                    </button>
+                                )}
                             </div>
                         </div>
                     </div>

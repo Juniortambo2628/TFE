@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -51,6 +52,57 @@ class Post extends Model
     public function hashtags(): BelongsToMany
     {
         return $this->belongsToMany(Hashtag::class, 'post_hashtags');
+    }
+
+    /**
+     * The posts this person may read (Dec 2026). The one rule, for lists and
+     * for a single post alike:
+     *
+     *  - `public`: everyone;
+     *  - `friends`: people who follow the author and whom the author follows;
+     *  - `tribe`: members of a tribe the author is in too;
+     *  - their own, always.
+     */
+    public function scopeVisibleTo(Builder $query, User $viewer): Builder
+    {
+        $id = $viewer->id;
+
+        return $query->where(fn (Builder $q) => $q
+            ->where('visibility', 'public')
+            ->orWhereNull('visibility')
+            ->orWhere('user_id', $id)
+            ->orWhere(fn (Builder $friends) => $friends
+                ->where('visibility', 'friends')
+                ->whereIn('user_id', Follow::where('follower_id', $id)->select('following_id'))
+                ->whereIn('user_id', Follow::where('following_id', $id)->select('follower_id')))
+            ->orWhere(fn (Builder $tribe) => $tribe
+                ->where('visibility', 'tribe')
+                ->whereIn('user_id', TribeMember::whereIn(
+                    'tribe_id',
+                    TribeMember::where('user_id', $id)->select('tribe_id'),
+                )->select('user_id'))));
+    }
+
+    /** As above, and a reply is only as visible as the post it answers. */
+    public function isVisibleTo(User $viewer): bool
+    {
+        if (! self::whereKey($this->id)->visibleTo($viewer)->exists()) {
+            return false;
+        }
+
+        return ! $this->parent_post_id || (bool) $this->parentPost?->isVisibleTo($viewer);
+    }
+
+    /** Only a public post may be passed on by somebody other than its author. */
+    public function isShareableBy(User $user): bool
+    {
+        for ($post = $this; $post; $post = $post->parentPost) {
+            if ($post->user_id !== $user->id && ($post->visibility ?? 'public') !== 'public') {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

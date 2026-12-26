@@ -10,6 +10,7 @@ use App\Models\Post;
 use App\Models\PostComment;
 use App\Models\User;
 use App\Support\ActivityNotifier;
+use App\Support\UploadType;
 use App\Traits\HasSocialStats;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -38,7 +39,8 @@ class FeedController extends Controller
 
         // Get posts with user info (exclude thread replies from the main feed).
         // Eager-load likes to avoid N+1 on the is_liked check.
-        $query = Post::with(['user', 'comments.user', 'parentPost', 'threadReplies.user', 'likes'])
+        $query = Post::with(['user', 'comments.user', 'parentPost', 'threadReplies' => fn ($q) => $q->visibleTo($user)->with('user'), 'likes'])
+            ->visibleTo($user)
             ->whereNull('parent_post_id'); // Only show top-level posts in main feed
 
         if ($filter === 'following') {
@@ -62,11 +64,12 @@ class FeedController extends Controller
         $posts = $query
             ->take(20)
             ->get()
-            ->map(function ($post) use ($userId) {
+            ->map(function ($post) use ($user, $userId) {
                 return [
                     'id' => $post->id,
                     'content' => $post->content,
                     'visibility' => $post->visibility,
+                    'can_share' => $post->isShareableBy($user),
                     'image_url' => $post->image_url,
                     'like_count' => $post->likes_count ?? 0,
                     'comment_count' => $post->comment_count ?? $post->comments->count(),
@@ -175,11 +178,14 @@ class FeedController extends Controller
             return back()->withErrors(['content' => 'Post must have either text content or an image.']);
         }
 
+        // A reply needs a post its author can read.
+        $parent = $request->filled('parent_post_id') ? Post::findOrFail($request->input('parent_post_id')) : null;
+        abort_if($parent && ! $parent->isVisibleTo(Auth::user()), 404);
+
         $imageUrl = null;
         if ($request->hasFile('image')) {
             $image = $request->file('image');
-            $imageName = time().'_'.uniqid().'.'.$image->getClientOriginalExtension();
-            $imagePath = $image->storeAs('posts', $imageName, 'public');
+            $imagePath = $image->storeAs('posts', UploadType::filename($image), 'public');
             $imageUrl = asset('storage/'.$imagePath);
         }
 
@@ -212,9 +218,7 @@ class FeedController extends Controller
         }
 
         // If this is a thread reply, increment parent's comment count
-        if ($request->parent_post_id) {
-            Post::find($request->parent_post_id)->increment('comment_count');
-        }
+        $parent?->increment('comment_count');
 
         return back()->with('success', 'Post created successfully!');
     }
@@ -225,6 +229,7 @@ class FeedController extends Controller
     public function like(Post $post)
     {
         $user = Auth::user();
+        $this->authorizeRead($post);
         $liked = $post->toggleLike($user);
 
         if ($liked) {
@@ -246,6 +251,8 @@ class FeedController extends Controller
      */
     public function comment(Request $request, Post $post)
     {
+        $this->authorizeRead($post);
+
         $request->validate([
             'content' => 'required|string|max:500',
         ]);
@@ -274,6 +281,11 @@ class FeedController extends Controller
      */
     public function repost(Post $post)
     {
+        $this->authorizeRead($post);
+        if (! $post->isShareableBy(Auth::user())) {
+            return back()->with('error', 'Only public posts can be reposted.');
+        }
+
         $repost = $post->repost(Auth::user());
 
         ActivityNotifier::notify($post->user, [
@@ -293,6 +305,7 @@ class FeedController extends Controller
      */
     public function share(Post $post)
     {
+        $this->authorizeRead($post);
         $post->incrementShare();
 
         return back()->with('success', 'Post shared!');
@@ -305,6 +318,7 @@ class FeedController extends Controller
     {
         $user = Auth::user();
         $userId = $user->id;
+        $this->authorizeRead($post);
 
         // Get all comments with users
         $comments = $post->comments()->with('user')->orderBy('created_at', 'asc')->get()->map(function ($comment) {
@@ -330,7 +344,7 @@ class FeedController extends Controller
         });
 
         // Get thread replies
-        $threadReplies = $post->threadReplies()->with('user')->orderBy('created_at', 'asc')->get()->map(function ($reply) {
+        $threadReplies = $post->threadReplies()->visibleTo($user)->with('user')->orderBy('created_at', 'asc')->get()->map(function ($reply) {
             return [
                 'id' => $reply->id,
                 'content' => $reply->content,
@@ -349,11 +363,12 @@ class FeedController extends Controller
             'id' => $post->id,
             'content' => $post->content,
             'visibility' => $post->visibility,
+            'can_share' => $post->isShareableBy($user),
             'image_url' => $post->image_url,
             'like_count' => $post->likes_count ?? $post->likes()->count() ?? 0,
             'comment_count' => $post->comment_count ?? $post->comments->count(),
             'share_count' => $post->share_count ?? 0,
-            'thread_reply_count' => $post->threadReplies()->count(),
+            'thread_reply_count' => $threadReplies->count(),
             'is_liked' => $post->likes()->where('user_id', $userId)->exists(),
             'created_at' => $post->created_at->diffForHumans(),
             'user' => [
@@ -369,6 +384,12 @@ class FeedController extends Controller
             'likers' => $likers,
             'threadReplies' => $threadReplies,
         ]);
+    }
+
+    /** 404, not 403: the answer must not confirm that the post exists. */
+    private function authorizeRead(Post $post): void
+    {
+        abort_unless($post->isVisibleTo(Auth::user()), 404);
     }
 
     /**
