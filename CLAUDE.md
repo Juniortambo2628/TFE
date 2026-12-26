@@ -3126,6 +3126,14 @@ tests/
   screen, clipped by `<main>`'s `overflow-x: clip` so nothing scrolled to
   show it. Write `minmax(min(320px, 100%), 1fr)`. 56 grids had it;
   `tests/JS/gridOverflow.test.mjs` fails on a new one (Nov 2026).
+- Never add a background ping (analytics, error reports) without listing its
+  path in `ReadOnlySession::PATHS`. Laravel saves the whole session at the end
+  of every request, so a ping overlapping the planner's hand-off wrote back
+  its older copy and the visitor's trip was lost at sign-up (Dec 2026).
+- Never write `throttle:30,1` without a name (`throttle:30,1,plan-handoff`).
+  Unnamed limits share ONE counter per person or address, so loading the
+  planner used up a visitor's allowance to book. Guarded by
+  `RouteThrottleTest` (Dec 2026).
 - Never edit `StadiumImageService::normalize()`/`matches()` without editing
   their mirrors in `resources/js/Data/stadiumImages.js` in the same commit —
   the two sides index the same shared map, so a drift means the server

@@ -76,11 +76,11 @@ Route::middleware('auth')->group(function () {
         ->name('verification.notice');
 
     Route::get('verify-email/{id}/{hash}', VerifyEmailController::class)
-        ->middleware(['signed', 'throttle:6,1'])
+        ->middleware(['signed', 'throttle:6,1,verify-email'])
         ->name('verification.verify');
 
     Route::post('email/verification-notification', [EmailVerificationNotificationController::class, 'store'])
-        ->middleware('throttle:6,1')
+        ->middleware('throttle:6,1,verify-email-send')
         ->name('verification.send');
 
     Route::get('confirm-password', [ConfirmablePasswordController::class, 'show'])
@@ -93,7 +93,7 @@ Route::middleware('auth')->group(function () {
     Route::get('confirm-passkey/options', [WebAuthnConfirmController::class, 'options'])
         ->name('passkey.confirm.options');
     Route::post('confirm-passkey', [WebAuthnConfirmController::class, 'confirm'])
-        ->middleware('throttle:10,1')->name('passkey.confirm');
+        ->middleware('throttle:10,1,passkey-confirm')->name('passkey.confirm');
 
     Route::put('password', [PasswordController::class, 'update'])->name('password.update');
 
