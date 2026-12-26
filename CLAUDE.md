@@ -68,6 +68,11 @@ npm run test:e2e        # Playwright smoke, against a seeded app on :8000
                         # (here: PW_CHROMIUM_PATH=/opt/pw-browsers/chromium-1194/chrome-linux/chrome)
 ```
 
+Dependencies: `.github/workflows/audit.yml` checks both lock files weekly and
+on every pull request that changes one. It is separate from the test workflow
+so that a new advisory cannot block a deploy. Dependabot opens the weekly
+patch/minor updates (`.github/dependabot.yml`).
+
 Windows/WAMP first-run: `start-dev.bat` (or `.ps1`) handles composer install +
 npm install --legacy-peer-deps + migrate --seed.
 

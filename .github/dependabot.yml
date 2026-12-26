@@ -1,0 +1,29 @@
+# One pull request a week for PHP and one for JavaScript, patch and minor
+# versions only. Major versions are planned by hand.
+version: 2
+updates:
+  - package-ecosystem: composer
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 2
+    groups:
+      php:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # The kit moves together, in its own pull request.
+      - dependency-name: "okjt/*"
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 2
+    groups:
+      javascript:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@okjt/*"
+      # Must match the browser the tests run on (see test.yml).
+      - dependency-name: "@playwright/test"
