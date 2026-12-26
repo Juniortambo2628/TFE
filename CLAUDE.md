@@ -1850,7 +1850,9 @@ challenge, POST = assertion), which is why a browser console only ever says
 
 - **Two-factor recovery codes** (Dec 2026): 8, shown once (after set-up and
   from Security → New codes, which asks for a current app code), each works
-  once at the challenge. Both kinds of code share the one attempt limit. The
+  once at the challenge. Both kinds of code share the one attempt limit. Turning
+  two-factor off takes one of those codes too, and set-up is refused while it
+  is on (it would swap the authenticator). The
   challenge finishes like the other two sign-ins (login history, alert, the
   role's own dashboard).
 

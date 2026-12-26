@@ -88,6 +88,8 @@ export default function AccountSecurity({
     const [appCodeError, setAppCodeError] = useState('');
     const [copied, setCopied] = useState(false);
     const [confirmDisable2FA, setConfirmDisable2FA] = useState(false);
+    const [disableCode, setDisableCode] = useState('');
+    const [disableError, setDisableError] = useState('');
     const [passkeyToDelete, setPasskeyToDelete] = useState(null);
     const [isRegisteringPasskey, setIsRegisteringPasskey] = useState(false);
 
@@ -115,6 +117,8 @@ export default function AccountSecurity({
 
     const toggle2FA = () => {
         if (securitySettings.two_factor_enabled) {
+            setDisableCode('');
+            setDisableError('');
             setConfirmDisable2FA(true);
             return;
         }
@@ -129,13 +133,15 @@ export default function AccountSecurity({
         });
     };
 
-    const handleDisable2FA = () => {
-        router.post(route(routeNames.twoFactor), {}, {
+    const handleDisable2FA = (e) => {
+        e.preventDefault();
+        router.post(route(routeNames.twoFactor), { code: disableCode }, {
             preserveScroll: true,
             onSuccess: () => {
                 setConfirmDisable2FA(false);
                 setSuccessMessage('Two-factor authentication disabled');
             },
+            onError: (errs) => setDisableError(errs.disable_code || errs.code || 'That did not work. Please try again.'),
         });
     };
 
@@ -663,15 +669,53 @@ export default function AccountSecurity({
                 onButtonClick={() => { setSuccessMessage(''); setErrorMessage(''); }}
             />
 
-            <ConfirmationDialog
+            {/* Turning it off asks for a code, so an open session is not
+                enough to take the second factor off the account. */}
+            <TfeModal
                 open={confirmDisable2FA}
-                onOpenChange={setConfirmDisable2FA}
-                title="Disable 2FA?"
-                description="Are you sure you want to disable 2FA? This will make your account less secure."
-                onConfirm={handleDisable2FA}
-                confirmText="Disable"
-                variant="destructive"
-            />
+                onClose={() => setConfirmDisable2FA(false)}
+                closeOnBackdrop={false}
+                fit
+                size="sm"
+                label="Security"
+                title="Turn off two-factor"
+                tabs={[{ id: 'disable', label: 'Turn off', icon: 'fas fa-shield-halved' }]}
+                heading="Turn off two-factor?"
+                subheading="Your account will be less secure: a password or passkey alone will sign you in."
+                footer={(
+                    <>
+                        <button type="button" className="tfe-btn" onClick={() => setConfirmDisable2FA(false)}>
+                            Cancel
+                        </button>
+                        <button type="submit" form="disable-2fa-form" className="tfe-btn tfe-btn--filled">
+                            Turn off
+                        </button>
+                    </>
+                )}
+            >
+                <form id="disable-2fa-form" onSubmit={handleDisable2FA}>
+                    <ModalRow
+                        title="Your code"
+                        desc="The 6-digit code your app is showing, or one of your recovery codes."
+                        htmlFor="disable-2fa-code"
+                        stacked
+                    >
+                        <input
+                            id="disable-2fa-code"
+                            type="text"
+                            autoComplete="one-time-code"
+                            className="tfe-input"
+                            maxLength="40"
+                            value={disableCode}
+                            onChange={(e) => setDisableCode(e.target.value)}
+                            required
+                            data-autofocus
+                            aria-describedby={disableError ? 'disable-2fa-error' : undefined}
+                        />
+                        {disableError && <div id="disable-2fa-error" role="alert" className="tfe-form-error">{disableError}</div>}
+                    </ModalRow>
+                </form>
+            </TfeModal>
 
             <ConfirmationDialog
                 open={!!passkeyToDelete}
