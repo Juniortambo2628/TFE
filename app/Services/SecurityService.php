@@ -2,11 +2,14 @@
 
 namespace App\Services;
 
+use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Models\LoginHistory;
 use App\Models\UserSecuritySetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rules\Password;
 
 class SecurityService
@@ -44,6 +47,7 @@ class SecurityService
         $securityData = [
             'two_factor_enabled' => $settings->two_factor_enabled,
             'login_notifications' => $settings->login_notifications,
+            'recovery_codes_left' => $settings->two_factor_enabled ? $this->twoFactorService->recoveryCodesLeft($settings) : null,
             'last_password_change' => $settings->last_password_change?->diffForHumans() ?? 'Never',
         ];
 
@@ -128,12 +132,44 @@ class SecurityService
         $user = $request->user();
 
         if ($this->twoFactorService->verifyCode($request->secret, $request->code)) {
-            $this->twoFactorService->enable($user, $request->secret);
+            $codes = $this->twoFactorService->enable($user, $request->secret);
 
-            return back()->with('success', 'Two-factor authentication enabled successfully!');
+            return back()
+                ->with('success', 'Two-factor authentication enabled successfully!')
+                ->with('two_factor_recovery_codes', $codes);
         }
 
         return back()->withErrors(['two_factor_code' => 'Invalid verification code. Please try again.']);
+    }
+
+    /**
+     * New recovery codes, for a current code from the authenticator app: an
+     * unattended open session must not be enough to walk away with them. It
+     * shares the sign-in challenge's limit, since it checks the same code.
+     */
+    public function newRecoveryCodes(Request $request): RedirectResponse
+    {
+        $request->validate(['code' => 'required|string|max:20']);
+
+        $user = $request->user();
+        $settings = UserSecuritySetting::where('user_id', $user->id)->first();
+        abort_unless($settings?->two_factor_enabled, 404);
+
+        $key = 'two-factor:'.$user->id;
+        if (RateLimiter::tooManyAttempts($key, TwoFactorChallengeController::MAX_ATTEMPTS)) {
+            return back()->withErrors(['recovery_code' => 'Too many wrong codes. Try again in '
+                .max(1, (int) ceil(RateLimiter::availableIn($key) / 60)).' minute(s).']);
+        }
+
+        if (! $this->twoFactorService->verifyCode(Crypt::decryptString($settings->two_factor_secret), $request->code)) {
+            RateLimiter::hit($key, TwoFactorChallengeController::LOCK_SECONDS);
+
+            return back()->withErrors(['recovery_code' => 'That code is not right. Use the one your app is showing now.']);
+        }
+
+        RateLimiter::clear($key);
+
+        return back()->with('two_factor_recovery_codes', $this->twoFactorService->replaceRecoveryCodes($user));
     }
 
     /**

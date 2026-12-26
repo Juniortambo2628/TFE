@@ -1831,6 +1831,12 @@ challenge, POST = assertion), which is why a browser console only ever says
   and routinely longer once base64url-encoded — on MySQL that truncated or
   errored, after which the browser's full-length ID matched no stored row.
 
+- **Two-factor recovery codes** (Dec 2026): 8, shown once (after set-up and
+  from Security → New codes, which asks for a current app code), each works
+  once at the challenge. Both kinds of code share the one attempt limit. The
+  challenge finishes like the other two sign-ins (login history, alert, the
+  role's own dashboard).
+
 Regression coverage: `tests/Feature/Auth/WebAuthnLoginTest.php` builds real
 ECDSA assertions rather than fixtures.
 

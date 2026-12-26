@@ -140,6 +140,8 @@ class HandleInertiaRequests extends Middleware
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
                 'two_factor_setup' => $request->session()->get('two_factor_setup'),
+                // Shown once, right after they are made.
+                'two_factor_recovery_codes' => $request->session()->get('two_factor_recovery_codes'),
                 'two_factor_code' => $request->session()->get('two_factor_code'),
                 'tournament_refresh_output' => $request->session()->get('tournament_refresh_output'),
                 // The id of a just-saved plan that still needs its school
