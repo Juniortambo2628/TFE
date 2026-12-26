@@ -77,7 +77,7 @@ export default function ShareModal({ isOpen, onClose, shareType, shareId, shareC
             },
             onError: (errors) => {
                 console.error('Share error:', errors);
-                toast.error('Failed to share. Please try again.');
+                toast.error(errors.share || 'Failed to share. Please try again.');
             },
         });
     };

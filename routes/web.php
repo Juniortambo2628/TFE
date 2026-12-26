@@ -57,9 +57,9 @@ use App\Http\Controllers\Partner\PricingController;
 use App\Http\Controllers\Partner\TicketController as PartnerTicketController;
 use App\Http\Controllers\PartnerHubController;
 use App\Http\Controllers\PushSubscriptionController;
+use App\Http\Controllers\QuoteDocumentController;
 use App\Http\Controllers\SandboxBankController;
 use App\Http\Controllers\SerpApiController;
-use App\Http\Controllers\TestimonialController;
 use App\Http\Controllers\TripPlannerController;
 use App\Http\Middleware\PublicPageCopy;
 use Illuminate\Http\Request;
@@ -92,7 +92,8 @@ Route::middleware(PublicPageCopy::class)->group(function () {
     Route::get('/services', [HomeController::class, 'services'])->name('services');
     Route::get('/news', [HomeController::class, 'news'])->name('news');
     Route::get('/contact', [HomeController::class, 'contact'])->name('contact');
-    Route::post('/contact', [HomeController::class, 'contactStore'])->name('contact.store');
+    Route::post('/contact', [HomeController::class, 'contactStore'])
+        ->middleware('throttle:5,1,contact')->name('contact.store');
 
     // Public single-view tournament pages (recap for past, plan-your-trip for
     // upcoming). Reached by slug, e.g. /tournaments/afcon-2027.
@@ -142,9 +143,10 @@ Route::middleware('auth')->group(function () {
     })->name('profile.privacy');
 });
 
-Route::get('/testimonials', [TestimonialController::class, 'index']);
-Route::post('/testimonials', [TestimonialController::class, 'store']);
-Route::post('/analytics/track', [AnalyticsController::class, 'track'])->name('analytics.track');
+// The document attached to a quote: the fan's, its partner's or an admin's.
+Route::middleware('auth')->get('/budgets/{budget}/document', QuoteDocumentController::class)->name('budgets.document');
+Route::post('/analytics/track', [AnalyticsController::class, 'track'])
+    ->middleware('throttle:60,1,analytics')->name('analytics.track');
 // Browser error reports (Sprint 69). Throttled per IP: one broken page in a
 // render loop must not fill the disk.
 // Open a bell notification — any signed-in role (Sprint 70).
@@ -262,7 +264,8 @@ Route::middleware(['auth', 'verified'])->prefix('fan')->name('fan.')->group(func
     Route::get('/events', [EventController::class, 'index'])->name('events');
     Route::get('/security', [SecurityController::class, 'index'])->name('security');
     Route::get('/contact', [ContactController::class, 'index'])->name('contact');
-    Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
+    Route::post('/contact', [ContactController::class, 'store'])
+        ->middleware('throttle:5,1,fan-contact')->name('contact.store');
 
     // Ticketing (Sprint 46)
     Route::get('/tickets', [FanTicketController::class, 'index'])->name('tickets.index');

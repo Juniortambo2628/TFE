@@ -70,6 +70,10 @@ class ShareController extends Controller
         // Verify the post/story exists
         if ($shareType === 'post') {
             $shareable = Post::findOrFail($shareId);
+            abort_unless($shareable->isVisibleTo($user), 404);
+            if (! $shareable->isShareableBy($user)) {
+                return back()->withErrors(['share' => 'Only public posts can be shared.']);
+            }
             $shareUrl = route('fan.feed.post.show', $shareId);
             $shareContent = substr($shareable->content, 0, 100);
         } else {
@@ -109,8 +113,9 @@ class ShareController extends Controller
                     $tribe = Tribe::findOrFail($recipient['id']);
 
                     // Check permissions
-                    if ($tribe->privacy === 'private' && ! $tribe->hasMember($user)) {
-                        $errors[] = "You don't have permission to share to {$tribe->name}";
+                    if ($tribe->privacy !== 'public' && ! $tribe->hasMember($user)) {
+                        // Not named: an invite-only tribe is not listed anywhere.
+                        $errors[] = 'You can only share to public tribes and tribes you belong to.';
 
                         continue;
                     }
@@ -144,7 +149,9 @@ class ShareController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            return back()->withErrors(['share' => 'Failed to share: '.$e->getMessage()]);
+            report($e);
+
+            return back()->withErrors(['share' => 'That could not be shared. Please try again.']);
         }
     }
 }

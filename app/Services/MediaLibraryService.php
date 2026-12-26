@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\MediaAsset;
+use App\Support\UploadType;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -49,8 +50,9 @@ class MediaLibraryService
     public function store(UploadedFile $file, string $folder = 'assets/uploads', ?int $userId = null): MediaAsset
     {
         $userId ??= auth()->id();
-        $extension = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: 'bin');
-        $kind = in_array($extension, self::VIDEO_EXTENSIONS, true) ? 'video' : 'image';
+        // From the content, never from the browser's file name (UploadType).
+        $extension = UploadType::extension($file);
+        $kind = UploadType::isVideo($file) ? 'video' : 'image';
         $path = $folder.'/'.uniqid('m_', true).'.'.$extension;
 
         [$width, $height] = [null, null];
@@ -85,7 +87,7 @@ class MediaLibraryService
             'path' => $path,
             'url' => Storage::disk('public')->url($path),
             'name' => $file->getClientOriginalName() ?: basename($path),
-            'mime' => $file->getClientMimeType(),
+            'mime' => UploadType::mime($file),
             'kind' => $kind,
             'size' => Storage::disk('public')->size($path),
             'width' => $width,

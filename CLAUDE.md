@@ -80,7 +80,9 @@ Seeded by `DemoPartnerSeeder` + `DemoFinancePartnerSeeder` +
 **The deploy seeds automatically (Sprint 63)**, so these accounts now exist
 wherever the app is deployed. The password below is the DEFAULT — set
 `DEMO_ACCOUNT_PASSWORD` in the production `.env` and every seeded account
-uses that instead (`DemoCredentials::password()`, wired through
+uses that instead, including accounts seeded earlier with the default
+(`tfe:secure-demo-accounts`, run by the deploy, which stops without it;
+`DemoCredentials::password()`, wired through
 `config('app.demo_account_password')`). Leave it unset on a reachable site
 and `password` is a known credential for `admin@tfe.com`.
 
@@ -3104,6 +3106,21 @@ tests/
   Fit each footprint axis against the field of view it actually spans (length →
   horizontal, width → vertical) and re-frame on resize, or the bowl sits small
   in a lot of sky (Sprint 57).
+- Never name a stored upload from `getClientOriginalExtension()` or
+  `getClientOriginalName()`. Use `App\Support\UploadType` (or `->store()`),
+  which reads the content; `mimes:` says nothing about the name (Dec 2026).
+- Never list or open a `Post` for a person without `visibleTo($user)` /
+  `isVisibleTo($user)`. "Friends" means both follow each other; "tribe" means
+  they share one (Dec 2026).
+- Never add a seeded account without adding its email to
+  `DemoCredentials::EMAILS`: the deploy moves those off the default password
+  (`tfe:secure-demo-accounts`), and stops when none is configured (Dec 2026).
+- Never add a `users` column without putting it in `User::PRIVATE` or in
+  `UserPrivacyTest`'s public list. A user attached to a message or post is
+  sent whole to other people's browsers; only `auth.user` gets the private
+  fields back (Dec 2026).
+- Never store a file about a person on the public disk. A partner's quote
+  document is on `local`, read through `QuoteDocumentController` (Dec 2026).
 - Never give a listing card its photo as a floating `thumb`. On a phone the
   92px thumbnail sat on the title and description. A listing's image is
   the card's `cover` (background) with the text over it; `accent-card.css`
