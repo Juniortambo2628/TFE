@@ -76,7 +76,6 @@ export default function CalculatorResults({
     selectedFlight, selectedHotel, realFlightPrice, realHotelPrice,
     pricing, tournament, venueImageFor, venueBowls,
     financePartners, savedBudgets,
-    saving, onReset, onViewItinerary, onSave,
 }) {
     const firstMatch = selectedMatches[0];
     const stadiumBg = (firstMatch && venueImageFor(firstMatch.venue)) || '/assets/img/backdrops/stadium-sideview.jpg';
@@ -97,17 +96,7 @@ export default function CalculatorResults({
     const revised = budgetToEdit?.partner_cost > 0 && budgetToEdit.partner_status === 'modified';
 
     return (
-        <div className="section-card result-card">
-            <div className="section-header">
-                <div className="section-icon">
-                    <i className="fas fa-chart-pie"></i>
-                </div>
-                <div>
-                    <h3>Estimated Breakdown</h3>
-                    <p className="section-subtitle">Detailed cost analysis</p>
-                </div>
-            </div>
-
+        <div className="result-card">
             <div className="result-total">
                 {(selectedFlight || selectedHotel) && (
                     <div className="result-real-prices">
@@ -126,7 +115,7 @@ export default function CalculatorResults({
                 {revised ? (
                     <div className="partner-revised-cost mb-3">
                         <div className="tfe-pill tfe-pill--pending mb-2">
-                            <i className="fas fa-certificate me-2"></i>PARTNER REVISED PROPOSAL
+                            <i className="fas fa-certificate me-2"></i>Your partner's new price
                         </div>
                         <h2 className="partner-revised-cost__value">
                             {formatMoney(budgetToEdit.partner_cost, budgetToEdit.currency || currency)}
@@ -238,22 +227,6 @@ export default function CalculatorResults({
                 </div>
                 <ItineraryMap venues={(tournament && tournament.venues) || []} selectedMatches={selectedMatches} />
             </section>
-
-            <div className="d-flex flex-wrap gap-3 mt-4">
-                <button type="button" className="tfe-btn flex-fill" onClick={onReset}>
-                    <i className="fas fa-redo me-2"></i>Start Over
-                </button>
-                <button type="button" className="tfe-btn flex-fill" onClick={onViewItinerary}>
-                    <i className="fas fa-file-alt me-2"></i>View Itinerary
-                </button>
-                <button type="button" className="tfe-btn tfe-btn--filled flex-fill" onClick={onSave} disabled={saving}>
-                    {saving ? (
-                        <><i className="fas fa-spinner fa-spin me-2"></i>Saving...</>
-                    ) : (
-                        <><i className="fas fa-save me-2"></i>Save Itinerary</>
-                    )}
-                </button>
-            </div>
         </div>
     );
 }

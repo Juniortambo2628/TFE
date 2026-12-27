@@ -7,6 +7,7 @@ use App\Models\Listing;
 use App\Models\PartnerProfile;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Inertia\Inertia;
 
 /**
@@ -134,19 +135,14 @@ class PartnerController extends Controller
         // Profile-level fields
         $profile = PartnerProfile::firstOrNew(['user_id' => $user->id]);
         $wasPublic = (bool) $profile->is_public;
-        $profile->fill(array_filter([
-            'display_name' => $validated['display_name'] ?? null,
-            'tagline' => $validated['tagline'] ?? null,
-            'about' => $validated['about'] ?? null,
-            'hero_image' => $validated['hero_image'] ?? null,
-            'logo_url' => $validated['logo_url'] ?? null,
-            'theme_accent' => $validated['theme_accent'] ?? null,
-            'stats' => $validated['stats'] ?? null,
-            'service_tags' => $validated['service_tags'] ?? null,
-            'contact_email' => $validated['contact_email'] ?? null,
-            'contact_phone' => $validated['contact_phone'] ?? null,
-            'website_url' => $validated['website_url'] ?? null,
-        ], fn ($v) => $v !== null));
+        // Only what was sent, and an emptied field is emptied: a filter on
+        // null cannot tell "cleared" from "not sent" (Sprint 56).
+        $profile->fill(Arr::only($validated, [
+            'tagline', 'about', 'hero_image', 'logo_url', 'stats', 'service_tags',
+            'contact_email', 'contact_phone', 'website_url',
+        ]));
+        // These two are never empty: a page needs a name and a colour.
+        $profile->fill(array_filter(Arr::only($validated, ['display_name', 'theme_accent'])));
 
         if ($request->has('is_public')) {
             $profile->is_public = (bool) $validated['is_public'];

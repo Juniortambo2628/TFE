@@ -6,6 +6,7 @@ use App\Support\SafeMail;
 use Database\Factories\UserFactory;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -124,6 +125,33 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function institutionProfile()
     {
         return $this->hasOne(InstitutionProfile::class);
+    }
+
+    /**
+     * The four kinds of account, each person in exactly one. The admin's
+     * counts, charts and filters all read this, so they cannot disagree.
+     */
+    public const KINDS = ['fan', 'partner', 'institution', 'admin'];
+
+    public function scopeOfKind(Builder $query, string $kind): Builder
+    {
+        return match ($kind) {
+            'admin' => $query->where('is_admin', true),
+            'partner' => $query->where('is_admin', false)->where('is_partner', true),
+            'institution' => $query->where('is_admin', false)->where('is_partner', false)->where('account_type', 'institution'),
+            'fan' => $query->where('is_admin', false)->where('is_partner', false)->where('account_type', '!=', 'institution'),
+        };
+    }
+
+    /** One of KINDS. */
+    public function kind(): string
+    {
+        return match (true) {
+            (bool) $this->is_admin => 'admin',
+            (bool) $this->is_partner => 'partner',
+            $this->isInstitution() => 'institution',
+            default => 'fan',
+        };
     }
 
     /**

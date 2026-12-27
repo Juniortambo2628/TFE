@@ -25,11 +25,15 @@ class AnalyticsController extends Controller
 {
     public function index()
     {
-        $signups30d = User::select(DB::raw('DATE(created_at) as date'), DB::raw('count(*) as count'))
-            ->where('created_at', '>=', now()->subDays(30))
-            ->groupBy('date')
-            ->orderBy('date')
-            ->get();
+        // Every day has a point: one with no sign-ups is a zero, not a gap.
+        $perDay = User::ofKind('fan')
+            ->where('created_at', '>=', today()->subDays(29))
+            ->pluck('created_at')
+            ->countBy(fn ($at) => $at->toDateString());
+        $signups30d = collect(range(29, 0))->map(fn (int $ago) => [
+            'date' => today()->subDays($ago)->format('M j'),
+            'count' => $perDay[today()->subDays($ago)->toDateString()] ?? 0,
+        ]);
 
         $referralsByPartner = collect([
             'ticket_purchases' => TicketPurchase::query()
@@ -55,8 +59,8 @@ class AnalyticsController extends Controller
         ]);
 
         $stats = [
-            'total_fans' => User::where('is_admin', false)->where('is_partner', false)->count(),
-            'new_fans_30d' => User::where('is_admin', false)->where('is_partner', false)
+            'total_fans' => User::ofKind('fan')->count(),
+            'new_fans_30d' => User::ofKind('fan')
                 ->where('created_at', '>=', now()->subDays(30))->count(),
             'active_partners' => User::where('is_partner', true)->where('verification_status', 'verified')->count(),
             'active_listings' => Listing::where('is_active', true)->where('moderation_status', 'approved')->count(),

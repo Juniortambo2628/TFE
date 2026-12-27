@@ -17,6 +17,7 @@
 @import './tailwind-v3-palette.css';
 /* The OKJT kit's colours (generated from okjt.config.js: npm run theme). */
 @import './okjt-theme.css';
+@import '@okjt/dashboard/glass.css';
 @config '../../tailwind.config.js';
 
   :root {
@@ -91,7 +92,10 @@ body {
 /* source(none): scan only the `content` list in tailwind.config.js, as v3 did.
    v4's automatic detection reads the whole project, and with <html class="dark">
    the dark: variants it found elsewhere would start to apply. */
-/* The OKJT kit's components (the institution dashboard's shell). */
+/* Screens wide and tall enough for a kit page to fit the window, with only
+   its card scrolling. The kit's classes use `fit:`; a project defines it. */
+@custom-variant fit (@media (min-width: 1024px) and (min-height: 640px));
+/* The OKJT kit's components (the dashboards' shell). */
 @source '../../node_modules/@okjt/ui/dist';
 @source '../../node_modules/@okjt/dashboard/dist';
 @tailwind utilities source(none);

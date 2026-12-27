@@ -12,7 +12,7 @@ import { useTournament } from '@/Context/TournamentContext';
 
 const REGISTER_STEPS = [
     { title: 'Personal Info', icon: 'fas fa-user' },
-    { title: 'Team Support', icon: 'fas fa-shield-halved' },
+    { title: 'Team Support', icon: 'fas fa-shield-alt' },
     { title: 'Consent', icon: 'fas fa-file-signature' },
 ];
 const totalSteps = REGISTER_STEPS.length;

@@ -38,32 +38,6 @@ export function SkeletonText({ lines = 3, className = '' }) {
     );
 }
 
-/** The dashboard hero band that opens nearly every role page. */
-export function SkeletonHero() {
-    return (
-        <div className="tfe-skeleton-hero" aria-hidden="true">
-            <Skeleton height={14} width={180} />
-            <Skeleton height={30} width="46%" />
-            <Skeleton height={14} width="62%" />
-        </div>
-    );
-}
-
-/** A row of `.tfe-tile` stat cards. */
-export function SkeletonTiles({ count = 4 }) {
-    return (
-        <div className="tfe-stat-grid" aria-hidden="true">
-            {Array.from({ length: count }).map((_, i) => (
-                <div className="tfe-skeleton-tile" key={i}>
-                    <Skeleton height={32} width={32} radius={10} />
-                    <Skeleton height={26} width="55%" />
-                    <Skeleton height={11} width="75%" />
-                </div>
-            ))}
-        </div>
-    );
-}
-
 /** A `.tfe-slab`-shaped content card with an optional header. */
 export function SkeletonSlab({ lines = 4, header = true, height }) {
     return (
@@ -79,7 +53,7 @@ export function SkeletonSlab({ lines = 4, header = true, height }) {
     );
 }
 
-/** A card grid, matching the ListingGrid default view. */
+/** A card grid, the shape of a list's card view. */
 export function SkeletonCards({ count = 6 }) {
     return (
         <div className="tfe-skeleton-cards" aria-hidden="true">
@@ -108,28 +82,6 @@ export function SkeletonTable({ rows = 6, cols = 4 }) {
                     ))}
                 </div>
             ))}
-        </div>
-    );
-}
-
-/** The SplitEditorLayout shape: form column + sticky preview column. */
-export function SkeletonSplitEditor() {
-    return (
-        <div className="tfe-split-grid" aria-hidden="true">
-            <div className="tfe-editor-stack">
-                <SkeletonSlab lines={5} />
-                <SkeletonSlab lines={3} />
-            </div>
-            <div>
-                <div className="tfe-split-preview">
-                    <Skeleton height={11} width={90} />
-                    <div className="tfe-skeleton-slab">
-                        <Skeleton circle width={72} height={72} style={{ margin: '0 auto 14px' }} />
-                        <Skeleton height={15} width="60%" style={{ margin: '0 auto 8px' }} />
-                        <Skeleton height={11} width="45%" style={{ margin: '0 auto' }} />
-                    </div>
-                </div>
-            </div>
         </div>
     );
 }

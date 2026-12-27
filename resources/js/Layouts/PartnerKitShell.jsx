@@ -1,8 +1,7 @@
 import React, { useMemo } from 'react';
 import { usePage } from '@inertiajs/react';
 import KitShell from './KitShell';
-import { PARTNER_ROLE_LABEL, PARTNER_TABS, partnerMenu } from '@/Components/Partner/Sidebar';
-import '../../css/partner/dashboard.css';
+import { PARTNER_ROLE_LABEL, PARTNER_TABS, partnerMenu } from '@/Components/Partner/menu';
 
 /**
  * A partner's dashboard on the OKJT kit's shell (kit migration phase 4, the

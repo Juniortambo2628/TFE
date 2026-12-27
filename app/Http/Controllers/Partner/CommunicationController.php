@@ -47,12 +47,14 @@ class CommunicationController extends Controller
             return [
                 'budget_id' => $budget->id,
                 'reference_id' => $budget->reference_id,
+                'fan_name' => $budget->user?->name,
                 'status' => $budget->partner_status,
                 'total_cost' => $budget->partner_cost ?? $budget->total_cost,
-                'match_count' => $budget->match_count,
+                'currency' => $budget->currency ?: 'USD',
+                'match_count' => count($budget->match_ids ?? []),
                 'messages' => $messages,
                 'unread_count' => $messages->where('sender_type', 'fan')->where('is_read', false)->count(),
-                'last_message_at' => $messages->last()?->created_at ?? $budget->updated_at->diffForHumans(),
+                'last_message_at' => $messages->last()['created_at'] ?? $budget->updated_at->diffForHumans(),
             ];
         })->filter(function ($thread) {
             // Only show threads with messages or pending requests
@@ -95,7 +97,7 @@ class CommunicationController extends Controller
             'is_read' => false,
         ]);
 
-        return back()->with('success', 'Message sent successfully!');
+        return back()->with('success', 'Message sent.');
     }
 
     /**
@@ -110,6 +112,6 @@ class CommunicationController extends Controller
             ->where('is_read', false)
             ->update(['is_read' => true]);
 
-        return back()->with('success', 'Messages marked as read');
+        return back();
     }
 }

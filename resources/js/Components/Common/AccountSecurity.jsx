@@ -1,55 +1,30 @@
 import React, { useState } from 'react';
-import { useForm, router, usePage } from '@inertiajs/react';
+import { useForm, router } from '@inertiajs/react';
 import ModalRow from '@/Components/Common/ModalRow';
 import TfeModal from '@/Components/Common/TfeModal';
 import { startRegistration } from '@simplewebauthn/browser';
-import DashboardHero from '@/Components/Common/DashboardHero';
-import SplitEditorLayout from '@/Components/Common/SplitEditorLayout';
-import IdentityPreview from '@/Components/Common/IdentityPreview';
+import { AdminRecordTable } from '@okjt/dashboard';
+import DashboardPage from '@/Components/Common/DashboardPage';
+import { DashboardSection } from '@/Components/Common/DashboardBlocks';
+import { FieldGrid, SaveBar } from '@/Components/Common/FormFields';
+import { EmptyRecords, Figures, Pill } from '@/Components/Common/RecordsPage';
 import StatusDialog from '@/Components/Common/StatusDialog';
 import ConfirmationDialog from '@/Components/ConfirmationDialog';
-import { formatDate } from '@/lib/utils';
+import { formatDate, formatNumber } from '@/lib/utils';
 
 /**
- * AccountSecurity — the ONE account-security surface, for every role
- * (Sprint 53).
+ * AccountSecurity: the ONE account-security page, for every role (Sprint 53).
+ * The role pages are ten-line wrappers that hand it their route names; the
+ * `webauthn.*` passkey routes are the same for everyone, so they are used
+ * directly. Never fork it per role: the partner copy that did ended up with
+ * buttons wired to routes that do not exist.
  *
- * There used to be a page per role. They shared a backend (one
- * `SecurityService`, one set of `security.*` actions) but nothing else: the
- * fan page had the real WebAuthn registration flow, confirmation dialogs and
- * primitives, while the partner page was a hand-rolled copy on
- * `partner-passkey-btn-*` classes, browser `confirm()` prompts, a password
- * form that posted to the PROFILE endpoint, and buttons wired to
- * `partner.security.2fa.enable` / `partner.passkeys.*` route names that do not
- * exist — every one of them threw the moment it was clicked.
- *
- * So the page is a component now, and the role pages are ten-line wrappers
- * that hand it their own route names. Passkeys are the exception: the
- * `webauthn.*` routes are global and identical for everyone, so they are
- * referenced directly rather than passed in.
- *
- * Sprint 56 gave it the same pass as the three profile pages:
- *
- *  - the password form moved out of the "Security preferences" card into its
- *    own, instead of unfolding between the toggles, and states the rule the
- *    server enforces before it rejects you;
- *  - the preview pane reads the `stats` the service has always sent. "Recent
- *    logins" was `loginHistory.length` — the ten rows the page fetched — so
- *    an account with 400 sign-ins reported 10, and failed attempts were
- *    counted server-side and shown nowhere;
- *  - the 2FA dialog no longer wears `admin-card-dark`, an admin-only class
- *    that left the QR panel shadcn-navy on the fan and partner pages;
- *  - and the passkey button's Bootstrap `spinner-border` (a component class
- *    the dashboards do not load) is a FontAwesome spinner that actually
- *    spins.
- *
- * @param {string}  role          'fan' | 'partner' | 'admin' — drives accent + hero.
  * @param {Object}  routes        Route NAMES for this role's security actions.
- * @param {Array}   breadcrumbs   Passed straight to DashboardHero.
- * @param {Object}  stats         SecurityService counters (logins, failures).
+ * @param {Array}   breadcrumbs   the kit hero's; an href is a PATH
+ * @param {Object}  stats         SecurityService's counters over every sign-in
+ *                                (loginHistory is only the latest ten).
  */
 export default function AccountSecurity({
-    role = 'fan',
     routes: routeNames,
     breadcrumbs = [{ label: 'Security' }],
     security_settings: securitySettings = {},
@@ -57,24 +32,8 @@ export default function AccountSecurity({
     passkeys = [],
     stats = {},
 }) {
-    const { auth } = usePage().props;
-    const user = auth?.user || {};
+    const passwordForm = useForm({ current_password: '', password: '', password_confirmation: '' });
 
-    const {
-        data: passData,
-        setData: setPassData,
-        post: passPost,
-        processing: passProcessing,
-        reset: passReset,
-        errors: passErrors,
-    } = useForm({
-        current_password: '',
-        password: '',
-        password_confirmation: '',
-    });
-
-    const [showPassForm, setShowPassForm] = useState(false);
-    const [successMessage, setSuccessMessage] = useState('');
     const [errorMessage, setErrorMessage] = useState('');
     const [show2FAModal, setShow2FAModal] = useState(false);
     // Kept here, not read from the flash: a mistyped code answers with an
@@ -95,11 +54,11 @@ export default function AccountSecurity({
 
     const handlePasswordChange = (e) => {
         e.preventDefault();
-        passPost(route(routeNames.password), {
+        passwordForm.post(route(routeNames.password), {
+            preserveScroll: true,
+            preserveState: true,
             onSuccess: () => {
-                passReset();
-                setShowPassForm(false);
-                setSuccessMessage('Password updated successfully!');
+                passwordForm.reset();
             },
         });
     };
@@ -111,7 +70,6 @@ export default function AccountSecurity({
             login_notifications: !securitySettings.login_notifications,
         }, {
             preserveScroll: true,
-            onSuccess: () => setSuccessMessage('Preference updated'),
         });
     };
 
@@ -139,7 +97,6 @@ export default function AccountSecurity({
             preserveScroll: true,
             onSuccess: () => {
                 setConfirmDisable2FA(false);
-                setSuccessMessage('Two-factor authentication disabled');
             },
             onError: (errs) => setDisableError(errs.disable_code || errs.code || 'That did not work. Please try again.'),
         });
@@ -206,7 +163,6 @@ export default function AccountSecurity({
                 preserveScroll: true,
                 onSuccess: () => {
                     setIsRegisteringPasskey(false);
-                    setSuccessMessage('Passkey registered successfully! You can now use it to sign in.');
                 },
                 onError: () => {
                     setIsRegisteringPasskey(false);
@@ -234,7 +190,6 @@ export default function AccountSecurity({
             preserveScroll: true,
             onSuccess: () => {
                 setPasskeyToDelete(null);
-                setSuccessMessage('Passkey removed successfully');
             },
         });
     };
@@ -242,299 +197,124 @@ export default function AccountSecurity({
     const twoFactorOn = !!securitySettings.two_factor_enabled;
     const codesLeft = securitySettings.recovery_codes_left ?? 0;
 
-    return (
-        <div className="pb-5">
-            <DashboardHero
-                role={role}
-                title="Account Security"
-                subtitle="Manage your password, login methods, and account safety."
-                breadcrumbs={breadcrumbs}
-            />
+    const signIn = () => (
+        <>
+            <ModalRow title="Two-factor sign-in" desc="Ask for a code from your phone as well as your password.">
+                <button
+                    type="button"
+                    className={`toggle-switch ${twoFactorOn ? 'active' : ''}`}
+                    onClick={toggle2FA}
+                    aria-pressed={twoFactorOn}
+                    aria-label="Toggle two-factor authentication"
+                />
+            </ModalRow>
+            {twoFactorOn && routeNames.recoveryCodes && (
+                <ModalRow
+                    title="Recovery codes"
+                    desc={codesLeft > 0
+                        ? `${codesLeft} left. Each one signs you in once if you lose your phone.`
+                        : 'You have none. Make some now, or losing your phone locks you out.'}
+                >
+                    <button type="button" className="tfe-btn tfe-btn--sm" onClick={() => openCodesDialog()}>
+                        <i className="fas fa-life-ring" aria-hidden="true" /> New codes
+                    </button>
+                </ModalRow>
+            )}
+            {routeNames.notifications && (
+                <ModalRow title="Sign-in alerts" desc="Tell you when somebody signs in to your account.">
+                    <button
+                        type="button"
+                        className={`toggle-switch ${securitySettings.login_notifications ? 'active' : ''}`}
+                        onClick={toggleLoginNotifications}
+                        aria-pressed={!!securitySettings.login_notifications}
+                        aria-label="Toggle login notifications"
+                    />
+                </ModalRow>
+            )}
 
-            <SplitEditorLayout
-                previewTitle="Account standing"
-                preview={(
-                    <>
-                        <IdentityPreview
-                            name={user.name}
-                            sub={user.email}
-                            avatar={user.avatar}
-                            badge={twoFactorOn ? 'Two-factor on' : 'Two-factor off'}
-                        />
-                        <div className="tfe-slab">
-                            <div className="tfe-slab__body">
-                                <div className="tfe-security-stat">
-                                    <span>Two-factor auth</span>
-                                    <span className={`tfe-pill ${twoFactorOn ? 'tfe-pill--approved' : 'tfe-pill--pending'}`}>
-                                        {twoFactorOn ? 'Enabled' : 'Disabled'}
-                                    </span>
-                                </div>
-                                <div className="tfe-security-stat">
-                                    <span>Passkeys</span>
-                                    <strong>{passkeys.length}</strong>
-                                </div>
-                                {/* `stats` comes from SecurityService and
-                                    counts every login ever recorded. This
-                                    used to read `loginHistory.length`, which
-                                    is the ten rows the page fetched — so an
-                                    account with 400 sign-ins reported 10, and
-                                    failed attempts, which the service also
-                                    counts, were never shown at all. */}
-                                <div className="tfe-security-stat">
-                                    <span>Sign-ins</span>
-                                    <strong>{stats.login_count ?? loginHistory.length}</strong>
-                                </div>
-                                <div className="tfe-security-stat">
-                                    <span>Failed attempts</span>
-                                    <strong className={stats.failed_logins > 0 ? 'text-danger' : undefined}>
-                                        {stats.failed_logins ?? 0}
-                                    </strong>
-                                </div>
-                                <div className="tfe-security-stat">
-                                    <span>Password changed</span>
-                                    <strong>{securitySettings.last_password_change || 'Never'}</strong>
-                                </div>
-                            </div>
-                        </div>
-                    </>
-                )}
-            >
-                <div className="tfe-editor-stack">
-                    {/* Security preferences + password */}
-                    <section className="tfe-slab">
-                        <div className="tfe-slab__header">
-                            <h3 className="tfe-slab__title">
-                                <i className="fas fa-lock me-2" aria-hidden="true" /> Security preferences
-                            </h3>
-                        </div>
-                        <div className="tfe-slab__body">
-                            <div className="tfe-setting-row">
+            <div className="dash-group">
+                <DashboardSection title="Passkeys" note="Your fingerprint, face or screen lock instead of a password">
+                    {passkeys.length > 0 ? passkeys.map((passkey, idx) => (
+                        <div key={passkey.id} className="passkey-row">
+                            <div className="d-flex align-items-center gap-3">
+                                <div className="passkey-row__glyph"><i className="fas fa-key" aria-hidden="true" /></div>
                                 <div>
-                                    <h4>Two-Factor Authentication</h4>
-                                    <p>Add an extra layer of security to your account.</p>
+                                    <div className="text-white fw-bold">{passkey.alias || `Passkey ${idx + 1}`}</div>
+                                    <div className="text-white-50 small">Added {formatDate(passkey.created_at) || 'on an unknown date'}</div>
                                 </div>
-                                <button
-                                    type="button"
-                                    className={`toggle-switch ${twoFactorOn ? 'active' : ''}`}
-                                    onClick={toggle2FA}
-                                    aria-pressed={twoFactorOn}
-                                    aria-label="Toggle two-factor authentication"
-                                />
                             </div>
-
-                            {twoFactorOn && routeNames.recoveryCodes && (
-                                <div className="tfe-setting-row">
-                                    <div>
-                                        <h4>Recovery codes</h4>
-                                        <p>
-                                            {codesLeft > 0
-                                                ? `${codesLeft} left. Each one signs you in once if you lose your phone.`
-                                                : 'You have none. Make some now, or losing your phone locks you out.'}
-                                        </p>
-                                    </div>
-                                    <button type="button" className="tfe-btn tfe-btn--sm" onClick={() => openCodesDialog()}>
-                                        <i className="fas fa-life-ring me-2" aria-hidden="true" /> New codes
-                                    </button>
-                                </div>
-                            )}
-
-                            {routeNames.notifications && (
-                                <div className="tfe-setting-row">
-                                    <div>
-                                        <h4>Login Notifications</h4>
-                                        <p>Get notified of new login attempts.</p>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        className={`toggle-switch ${securitySettings.login_notifications ? 'active' : ''}`}
-                                        onClick={toggleLoginNotifications}
-                                        aria-pressed={!!securitySettings.login_notifications}
-                                        aria-label="Toggle login notifications"
-                                    />
-                                </div>
-                            )}
-
-                        </div>
-                    </section>
-
-                    {/* Its own card (Sprint 56). The form used to unfold
-                        inside "Security preferences", between the toggles and
-                        the card's edge, so a three-field form with its own
-                        Cancel/Update row appeared in the middle of a list of
-                        switches. A password change is its own task. */}
-                    <section className="tfe-slab">
-                        <div className="tfe-slab__header">
-                            <h3 className="tfe-slab__title">
-                                <i className="fas fa-key me-2" aria-hidden="true" /> Password
-                            </h3>
-                            <span className="tfe-slab__title-sub">
-                                Last changed {securitySettings.last_password_change || 'never'}
-                            </span>
-                        </div>
-                        <div className="tfe-slab__body">
-                            {showPassForm ? (
-                                <form onSubmit={handlePasswordChange}>
-                                    <div className="tfe-form-field">
-                                        <label className="tfe-form-label" htmlFor="current-password">Current password</label>
-                                        <input
-                                            id="current-password"
-                                            type="password"
-                                            className="tfe-input"
-                                            autoComplete="current-password"
-                                            value={passData.current_password}
-                                            onChange={(e) => setPassData('current_password', e.target.value)}
-                                            required
-                                        />
-                                        {passErrors.current_password && <div className="tfe-form-error">{passErrors.current_password}</div>}
-                                    </div>
-                                    <div className="tfe-form-grid tfe-form-grid--2">
-                                        <div className="tfe-form-field">
-                                            <label className="tfe-form-label" htmlFor="new-password">New password</label>
-                                            <input
-                                                id="new-password"
-                                                type="password"
-                                                className="tfe-input"
-                                                autoComplete="new-password"
-                                                value={passData.password}
-                                                onChange={(e) => setPassData('password', e.target.value)}
-                                                required
-                                            />
-                                            {passErrors.password && <div className="tfe-form-error">{passErrors.password}</div>}
-                                        </div>
-                                        <div className="tfe-form-field">
-                                            <label className="tfe-form-label" htmlFor="confirm-password">Confirm new password</label>
-                                            <input
-                                                id="confirm-password"
-                                                type="password"
-                                                className="tfe-input"
-                                                autoComplete="new-password"
-                                                value={passData.password_confirmation}
-                                                onChange={(e) => setPassData('password_confirmation', e.target.value)}
-                                                required
-                                            />
-                                        </div>
-                                    </div>
-                                    {/* What the server actually enforces
-                                        (SecurityService: min 8, mixed case,
-                                        a number), said before it rejects you
-                                        rather than after. */}
-                                    <p className="tfe-form-help mt-2">
-                                        At least 8 characters, with upper and lower case and a number.
-                                    </p>
-                                    <div className="tfe-form-actions">
-                                        <button type="button" className="tfe-btn tfe-btn--sm" onClick={() => setShowPassForm(false)}>
-                                            Cancel
-                                        </button>
-                                        <button type="submit" className="tfe-btn tfe-btn--filled tfe-btn--sm" disabled={passProcessing}>
-                                            {passProcessing ? 'Updating…' : 'Update password'}
-                                        </button>
-                                    </div>
-                                </form>
-                            ) : (
-                                <div className="tfe-setting-row">
-                                    <div>
-                                        <h4>Change your password</h4>
-                                        <p>You will need your current password to set a new one.</p>
-                                    </div>
-                                    <button type="button" className="tfe-btn tfe-btn--sm" onClick={() => setShowPassForm(true)}>
-                                        <i className="fas fa-key me-2" aria-hidden="true" /> Change password
-                                    </button>
-                                </div>
-                            )}
-                        </div>
-                    </section>
-
-                    {/* Passkeys */}
-                    <section className="tfe-slab">
-                        <div className="tfe-slab__header">
-                            <h3 className="tfe-slab__title">
-                                <i className="fas fa-fingerprint me-2" aria-hidden="true" /> Passkeys &amp; biometrics
-                            </h3>
-                        </div>
-                        <div className="tfe-slab__body">
-                            <p className="tfe-form-help mb-3">
-                                Use your fingerprint, face, or screen lock to sign in securely without a password.
-                            </p>
-
-                            {passkeys.length > 0 ? (
-                                <div className="mb-3">
-                                    {passkeys.map((passkey, idx) => (
-                                        <div key={passkey.id} className="passkey-row">
-                                            <div className="d-flex align-items-center gap-3">
-                                                <div className="passkey-row__glyph"><i className="fas fa-key" /></div>
-                                                <div>
-                                                    <div className="text-white fw-bold">{passkey.alias || `Passkey ${idx + 1}`}</div>
-                                                    <div className="text-white-50 small">Added: {formatDate(passkey.created_at) || 'Unknown date'}</div>
-                                                </div>
-                                            </div>
-                                            <button
-                                                type="button"
-                                                className="tfe-btn tfe-btn--icon tfe-btn--sm"
-                                                onClick={() => setPasskeyToDelete(passkey.id)}
-                                                aria-label="Remove passkey"
-                                            >
-                                                <i className="fas fa-trash-alt" />
-                                            </button>
-                                        </div>
-                                    ))}
-                                </div>
-                            ) : (
-                                <div className="tfe-empty tfe-empty--inline">
-                                    <div className="tfe-empty__icon"><i className="fas fa-fingerprint" /></div>
-                                    <div className="tfe-empty__title">No passkeys registered yet</div>
-                                    <div className="tfe-empty__body">Secure your account with biometrics.</div>
-                                </div>
-                            )}
-
                             <button
                                 type="button"
-                                className="tfe-btn w-100 justify-content-center"
-                                onClick={registerPasskey}
-                                disabled={isRegisteringPasskey}
+                                className="tfe-btn tfe-btn--icon tfe-btn--sm"
+                                onClick={() => setPasskeyToDelete(passkey.id)}
+                                aria-label="Remove passkey"
                             >
-                                {/* `spinner-border` is a Bootstrap COMPONENT
-                                    class. Dashboards load Bootstrap's
-                                    utilities + grid only (Sprint 32), so it
-                                    rendered nothing at all — the button just
-                                    said "Registering…" with a blank space
-                                    where the spinner should be. */}
-                                {isRegisteringPasskey
-                                    ? <><i className="fas fa-spinner fa-spin" aria-hidden="true" /> Registering…</>
-                                    : <><i className="fas fa-plus" /> Register new passkey</>}
+                                <i className="fas fa-trash-alt" aria-hidden="true" />
                             </button>
                         </div>
-                    </section>
+                    )) : <p className="tfe-form-help">You have none yet.</p>}
+                    <button type="button" className="tfe-btn mt-3" onClick={registerPasskey} disabled={isRegisteringPasskey}>
+                        <i className={isRegisteringPasskey ? 'fas fa-spinner fa-spin' : 'fas fa-plus'} aria-hidden="true" />
+                        {isRegisteringPasskey ? 'Registering…' : 'Register new passkey'}
+                    </button>
+                </DashboardSection>
+            </div>
+        </>
+    );
 
-                    {/* Login history */}
-                    <section className="tfe-slab">
-                        <div className="tfe-slab__header">
-                            <h3 className="tfe-slab__title">
-                                <i className="fas fa-history me-2" aria-hidden="true" /> Login history
-                            </h3>
-                        </div>
-                        <div className="tfe-slab__body">
-                            {loginHistory.length > 0 ? loginHistory.map((login, idx) => (
-                                <div key={login.id ?? idx} className="login-row">
-                                    <div className="d-flex align-items-center gap-3">
-                                        <div className="login-row__glyph"><i className="fas fa-globe" /></div>
-                                        <div>
-                                            <div className="text-white fw-medium">{login.ip_address}</div>
-                                            <div className="text-white-50 small">{login.created_at}</div>
-                                        </div>
-                                    </div>
-                                    <span className={`tfe-pill ${login.successful === false ? 'tfe-pill--rejected' : 'tfe-pill--approved'}`}>
-                                        {login.successful === false ? 'Failed' : 'Success'}
-                                    </span>
-                                </div>
-                            )) : (
-                                <div className="tfe-empty tfe-empty--inline">
-                                    <div className="tfe-empty__body">No login history available.</div>
-                                </div>
-                            )}
-                        </div>
-                    </section>
-                </div>
-            </SplitEditorLayout>
+    const PASSWORD_FIELDS = [
+        { name: 'current_password', label: 'Current password', type: 'password', autoComplete: 'current-password', required: true, wide: true },
+        // What the server enforces (SecurityService), said before it refuses.
+        { name: 'password', label: 'New password', type: 'password', autoComplete: 'new-password', required: true, help: 'At least 8 characters, with upper and lower case and a number.' },
+        { name: 'password_confirmation', label: 'New password again', type: 'password', autoComplete: 'new-password', required: true },
+    ];
+
+    return (
+        <>
+            <DashboardPage
+                hero={{ title: 'Security', subtitle: 'How you sign in, and who has.', breadcrumbs }}
+                summary={<Figures items={[
+                    { label: 'Two-factor', value: twoFactorOn ? 'On' : 'Off' },
+                    { label: 'Passkeys', value: formatNumber(passkeys.length) },
+                    { label: 'Failed sign-ins', value: formatNumber(stats.failed_logins ?? 0), hint: `of ${formatNumber(stats.login_count ?? loginHistory.length)} in all` },
+                ]} />}
+                sectionsTitle="Security"
+                sections={[
+                    { id: 'sign-in', label: 'Signing in', icon: 'fa-lock', description: 'Two-factor, alerts and passkeys.', render: signIn },
+                    {
+                        id: 'password',
+                        label: 'Password',
+                        icon: 'fa-key',
+                        description: `Last changed: ${securitySettings.last_password_change || 'never'}.`,
+                        render: () => (
+                            <form id="password-form" onSubmit={handlePasswordChange}>
+                                <FieldGrid form={passwordForm} fields={PASSWORD_FIELDS} prefix="security" />
+                            </form>
+                        ),
+                        footer: <SaveBar form="password-form" processing={passwordForm.processing} dirty={passwordForm.isDirty} label="Change password" />,
+                    },
+                    {
+                        id: 'history',
+                        label: 'Sign-in history',
+                        icon: 'fa-clock-rotate-left',
+                        description: 'The latest attempts, newest first.',
+                        flush: true,
+                        render: () => (
+                            <AdminRecordTable
+                                label="Sign-in history"
+                                rows={loginHistory.map((l, i) => ({ ...l, id: l.id ?? i }))}
+                                details={false}
+                                columns={[
+                                    { id: 'when', label: 'When', primary: true, render: (l) => l.created_at },
+                                    { id: 'address', label: 'Address', width: '14rem', render: (l) => l.ip_address },
+                                    { id: 'result', label: 'Result', width: '8rem', phone: true, render: (l) => <Pill tone={l.successful === false ? 'rejected' : 'approved'}>{l.successful === false ? 'Failed' : 'Signed in'}</Pill> },
+                                ]}
+                                empty={<EmptyRecords icon="fa-clock-rotate-left" title="No sign-ins recorded yet" />}
+                            />
+                        ),
+                    },
+                ]}
+            />
 
             {/* 2FA setup — on the unified dialog like everything else. It was
                 the last shadcn Dialog on this page, and the reason its panel
@@ -660,13 +440,13 @@ export default function AccountSecurity({
                 )}
             </TfeModal>
 
+            {/* Failures only: what worked is the server's flash, shown as a toast. */}
             <StatusDialog
-                open={!!successMessage || !!errorMessage}
-                onOpenChange={(open) => { if (!open) { setSuccessMessage(''); setErrorMessage(''); } }}
-                type={successMessage ? 'success' : 'error'}
-                title={successMessage ? 'Everything Set!' : 'Oops!'}
-                message={successMessage || errorMessage}
-                onButtonClick={() => { setSuccessMessage(''); setErrorMessage(''); }}
+                open={!!errorMessage}
+                onOpenChange={(open) => !open && setErrorMessage('')}
+                type="error"
+                title="Oops!"
+                message={errorMessage}
             />
 
             {/* Turning it off asks for a code, so an open session is not
@@ -679,7 +459,7 @@ export default function AccountSecurity({
                 size="sm"
                 label="Security"
                 title="Turn off two-factor"
-                tabs={[{ id: 'disable', label: 'Turn off', icon: 'fas fa-shield-halved' }]}
+                tabs={[{ id: 'disable', label: 'Turn off', icon: 'fas fa-shield-alt' }]}
                 heading="Turn off two-factor?"
                 subheading="Your account will be less secure: a password or passkey alone will sign you in."
                 footer={(
@@ -726,6 +506,6 @@ export default function AccountSecurity({
                 confirmText="Remove"
                 variant="destructive"
             />
-        </div>
+        </>
     );
 }

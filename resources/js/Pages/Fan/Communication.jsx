@@ -1,270 +1,97 @@
 import React, { useState } from 'react';
+import { router } from '@inertiajs/react';
 import FanLayout from '@/Layouts/FanLayout';
-import TfeModal from '@/Components/Common/TfeModal';
-import { Head, router, usePage } from '@inertiajs/react';
-import '../../../css/fan/fan-pages.css';
-import DashboardHero from '@/Components/Common/DashboardHero';
-import SummaryTiles from '@/Components/Common/SummaryTiles';
+import DashboardPage from '@/Components/Common/DashboardPage';
+import { EmptyRecords, Figures } from '@/Components/Common/RecordsPage';
 import useUndoableRemoval from '@/hooks/useUndoableRemoval';
+import '../../../css/fan/fan-pages.css';
 
-export default function Communication({ auth, announcements, messages: allMessages }) {
-    const { assetUrl } = usePage().props;
-    const [activeTab, setActiveTab] = useState('announcements');
-
-    const [selectedMessage, setSelectedMessage] = useState(null);
-    // Undo instead of "are you sure?" (Sprint 69) — the message is only
-    // deleted once the toast's window closes.
+/** Messages and announcements: pick one in the side panel, read it in the card. */
+export default function Communication({ announcements = [], messages: allMessages = [] }) {
     const { isHidden, remove } = useUndoableRemoval();
-    const messages = (allMessages || []).filter((m) => !isHidden(m.id));
+    const [search, setSearch] = useState('');
+    const messages = allMessages.filter((m) => !isHidden(m.id));
+    const all = [
+        ...messages.map((m) => ({ ...m, key: `m${m.id}`, title: m.subject, from: m.sender, isMessage: true })),
+        ...announcements.map((a) => ({ ...a, key: `a${a.id}`, from: 'TFE' })),
+    ];
+    const [openKey, setOpenKey] = useState(null);
+    const open = all.find((x) => x.key === openKey) || all[0];
+    const q = search.trim().toLowerCase();
+    const shown = all.filter((x) => !q || `${x.title} ${x.from} ${x.content}`.toLowerCase().includes(q));
 
-    const getAvatar = (user) => {
-        if (!user) return `${assetUrl}assets/img/avatars/default-avatar.png`;
-        return user.avatar || `${assetUrl}assets/img/avatars/default-avatar.png`;
+    const pick = (key) => {
+        setOpenKey(key);
+        const item = all.find((x) => x.key === key);
+        // Opening a message is reading it.
+        if (item?.isMessage && !item.is_read) {
+            router.post(route('fan.communication.read', item.id), {}, { preserveScroll: true, preserveState: true, async: true });
+        }
     };
-
-    const handleMarkRead = (id) => {
-        router.post(route('fan.communication.read', id), {}, {
-            preserveScroll: true
-        });
-    };
-
-    const handleDelete = (id) => remove(id, {
-        message: 'Message deleted',
-        url: route('fan.communication.delete', id),
-    });
 
     return (
         <FanLayout title="Messages">
-            <Head title="Messages" />
-
-            <div>
-                {/* Hero Section */}
-                <DashboardHero role="fan" 
-                    title="Messages & Inbox"
-                    subtitle="Stay updated with the latest news, announcements, and messages"
-                    breadcrumbs={[{ label: 'Messages' }]}
-                    bgImage="/assets/img/fan/backgrounds/social_hero.png"
-                />
-
-                <SummaryTiles
-                    items={[
-                        { label: 'Announcements',   value: announcements.length,                          icon: 'fa-bullhorn', accent: 'red',  subtext: 'Latest updates' },
-                        { label: 'Unread messages', value: messages.filter(m => !m.is_read).length,       icon: 'fa-envelope', accent: 'blue', subtext: 'Check inbox' },
-                    ]}
-                />
-
-                {/* Tab Navigation */}
-                <div className="d-flex flex-wrap gap-2 my-4">
-                    <button
-                        type="button"
-                        onClick={() => setActiveTab('announcements')}
-                        aria-pressed={activeTab === 'announcements'}
-                        className="tfe-btn tfe-btn--sm"
-                    >
-                        <i className="fas fa-bullhorn"></i> Official Announcements
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setActiveTab('messages')}
-                        aria-pressed={activeTab === 'messages'}
-                        className="tfe-btn tfe-btn--sm"
-                    >
-                        <i className="fas fa-envelope"></i> My Messages
-                    </button>
-                </div>
-
-                {/* Announcements Content */}
-                {activeTab === 'announcements' && (
-                    <div className="content-card">
-                        <div className="card-header">
-                            <i className="fas fa-newspaper"></i>
-                            <h3>Latest News</h3>
-                        </div>
-                        {announcements.length > 0 ? (
-                            <div className="announcements-list">
-                                {announcements.map((announcement) => (
-                                    <div key={announcement.id} className="announcement-item">
-                                        <div className="announcement-icon">
-                                            <i className={`fas ${announcement.priority === 'urgent' ? 'fa-exclamation-circle text-danger' : 'fa-info-circle text-primary'}`}></i>
-                                        </div>
-                                        <div className="announcement-content">
-                                            <div className="announcement-meta d-flex align-items-center gap-2 mb-1">
-                                                <span className={`tfe-pill ${announcement.priority === 'urgent' ? 'tfe-pill--rejected' : 'tfe-pill--info'}`}>
-                                                    {announcement.priority}
-                                                </span>
-                                                <span className="text-white-50 small">
-                                                    {announcement.created_at}
-                                                </span>
-                                            </div>
-                                            <h4 className="announcement-title">{announcement.title}</h4>
-                                            <div className="announcement-body whitespace-pre-line">{announcement.content}</div>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        ) : (
-                            <div className="tfe-empty tfe-empty--inline">
-                                <div className="tfe-empty__icon"><i className="fas fa-newspaper"></i></div>
-                                <div className="tfe-empty__body">No announcements at this time.</div>
-                            </div>
-                        )}
-                    </div>
-                )}
-
-                {/* Messages Content */}
-                {activeTab === 'messages' && (
-                    <div className="content-card">
-                        <div className="card-header">
-                            <i className="fas fa-inbox"></i>
-                            <h3>Inbox</h3>
-                        </div>
-                        {messages.length > 0 ? (
-                            <div className="messages-list">
-                                {messages.map((message) => (
-                                    <div
-                                        key={message.id}
-                                        className={`message-item cursor-pointer ${!message.is_read ? 'unread' : ''}`}
-                                        onClick={() => setSelectedMessage(message)}
-                                    >
-                                        <div className="message-icon">
-                                            <i className="fas fa-envelope"></i>
-                                        </div>
-                                        <div className="message-content w-100">
-                                            <div className="d-flex justify-content-between align-items-start">
-                                                <div>
-                                                    <h5 className="message-subject">{message.subject}</h5>
-                                                    <span className="message-date">{message.created_at}</span>
-                                                </div>
-                                                <div className="message-actions">
-                                                    {!message.is_read && (
-                                                        <button 
-                                                            className="tfe-btn tfe-btn--sm me-2"
-                                                            onClick={(e) => { e.stopPropagation(); handleMarkRead(message.id); }}
-                                                            title="Mark as read"
-                                                        >
-                                                            <i className="fas fa-check"></i>
-                                                        </button>
-                                                    )}
-                                                    <button 
-                                                        className="tfe-btn tfe-btn--sm"
-                                                        onClick={(e) => { e.stopPropagation(); handleDelete(message.id); }}
-                                                        title="Delete message"
-                                                    >
-                                                        <i className="fas fa-trash"></i>
-                                                    </button>
-                                                </div>
-                                            </div>
-                                            <p className="message-body message-body-truncate">{message.content}</p>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        ) : (
-                            <div className="tfe-empty tfe-empty--inline">
-                                <div className="tfe-empty__icon"><i className="fas fa-inbox"></i></div>
-                                <div className="tfe-empty__body">Your inbox is empty.</div>
-                            </div>
-                        )}
-                    </div>
-                )}
-            </div>
-
-            
-
-            {/* Message detail — the shared tabbed dialog. */}
-            {selectedMessage && (
-                <TfeModal
-                    open={!!selectedMessage}
-                    onClose={() => setSelectedMessage(null)}
-                    size="lg"
-                    label={selectedMessage.share_type ? 'Shared with you' : 'Message'}
-                    title={selectedMessage.subject}
-                    tabs={[{ id: 'message', label: 'Message', icon: 'fas fa-envelope-open-text' }]}
-                    heading={selectedMessage.subject}
-                    subheading={`From ${selectedMessage.sender} · ${selectedMessage.created_at}`}
-                    footer={(
-                        <>
-                            <button type="button" className="tfe-btn" onClick={() => setSelectedMessage(null)}>Close</button>
-                            {!selectedMessage.is_read && (
-                                <button type="button" className="tfe-btn tfe-btn--filled" onClick={() => {
-                                    handleMarkRead(selectedMessage.id);
-                                    setSelectedMessage({ ...selectedMessage, is_read: true });
-                                }}>
-                                    Mark as Read
-                                </button>
-                            )}
-                        </>
-                    )}
-                >
-
-                    {/* Shared Story Display */}
-                    {selectedMessage.share_type === 'story' && selectedMessage.shared_story && (
-                        <div className="dash-shared-embed mb-4">
-                            <div className="dash-shared-embed__head">
-                                <img
-                                    src={getAvatar(selectedMessage.shared_story.user)}
-                                    alt={selectedMessage.shared_story.user.name}
-                                    className="dash-avatar dash-avatar-sm"
-                                />
-                                <div className="text-white fw-bold">
-                                    Shared story from {selectedMessage.shared_story.user.name}
-                                </div>
-                            </div>
-                            <div className="dash-shared-embed__body">
-                                {selectedMessage.shared_story.media_url && (
-                                    <div className="dash-shared-embed__media">
-                                        {selectedMessage.shared_story.media_type === 'video' ? (
-                                            <video src={selectedMessage.shared_story.media_url} controls />
-                                        ) : (
-                                            <img src={selectedMessage.shared_story.media_url} alt="Shared story" />
-                                        )}
-                                    </div>
-                                )}
-                                {selectedMessage.shared_story.caption && (
-                                    <div className="dash-shared-embed__text">
-                                        {selectedMessage.shared_story.caption}
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Shared Post Display */}
-                    {selectedMessage.share_type === 'post' && selectedMessage.shared_post && (
-                        <div className="dash-shared-embed mb-4">
-                            <div className="dash-shared-embed__head">
-                                <img
-                                    src={getAvatar(selectedMessage.shared_post.user)}
-                                    alt={selectedMessage.shared_post.user.name}
-                                    className="dash-avatar dash-avatar-sm"
-                                />
-                                <div className="text-white fw-bold">
-                                    Shared post from {selectedMessage.shared_post.user.name}
-                                </div>
-                            </div>
-                            <div className="dash-shared-embed__body">
-                                {selectedMessage.shared_post.image_url && (
-                                    <div className="dash-shared-embed__media">
-                                        <img src={selectedMessage.shared_post.image_url} alt="Shared post" />
-                                    </div>
-                                )}
-                                {selectedMessage.shared_post.content && (
-                                    <div className="dash-shared-embed__text">
-                                        {selectedMessage.shared_post.content}
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Regular Message Content */}
-                    {selectedMessage.content && (
-                        <div className="dash-shared-embed__text text-white">
-                            {selectedMessage.content}
-                        </div>
-                    )}
-                </TfeModal>
-            )}
+            <DashboardPage
+                hero={{ title: 'Messages', subtitle: 'Messages to you, and announcements to everyone.', breadcrumbs: [{ label: 'Messages' }] }}
+                summary={<Figures items={[
+                    { label: 'Not read', value: messages.filter((m) => !m.is_read).length },
+                    { label: 'Messages', value: messages.length },
+                    { label: 'Announcements', value: announcements.length },
+                ]} />}
+                toolbar={{
+                    search: { value: search, onChange: setSearch, placeholder: 'Search messages' },
+                    actions: [{
+                        id: 'delete',
+                        label: 'Delete message',
+                        icon: 'fa-trash',
+                        variant: 'danger',
+                        hidden: !open?.isMessage,
+                        onClick: () => { remove(open.id, { message: 'Message deleted', url: route('fan.communication.delete', open.id) }); setOpenKey(null); },
+                    }],
+                }}
+                panel={{
+                    id: 'inbox',
+                    title: 'Inbox',
+                    icon: 'fa-inbox',
+                    items: shown.map((x) => ({
+                        id: x.key,
+                        label: x.title,
+                        description: x.isMessage ? `${x.from} · ${x.created_at}` : x.created_at,
+                        icon: x.isMessage ? 'fa-envelope' : 'fa-bullhorn',
+                        group: x.isMessage ? 'Messages' : 'Announcements',
+                        dot: x.isMessage && !x.is_read,
+                    })),
+                    activeId: open?.key,
+                    onChange: pick,
+                    content: shown.length ? undefined : <p className="dash-note">{all.length ? 'Nothing matches your search.' : 'New messages are listed here.'}</p>,
+                }}
+                card={{ title: open?.title || 'Messages', description: open && `From ${open.from} · ${open.created_at}` }}
+            >
+                {!open && <EmptyRecords icon="fa-inbox" title="No messages yet" body="Messages from partners and announcements appear here." />}
+                {open?.shared_story && <Shared kind="story" by={open.shared_story.user} text={open.shared_story.caption} media={open.shared_story.media_url} video={open.shared_story.media_type === 'video'} />}
+                {open?.shared_post && <Shared kind="post" by={open.shared_post.user} text={open.shared_post.content} media={open.shared_post.image_url} />}
+                {open?.content && <p className="dash-text">{open.content}</p>}
+            </DashboardPage>
         </FanLayout>
+    );
+}
+
+/** A story or a post someone sent along. */
+function Shared({ kind, by, text, media, video }) {
+    return (
+        <div className="dash-shared-embed mb-4">
+            <div className="dash-shared-embed__head">
+                <img src={by.avatar || '/assets/img/avatars/default-avatar.png'} alt="" className="dash-avatar dash-avatar-sm" />
+                <div className="text-white fw-bold">{by.name}’s {kind}</div>
+            </div>
+            <div className="dash-shared-embed__body">
+                {media && (
+                    <div className="dash-shared-embed__media">
+                        {video ? <video src={media} controls /> : <img src={media} alt={`The ${kind} ${by.name} shared`} />}
+                    </div>
+                )}
+                {text && <div className="dash-shared-embed__text">{text}</div>}
+            </div>
+        </div>
     );
 }

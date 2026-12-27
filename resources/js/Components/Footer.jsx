@@ -5,7 +5,7 @@ import '../../css/footer.css';
 
 /**
  * The site footer: every public page, and (Nov 2026) the end of every
- * dashboard page too (BaseLayout). Signed in, its last row offers the
+ * dashboard page too (KitShell's KitPage). Signed in, its last row offers the
  * dashboard and Log out instead of Sign In / Sign Up.
  */
 export default function Footer() {

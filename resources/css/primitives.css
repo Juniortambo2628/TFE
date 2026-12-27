@@ -6,119 +6,6 @@
    .tfe-tile / .tfe-slab / .tfe-pill instead of writing new card CSS.
    ========================================================================== */
 
-/* ── Stat tile ────────────────────────────────────────────────────────── */
-
-.tfe-tile {
-    /* Matches the landing tournament card (.tfe-acard): dark glass with a
-       per-variant accent wash instead of a full gradient fill, so summary
-       cards read consistently across the whole platform. */
-    --tile-accent: #e31b23;
-    position: relative;
-    /* The value is sized against the tile (cqw), so a long amount
-       ("KES 20,000.00") shrinks to fit a half-width phone tile. */
-    container-type: inline-size;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    min-height: 132px;
-    padding: var(--tile-padding);
-    border-radius: var(--tile-radius);
-    background: linear-gradient(155deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015));
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: var(--tile-shadow);
-    color: var(--text-primary);
-    overflow: hidden;
-    isolation: isolate;
-    transition: transform var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
-}
-
-/* Accent wash keyed off the variant — same treatment as .tfe-acard::before. */
-.tfe-tile::before {
-    content: '';
-    position: absolute;
-    top: -30%;
-    right: -20%;
-    width: 70%;
-    height: 90%;
-    background: radial-gradient(closest-side, var(--tile-accent), transparent 72%);
-    opacity: 0.22;
-    z-index: -1;
-    pointer-events: none;
-    transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out);
-}
-
-.tfe-tile:hover {
-    transform: translateY(var(--lift-y));
-    box-shadow: var(--tile-shadow-hover);
-    border-color: rgba(255, 255, 255, 0.16);
-}
-
-.tfe-tile:hover::before {
-    opacity: 0.34;
-    transform: scale(1.08);
-}
-
-/* Accent variants — the JSX picks one; only the wash colour changes now. */
-.tfe-tile--red    { --tile-accent: #e31b23; }
-.tfe-tile--rose   { --tile-accent: #ff2d55; }
-.tfe-tile--blue   { --tile-accent: #3b82f6; }
-.tfe-tile--cyan   { --tile-accent: #00d2ff; }
-.tfe-tile--teal   { --tile-accent: #14b8a6; }
-.tfe-tile--amber  { --tile-accent: #d97706; }
-.tfe-tile--violet { --tile-accent: #8b5cf6; }
-.tfe-tile--graph  { --tile-accent: #22c55e; }
-
-.tfe-tile__head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 18px;
-}
-
-.tfe-tile__icon {
-    width: 36px;
-    height: 36px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 10px;
-    background: rgba(0, 0, 0, 0.35);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    font-size: 0.9rem;
-    color: rgba(255, 255, 255, 0.9);
-    flex-shrink: 0;
-}
-
-.tfe-tile__value {
-    font-family: var(--font-display);
-    font-size: min(2rem, 12cqw);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-weight: var(--number-font-weight);
-    letter-spacing: var(--number-letter-spacing);
-    line-height: 1.05;
-    color: #fff;
-    text-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
-    margin: 0;
-}
-
-.tfe-tile__label {
-    margin-top: 6px;
-    font-size: 0.78rem;
-    font-weight: var(--label-font-weight);
-    letter-spacing: var(--label-letter-spacing);
-    color: rgba(255, 255, 255, 0.75);
-}
-
-.tfe-tile__subtext {
-    margin-top: 4px;
-    font-size: 0.72rem;
-    color: rgba(255, 255, 255, 0.55);
-}
-
 /* ── Content slab ─────────────────────────────────────────────────────── */
 
 .tfe-slab {
@@ -237,116 +124,7 @@ a.tfe-pill:hover {
     filter: brightness(1.15);
 }
 
-/* A "dot" prefix for pills, matches the Syncop ref. */
-.tfe-pill__dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: currentColor;
-    opacity: 0.85;
-    flex-shrink: 0;
-}
-
 /* ── Sidebar item restyle ────────────────────────────────────────────── */
-
-/* Sprint 34 — anchor-scoped selectors + !important on the properties
-   shadcn/Tailwind's SidebarMenuButton cva likes to override (padding,
-   background, text-decoration, colour). The extra specificity is not
-   pretty but it stops the primitive drifting the moment someone puts
-   this link inside a shadcn wrapper again. */
-.tfe-sidebar-nav-item,
-a.tfe-sidebar-nav-item,
-a.tfe-sidebar-nav-item:visited {
-    display: flex !important;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    padding: var(--sidebar-item-padding) !important;
-    border-radius: var(--sidebar-item-radius) !important;
-    background: transparent;
-    color: rgba(255, 255, 255, 0.72) !important;
-    font-weight: 500;
-    font-size: 0.9rem;
-    text-decoration: none !important;
-    transition: background var(--dur-fast) var(--ease-out),
-                color var(--dur-fast) var(--ease-out);
-    box-sizing: border-box;
-}
-
-.tfe-sidebar-nav-item:hover,
-a.tfe-sidebar-nav-item:hover {
-    background: var(--sidebar-item-hover-bg) !important;
-    color: #fff !important;
-}
-
-.tfe-sidebar-nav-item.is-active,
-a.tfe-sidebar-nav-item.is-active {
-    background: var(--sidebar-item-active-bg) !important;
-    border: var(--sidebar-item-active-border);
-    color: #fff !important;
-    box-shadow: 0 8px 20px rgba(220, 20, 60, 0.15);
-}
-
-.tfe-sidebar-nav-item i {
-    width: 20px;
-    text-align: center;
-    font-size: 0.95rem;
-    flex-shrink: 0;
-    color: inherit;
-}
-
-.tfe-sidebar-nav-item.is-active i {
-    color: var(--accent);
-}
-
-/* ── Collapsible sidebar group (heading acts as a dropdown) ──────────── */
-.tfe-sidebar-group {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.tfe-sidebar-group__toggle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    padding: 12px 12px 6px;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    font-size: 0.65rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    /* 0.62, not 0.4: the lighter one failed WCAG AA contrast (Sprint 66). */
-    color: rgba(255, 255, 255, 0.62);
-    transition: color 0.15s ease;
-}
-
-.tfe-sidebar-group__toggle:hover,
-.tfe-sidebar-group__toggle.has-active {
-    color: rgba(255, 255, 255, 0.72);
-}
-
-.tfe-sidebar-group__chevron {
-    font-size: 0.6rem;
-    transition: transform 0.2s ease;
-}
-
-.tfe-sidebar-group__chevron.is-open {
-    transform: rotate(180deg);
-}
-
-.tfe-sidebar-group { list-style: none; }
-.tfe-sidebar-group__body {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
 
 /* ── Identity preview card (account/settings split editors) ──────────── */
 .tfe-identity {
@@ -411,6 +189,7 @@ a.tfe-sidebar-nav-item.is-active {
 
 .tfe-identity__row {
     display: flex;
+    text-align: left;
     align-items: center;
     gap: 10px;
     font-size: 0.85rem;
@@ -472,78 +251,7 @@ a.tfe-sidebar-nav-item.is-active {
     justify-content: center;
 }
 
-/* ── Quick-action tile (pill-shaped, matches Ref B / C) ──────────────── */
-
-.tfe-quick-action {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 14px 16px;
-    border-radius: 16px;
-    background: linear-gradient(135deg, rgba(220, 20, 60, 0.18), rgba(20, 12, 14, 0.6));
-    border: 1px solid var(--border-divider, rgba(255, 255, 255, 0.08));
-    color: #fff;
-    text-decoration: none;
-    transition: transform var(--dur) var(--ease-out),
-                box-shadow var(--dur) var(--ease-out),
-                background var(--dur) var(--ease-out);
-    overflow: hidden;
-}
-
-.tfe-quick-action:hover {
-    transform: translateY(var(--lift-y));
-    box-shadow: 0 18px 32px rgba(220, 20, 60, 0.2);
-    color: #fff;
-}
-
-.tfe-quick-action__icon {
-    width: 40px;
-    height: 40px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 12px;
-    background: rgba(220, 20, 60, 0.28);
-    color: #ffd7db;
-    flex-shrink: 0;
-    font-size: 1rem;
-}
-
-.tfe-quick-action__label {
-    font-weight: 600;
-    font-size: 0.9rem;
-    letter-spacing: -0.005em;
-}
-
 /* Grid the tiles live in — auto-fit so anywhere from 2 to 6 works. */
-/* Wrapping flex rather than `repeat(auto-fit, minmax(min(180px, 100%), 1fr))`
-   (Sprint 56): six shortcuts in a full-width card fit five per row, leaving
-   the sixth alone in a 180px box. Growing flex items let the leftovers
-   stretch across the row they land on — the same fix, and the same
-   reasoning, as `.summary-cards-grid`. */
-.tfe-quick-actions-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding: 6px 22px 22px;
-}
-
-.tfe-quick-actions-grid > * {
-    /* 160px basis so a six-shortcut row (the admin dashboard) fits on one
-       line at dashboard width instead of stranding the sixth. */
-    flex: 1 1 160px;
-    min-width: 0;
-}
-
-/* ── Stat grid ────────────────────────────────────────────────────────── */
-
-.tfe-stat-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
-    gap: 18px;
-    margin-bottom: 24px;
-}
 
 /* ── Table ───────────────────────────────────────────────────────────── */
 
@@ -1052,10 +760,7 @@ textarea.tfe-textarea:disabled {
    fill + white ink back on for every dashboard field family in one place. */
 input.tfe-input:-webkit-autofill,
 input.tfe-input:-webkit-autofill:hover,
-input.tfe-input:-webkit-autofill:focus,
-input.dash-input:-webkit-autofill,
-input.dash-input:-webkit-autofill:hover,
-input.dash-input:-webkit-autofill:focus {
+input.tfe-input:-webkit-autofill:focus {
     -webkit-text-fill-color: #fff;
     -webkit-box-shadow: 0 0 0 1000px #1a1a1a inset;
     box-shadow: 0 0 0 1000px #1a1a1a inset;
@@ -1132,17 +837,12 @@ select.tfe-select optgroup {
 /* ── Motion respect ──────────────────────────────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
-    .tfe-tile,
-    .tfe-quick-action,
-    .tfe-sidebar-nav-item,
     .tfe-btn,
     .tfe-input,
     .tfe-select,
     .tfe-textarea {
         transition: none;
     }
-    .tfe-tile:hover,
-    .tfe-quick-action:hover,
     .tfe-btn:hover:not(:disabled) {
         transform: none;
     }
@@ -1360,36 +1060,6 @@ button.tfe-menu-surface__badge:hover {
         max-width: none;
         width: auto;
     }
-}
-
-/* ── .tfe-listing-grid — shared dashboard listing surface (Sprint 48) ─────
-   Any collection (partners, listings, tickets, users) renders through
-   ListingGrid, which uses this class + optional AccentCards. Grid is the
-   default; a table toggle appears when a caller provides one. */
-.tfe-listing-grid {
-    margin: 4px 0 24px;
-}
-
-.tfe-listing-grid__toolbar {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 14px;
-}
-
-.tfe-listing-grid__viewtoggle {
-    display: inline-flex;
-    gap: 4px;
-    padding: 4px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 999px;
-}
-
-.tfe-listing-grid__cards {
-    display: grid;
-    gap: 20px;
 }
 
 /* ── .tfe-modal — the ONE dialog on the platform (TfeModal.jsx) ───────────
@@ -1943,6 +1613,7 @@ label.tfe-modal-row__title { cursor: pointer; }
    silhouette filled half the form. */
 .tfe-image-upload--avatar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 16px;
 }
@@ -2256,70 +1927,7 @@ label.tfe-modal-row__title { cursor: pointer; }
     border-color: rgba(255, 255, 255, 0.55);
 }
 
-/* ══════════════════════════════════════════════════════════════════════
-   Split editor layout — Sprint 53
-   ══════════════════════════════════════════════════════════════════════
-   Form on the left, sticky live preview on the right. This started life in
-   admin-hub-preview.css / admin-theme.css as `.partner-edit-grid` +
-   `.admin-split-preview`, which meant only the admin surface could use it —
-   those stylesheets are loaded by AdminLayout alone. It lives here now so the
-   fan and partner account pages render through the same SplitEditorLayout
-   component and the same CSS.
-
-   The `.partner-edit-grid` / `.admin-*` names stay valid (they are selector
-   aliases below and still defined in the admin sheets) so nothing that
-   already used them has to change. New code should use `.tfe-split-*`. */
-
-.tfe-split-grid,
-.partner-edit-grid {
-    display: grid;
-    gap: 1.5rem;
-    /* minmax(0, …), not a bare 1fr: a 1fr track never shrinks below its
-       content's min width, so one wide child (a <select> whose longest
-       option is long) pushed the whole page past a phone's screen. */
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-}
-
-@media (min-width: 1100px) {
-    .tfe-split-grid,
-    .partner-edit-grid {
-        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    }
-}
-
-/* `.tfe-split-grid` is `align-items: start`, which makes each column as tall
-   as its own content. A sticky pane then exactly fills its containing block
-   and can never move within it, so the preview scrolled away like any other
-   element. The preview column stretches to the row height instead; the form
-   column keeps start alignment. */
-.tfe-split-grid > .tfe-split-col,
-.partner-edit-grid > .tfe-split-col {
-    align-self: stretch;
-}
-
-.tfe-split-preview,
-.admin-split-preview {
-    position: sticky;
-    top: 88px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-}
-
-.tfe-split-preview__title,
-.admin-split-preview__title {
-    margin: 0;
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: var(--label-letter-spacing, 0.06em);
-    color: rgb(255 255 255 / 55%);
-}
-
-/* Equal content columns (Sprint 56) — two or three cards abreast, stacking
-   below 992px. `.tfe-split-grid` is the 2fr/1fr editor shape; this is for
-   panels of equal weight, like the admin dashboard's two activity tables or
-   the fan profile's tribes + activity. */
+/* Two equal content columns, stacking below 992px. */
 .tfe-card-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -2331,18 +1939,6 @@ label.tfe-modal-row__title { cursor: pointer; }
     .tfe-card-grid--2 {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-
-    .tfe-card-grid--3 {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-}
-
-/* Left-column slabs stack with breathing room. */
-.tfe-editor-stack,
-.admin-editor-stack {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
 }
 
 /* ══════════════════════════════════════════════════════════════════════
@@ -2383,31 +1979,36 @@ label.tfe-modal-row__title { cursor: pointer; }
     gap: 10px;
 }
 
-/* Hero band — mirrors DashboardHero's proportions so the real hero lands
-   in the same place the placeholder sat. */
-.tfe-skeleton-hero {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding: 28px 30px;
-    margin-bottom: 24px;
-    min-height: 150px;
-    justify-content: center;
-    background: rgb(255 255 255 / 2.5%);
-    border: 1px solid rgb(255 255 255 / 6%);
-    border-radius: 20px;
+/* A dashboard page (DashboardPage's shape): title, one card, side panel. */
+.tfe-skeleton-page {
+    display: grid;
+    gap: 20px;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 24px;
 }
 
-/* Stat tile — sits inside the real .tfe-stat-grid. */
-.tfe-skeleton-tile {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 20px;
-    min-height: 132px;
+.tfe-skeleton-page__top { display: grid; gap: 12px; }
+
+.tfe-skeleton-page__card,
+.tfe-skeleton-page__panel {
+    overflow: hidden;
+    padding: 24px;
     background: rgb(255 255 255 / 2.5%);
     border: 1px solid rgb(255 255 255 / 6%);
     border-radius: 18px;
+}
+
+.tfe-skeleton-page__card { display: grid; align-content: start; gap: 24px; }
+.tfe-skeleton-page__panel { display: none; }
+.tfe-skeleton-form { display: grid; gap: 20px; }
+.tfe-skeleton-form > div { display: grid; gap: 10px; }
+
+@media (min-width: 1024px) {
+    .tfe-skeleton-page { grid-template-columns: minmax(0, 1fr) 280px; }
+    .tfe-skeleton-page__top { grid-column: 1 / -1; }
+    /* The page never outgrows the window, while loading either. */
+    .tfe-skeleton-page__card { height: calc(100dvh - 240px); }
+    .tfe-skeleton-page__panel { display: grid; align-content: start; gap: 24px; }
 }
 
 /* Content card. */
@@ -2426,20 +2027,7 @@ label.tfe-modal-row__title { cursor: pointer; }
     margin-bottom: 20px;
 }
 
-.tfe-skeleton-columns {
-    display: grid;
-    gap: 20px;
-    margin-top: 24px;
-    grid-template-columns: 1fr;
-}
-
-@media (min-width: 992px) {
-    .tfe-skeleton-columns {
-        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    }
-}
-
-/* Card grid — matches the ListingGrid default view. */
+/* Card grid — a list's card view. */
 .tfe-skeleton-cards {
     display: grid;
     gap: 20px;
@@ -2481,7 +2069,7 @@ label.tfe-modal-row__title { cursor: pointer; }
 /* ══════════════════════════════════════════════════════════════════════
    Page transitions — Sprint 53
    ══════════════════════════════════════════════════════════════════════
-   PageTransition (mounted once inside BaseLayout) keys this wrapper on the
+   PageTransition (mounted once inside KitShell) keys this wrapper on the
    Inertia component name, so each route change replays the enter animation
    while the shell around it stays put. */
 
@@ -2542,41 +2130,6 @@ label.tfe-modal-row__title { cursor: pointer; }
    a page that happened to import that sheet. They live here so the component
    carries its own appearance wherever it is mounted. */
 
-/* A labelled preference row: copy on the left, control on the right. */
-.tfe-setting-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    padding: 16px 0;
-    border-bottom: 1px solid rgb(255 255 255 / 5%);
-}
-
-.tfe-setting-row:last-child {
-    border-bottom: 0;
-}
-
-.tfe-setting-row h4 {
-    margin: 0 0 4px;
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: #fff;
-}
-
-.tfe-setting-row p {
-    margin: 0;
-    font-size: 0.8rem;
-    color: rgb(255 255 255 / 55%);
-}
-
-/* Right-aligned submit row inside a form section. */
-.tfe-form-actions {
-    display: flex;
-    gap: 10px;
-    justify-content: flex-end;
-    margin-top: 18px;
-}
-
 /* Multi-column field rows (Sprint 56). Dashboard forms were laying these out
    with Bootstrap's `row g-3` / `col-md-*`, which the dashboards are not
    supposed to reach for — the landing stylesheet is gated to public pages, so
@@ -2584,7 +2137,7 @@ label.tfe-modal-row__title { cursor: pointer; }
    below 768px. */
 .tfe-form-grid {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
 }
 
@@ -2611,49 +2164,9 @@ label.tfe-modal-row__title { cursor: pointer; }
     }
 }
 
-/* A colour input beside its hex field. */
-.tfe-color-field {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-/* Sticky variant — the save bar stays on screen while a long form scrolls,
-   so "Save changes" is always reachable and always reads as the end of the
-   form rather than a divider halfway down it (Sprint 56). `bottom: 0` needs
-   an ancestor that is NOT a transformed containing block; `.tfe-page` uses
-   `animation-fill-mode: backwards` for exactly that reason — see CLAUDE.md. */
-.tfe-form-actions--sticky {
-    position: sticky;
-    bottom: 0;
-    z-index: 5;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    flex-wrap: wrap;
-    margin-top: 4px;
-    padding: 14px 18px;
-    border: 1px solid rgb(255 255 255 / 8%);
-    border-radius: var(--radius-lg, 16px);
-    background: rgb(18 18 20 / 92%);
-    backdrop-filter: blur(14px);
-    box-shadow: 0 -8px 30px rgb(0 0 0 / 35%);
-}
-
 /* The floating command-menu button is fixed at bottom-right (24px inset, ~48px
    across). On a narrow screen the save bar spans the full width and would run
    underneath it, so it keeps that corner clear. */
-@media (max-width: 991px) {
-    .tfe-form-actions--sticky {
-        padding-right: 80px;
-    }
-}
-
-.tfe-form-actions--sticky .tfe-form-actions__note {
-    margin: 0;
-    font-size: 0.8rem;
-    color: rgb(255 255 255 / 55%);
-}
 
 /* ══════════════════════════════════════════════════════════════════════
    Team picker — Sprint 56
@@ -2798,27 +2311,6 @@ label.tfe-modal-row__title { cursor: pointer; }
     color: #fff;
 }
 
-/* One figure in the sticky "Account standing" preview pane. */
-.tfe-security-stat {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 10px 0;
-    font-size: 0.85rem;
-    color: rgb(255 255 255 / 60%);
-    border-bottom: 1px solid rgb(255 255 255 / 5%);
-}
-
-.tfe-security-stat:last-child {
-    border-bottom: 0;
-}
-
-.tfe-security-stat strong {
-    color: #fff;
-    font-weight: 600;
-}
-
 /* The on/off switch. It is a <button> — reset the UA chrome or the browser
    paints a border and padding over the track. */
 .toggle-switch {
@@ -2856,8 +2348,7 @@ label.tfe-modal-row__title { cursor: pointer; }
 }
 
 /* Passkey + login-history rows — uniform row chrome. */
-.passkey-row,
-.login-row {
+.passkey-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -2871,14 +2362,12 @@ label.tfe-modal-row__title { cursor: pointer; }
                 border-color var(--dur-fast, 140ms) var(--ease-out, ease);
 }
 
-.passkey-row:hover,
-.login-row:hover {
+.passkey-row:hover {
     background: rgb(255 255 255 / 4%);
     border-color: rgb(255 255 255 / 12%);
 }
 
-.passkey-row__glyph,
-.login-row__glyph {
+.passkey-row__glyph {
     width: 42px;
     height: 42px;
     flex: none;
@@ -2893,15 +2382,6 @@ label.tfe-modal-row__title { cursor: pointer; }
 /* The 2FA setup dialog (QR + verification code). */
 .twofa-modal {
     max-width: 32rem;
-}
-
-.twofa-modal__title {
-    font-size: 1.2rem;
-    font-weight: 700;
-    color: #fff;
-    padding-bottom: 12px;
-    margin-bottom: 16px;
-    border-bottom: 1px solid rgb(255 255 255 / 8%);
 }
 
 .twofa-modal__qr {
@@ -3096,13 +2576,6 @@ label.tfe-modal-row__title { cursor: pointer; }
    import the sheet. They live here now so they load wherever they are used. */
 
 /* Match & Team View Specifics */
-.match-list-flag {
-    width: 28px;
-    height: auto;
-    border-radius: 4px;
-    box-shadow: 0 2px 4px rgb(0 0 0 / 30%);
-    flex-shrink: 0;
-}
 
 .vs-badge {
     background: #1a1a1a;
@@ -3112,55 +2585,6 @@ label.tfe-modal-row__title { cursor: pointer; }
     padding: 3px 8px;
     border-radius: 4px;
     border: 1px solid #222;
-}
-
-.tbd-flag-placeholder {
-    width: 28px;
-    height: 18px;
-    background: #111;
-    border: 1px dashed #333;
-    border-radius: 4px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.icon-box {
-    width: 40px;
-    height: 40px;
-    background: rgb(255 255 255 / 3%);
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.1rem;
-}
-
-.custom-scrollbar::-webkit-scrollbar {
-    width: 4px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-track {
-    background: rgb(255 255 255 / 2%);
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb {
-    background: rgb(255 255 255 / 10%);
-    border-radius: 10px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: rgb(255 255 255 / 20%);
-}
-
-/* No Scrollbar Utility */
-.no-scrollbar::-webkit-scrollbar {
-    display: none;
-}
-
-.no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
 }
 
 /* New-activity count on a nav item, a closed sidebar group, or a top-bar
@@ -3180,8 +2604,6 @@ label.tfe-modal-row__title { cursor: pointer; }
     font-weight: 700;
     line-height: 1;
 }
-.dashboard-header-nav__link .tfe-activity-badge { margin-left: 6px; }
-.tfe-sidebar-group__toggle .tfe-activity-badge { margin-right: 8px; }
 
 /* CapacityBar's figures: light enough to read on the dark cards (AA). */
 .tfe-capacity-tone--success { color: #34d399; }

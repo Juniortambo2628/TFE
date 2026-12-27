@@ -1,265 +1,90 @@
 import React, { useState } from 'react';
+import { AdminRecordTable } from '@okjt/dashboard';
 import AdminLayout from '@/Layouts/AdminLayout';
-import DashboardHero from '@/Components/Common/DashboardHero';
-import { Head, Link, router, useForm } from '@inertiajs/react';
-import ConfirmationDialog from '@/Components/ConfirmationDialog';
-import { formatDate } from '@/lib/utils';
-import { toast } from 'sonner';
+import DashboardPage from '@/Components/Common/DashboardPage';
+import { FactList } from '@/Components/Common/DashboardBlocks';
+import { EmptyRecords, Figures } from '@/Components/Common/RecordsPage';
+import RecordFormDialog from '@/Components/Admin/RecordFormDialog';
+import DeleteRecord from '@/Components/Admin/DeleteRecord';
+import { privacyLabel, tribeFields } from '@/Components/Admin/tribeForm';
+import { formatDate, formatNumber } from '@/lib/utils';
 
-export default function TribeDetail({ auth, tribe }) {
-    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+const MEMBER_COLUMNS = [
+    { id: 'name', label: 'Member', primary: true, render: (m) => m.user?.name || 'Deleted account' },
+    { id: 'role', label: 'Role', width: '8rem', phone: true, render: (m) => (m.role === 'admin' ? 'Tribe admin' : 'Member') },
+    { id: 'joined', label: 'Joined', width: '9rem', render: (m) => formatDate(m.joined_at) || '—' },
+];
+
+export default function TribeDetail({ tribe, tournaments = [] }) {
     const [editing, setEditing] = useState(false);
-
-    const breadcrumbs = [
-        { label: 'Admin', icon: 'fas fa-home', href: route('admin.dashboard') },
-        { label: 'Tribes', href: route('admin.tribes.index') },
-        { label: tribe.name },
-    ];
-
-    const editForm = useForm({
-        name: tribe.name || '',
-        description: tribe.description || '',
-        privacy: tribe.privacy || 'public',
-        forum_enabled: tribe.forum_enabled ?? true,
-    });
-
-    const handleUpdate = (e) => {
-        e.preventDefault();
-        editForm.put(route('admin.tribes.update', tribe.id), {
-            onSuccess: () => {
-                setEditing(false);
-                toast.success('Tribe updated successfully');
-            },
-        });
-    };
-
-    const handleDelete = () => {
-        router.delete(route('admin.tribes.destroy', tribe.id), {
-            onSuccess: () => {
-                toast.success('Tribe deleted');
-                router.visit(route('admin.tribes.index'));
-            },
-        });
-    };
+    const [deleting, setDeleting] = useState(null);
+    const members = tribe.members || [];
+    const tournament = tournaments.find((t) => t.id === tribe.tournament_id);
 
     return (
-        <AdminLayout title={`Tribe: ${tribe.name}`}>
-            <Head title={`Tribe - ${tribe.name}`} />
-            <DashboardHero
-                role="admin"
-                title={tribe.name}
-                subtitle="Tribe Details"
-                breadcrumbs={breadcrumbs}
+        <AdminLayout title={tribe.name}>
+            <DashboardPage
+                hero={{
+                    title: tribe.name,
+                    subtitle: `Started by ${tribe.creator?.name || 'a deleted account'}`,
+                    breadcrumbs: [{ label: 'Tribes', href: route('admin.tribes.index', undefined, false) }, { label: tribe.name }],
+                }}
+                summary={<Figures items={[
+                    { label: 'Members', value: formatNumber(tribe.member_count || members.length) },
+                    { label: 'Posts', value: formatNumber(tribe.posts_count || 0) },
+                ]} />}
+                sectionsTitle="Tribe"
+                sections={[
+                    {
+                        id: 'about',
+                        label: 'About',
+                        icon: 'fa-circle-info',
+                        render: () => (
+                            <FactList facts={[
+                                ['Description', tribe.description || 'None yet'],
+                                ['Who can join', privacyLabel(tribe.privacy)],
+                                ['Tournament', tournament?.name || 'Every tournament'],
+                                ['Posting', tribe.forum_enabled ? 'Members can post' : 'Turned off'],
+                                ['Started', formatDate(tribe.created_at)],
+                                ['Address', tribe.slug],
+                            ]} />
+                        ),
+                    },
+                    {
+                        id: 'members',
+                        label: 'Members',
+                        icon: 'fa-users',
+                        count: members.length,
+                        flush: true,
+                        render: () => (
+                            <AdminRecordTable
+                                label="Members"
+                                rows={members}
+                                columns={MEMBER_COLUMNS}
+                                details={false}
+                                empty={<EmptyRecords icon="fa-users" title="No members yet" />}
+                            />
+                        ),
+                    },
+                ]}
+                toolbar={{
+                    actions: [
+                        { id: 'edit', label: 'Edit tribe', icon: 'fa-pen', variant: 'primary', onClick: () => setEditing(true) },
+                        { id: 'view', label: 'See it as a fan', icon: 'fa-eye', href: route('fan.tribes.show', tribe.id, false) },
+                        { id: 'delete', label: 'Delete', icon: 'fa-trash', variant: 'danger', onClick: () => setDeleting({ url: route('admin.tribes.destroy', tribe.id), title: tribe.name, text: 'Its posts and memberships go with it. This cannot be undone.' }) },
+                    ],
+                }}
             />
-
-            <div className="row g-4 mb-4">
-                <div className="col-md-3">
-                    <div className="admin-card-dark p-3 text-center">
-                        <i className="fas fa-users fa-2x mb-2" style={{ color: 'var(--admin-accent, #DC143C)' }}></i>
-                        <div className="text-white-50 small mb-1">Members</div>
-                        <div className="text-white fw-bold">{tribe.member_count || tribe.members?.length || 0}</div>
-                    </div>
-                </div>
-                <div className="col-md-3">
-                    <div className="admin-card-dark p-3 text-center">
-                        <i className="fas fa-shield-alt fa-2x mb-2" style={{ color: 'var(--admin-accent, #DC143C)' }}></i>
-                        <div className="text-white-50 small mb-1">Privacy</div>
-                        <div className="text-white fw-bold text-capitalize">{tribe.privacy}</div>
-                    </div>
-                </div>
-                <div className="col-md-3">
-                    <div className="admin-card-dark p-3 text-center">
-                        <i className="fas fa-comments fa-2x mb-2" style={{ color: 'var(--admin-accent, #DC143C)' }}></i>
-                        <div className="text-white-50 small mb-1">Forum</div>
-                        <div className={`fw-bold ${tribe.forum_enabled ? 'text-green-400' : 'text-red-400'}`}>
-                            {tribe.forum_enabled ? 'Enabled' : 'Disabled'}
-                        </div>
-                    </div>
-                </div>
-                <div className="col-md-3">
-                    <div className="admin-card-dark p-3 text-center">
-                        <i className="fas fa-user fa-2x mb-2" style={{ color: 'var(--admin-accent, #DC143C)' }}></i>
-                        <div className="text-white-50 small mb-1">Created By</div>
-                        <div className="text-white fw-bold">{tribe.creator?.name || 'Unknown'}</div>
-                    </div>
-                </div>
-            </div>
-
-            <div className="row g-4">
-                <div className="col-lg-8">
-                    <div className="admin-card-dark">
-                        <div className="card-header d-flex justify-content-between align-items-center">
-                            <h3><i className="fas fa-info-circle me-2"></i> Tribe Information</h3>
-                            <button
-                                className="btn btn-sm btn-outline-light"
-                                onClick={() => setEditing(!editing)}
-                            >
-                                <i className={`fas ${editing ? 'fa-times' : 'fa-edit'} me-1`}></i>
-                                {editing ? 'Cancel' : 'Edit'}
-                            </button>
-                        </div>
-                        <div className="card-body">
-                            {editing ? (
-                                <form onSubmit={handleUpdate}>
-                                    <div className="mb-3">
-                                        <label className="tfe-form-label">Name</label>
-                                        <input
-                                            type="text"
-                                            className="tfe-input"
-                                            value={editForm.data.name}
-                                            onChange={(e) => editForm.setData('name', e.target.value)}
-                                            required
-                                        />
-                                        {editForm.errors.name && <div className="text-danger small mt-1">{editForm.errors.name}</div>}
-                                    </div>
-                                    <div className="mb-3">
-                                        <label className="tfe-form-label">Description</label>
-                                        <textarea
-                                            className="tfe-input"
-                                            rows={3}
-                                            value={editForm.data.description}
-                                            onChange={(e) => editForm.setData('description', e.target.value)}
-                                        />
-                                    </div>
-                                    <div className="mb-3">
-                                        <label className="tfe-form-label">Privacy</label>
-                                        <select
-                                            className="tfe-select"
-                                            value={editForm.data.privacy}
-                                            onChange={(e) => editForm.setData('privacy', e.target.value)}
-                                        >
-                                            <option value="public">Public</option>
-                                            <option value="private">Private</option>
-                                        </select>
-                                    </div>
-                                    <div className="mb-3 form-check form-switch">
-                                        <input
-                                            className="form-check-input"
-                                            type="checkbox"
-                                            id="forumEnabled"
-                                            checked={editForm.data.forum_enabled}
-                                            onChange={(e) => editForm.setData('forum_enabled', e.target.checked)}
-                                        />
-                                        <label className="form-check-label text-white" htmlFor="forumEnabled">
-                                            Forum Enabled
-                                        </label>
-                                    </div>
-                                    <button
-                                        type="submit"
-                                        className="btn btn-sm"
-                                        style={{ backgroundColor: 'var(--admin-accent, #DC143C)', color: '#fff' }}
-                                        disabled={editForm.processing}
-                                    >
-                                        <i className="fas fa-save me-1"></i> Save Changes
-                                    </button>
-                                </form>
-                            ) : (
-                                <table className="admin-table-dark">
-                                    <tbody>
-                                        <tr>
-                                            <td className="text-white-50" style={{ width: '180px' }}>Tribe ID</td>
-                                            <td className="text-white">#{tribe.id}</td>
-                                        </tr>
-                                        <tr>
-                                            <td className="text-white-50">Name</td>
-                                            <td className="text-white">{tribe.name}</td>
-                                        </tr>
-                                        <tr>
-                                            <td className="text-white-50">Slug</td>
-                                            <td className="text-white">{tribe.slug}</td>
-                                        </tr>
-                                        <tr>
-                                            <td className="text-white-50">Description</td>
-                                            <td className="text-white">{tribe.description || 'No description'}</td>
-                                        </tr>
-                                        <tr>
-                                            <td className="text-white-50">Created By</td>
-                                            <td className="text-white">{tribe.creator?.name || 'Unknown'}</td>
-                                        </tr>
-                                        <tr>
-                                            <td className="text-white-50">Created At</td>
-                                            <td className="text-white">{formatDate(tribe.created_at)}</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            )}
-                        </div>
-                    </div>
-
-                    {tribe.members && tribe.members.length > 0 && (
-                        <div className="admin-card-dark mt-4">
-                            <div className="card-header">
-                                <h3><i className="fas fa-users me-2"></i> Members ({tribe.members.length})</h3>
-                            </div>
-                            <div className="card-body">
-                                <table className="admin-table-dark">
-                                    <thead>
-                                        <tr>
-                                            <th>User</th>
-                                            <th>Role</th>
-                                            <th>Joined</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {tribe.members.map(member => (
-                                            <tr key={member.id}>
-                                                <td className="text-white">
-                                                    {member.user?.name || 'Unknown'}
-                                                </td>
-                                                <td>
-                                                    <span className={`admin-badge ${member.role === 'admin' ? 'admin-badge-blue' : 'admin-badge-gray'}`}>
-                                                        {member.role}
-                                                    </span>
-                                                </td>
-                                                <td className="text-white-50">
-                                                    {formatDate(member.joined_at) || 'N/A'}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    )}
-                </div>
-
-                <div className="col-lg-4">
-                    <div className="admin-card-dark">
-                        <div className="card-header">
-                            <h3><i className="fas fa-cog me-2"></i> Actions</h3>
-                        </div>
-                        <div className="card-body d-flex flex-column gap-2">
-                            <Link
-                                href={route('fan.tribes.show', tribe.id)}
-                                className="btn btn-sm btn-outline-info"
-                                target="_blank"
-                            >
-                                <i className="fas fa-external-link-alt me-1"></i> View as Fan
-                            </Link>
-                            <button
-                                className="btn btn-sm btn-outline-danger"
-                                onClick={() => setShowDeleteConfirm(true)}
-                            >
-                                <i className="fas fa-trash me-1"></i> Delete Tribe
-                            </button>
-                            <hr className="border-secondary my-2" />
-                            <Link href={route('admin.tribes.index')} className="btn btn-sm btn-outline-light">
-                                <i className="fas fa-arrow-left me-1"></i> Back to Tribes
-                            </Link>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <ConfirmationDialog
-                open={showDeleteConfirm}
-                onOpenChange={(open) => !open && setShowDeleteConfirm(false)}
-                title="Delete Tribe?"
-                description={`Are you sure you want to delete "${tribe.name}"? This will remove all members and posts. This cannot be undone.`}
-                onConfirm={handleDelete}
-                confirmText="Delete"
-                variant="destructive"
-            />
+            {editing && (
+                <RecordFormDialog
+                    label="Tribe"
+                    record={{ ...tribe, title: tribe.name }}
+                    fields={tribeFields(tournaments)}
+                    routes={{ update: 'admin.tribes.update' }}
+                    onClose={() => setEditing(false)}
+                />
+            )}
+            <DeleteRecord target={deleting} onClose={() => setDeleting(null)} />
         </AdminLayout>
     );
 }

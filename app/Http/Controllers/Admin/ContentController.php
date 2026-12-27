@@ -10,6 +10,7 @@ use App\Services\StadiumImageService;
 use App\Services\TournamentService;
 use App\Support\LandingContent;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class ContentController extends Controller
@@ -20,29 +21,45 @@ class ContentController extends Controller
         protected MediaLibraryService $media,
     ) {}
 
+    /** Fans' feed posts, to take down what should not be there. */
+    public function posts(Request $request)
+    {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'visibility' => ['nullable', 'in:public,friends,tribe'],
+        ]);
+
+        return Inertia::render('Admin/Posts', [
+            'posts' => Post::with('user:id,name')
+                ->when($filters['search'] ?? null, fn ($q, $s) => $q->where(fn ($w) => $w
+                    ->where('content', 'like', "%{$s}%")
+                    ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$s}%"))))
+                ->when($filters['visibility'] ?? null, fn ($q, $v) => $v === 'public'
+                    ? $q->where(fn ($w) => $w->where('visibility', 'public')->orWhereNull('visibility'))
+                    : $q->where('visibility', $v))
+                ->latest()
+                ->paginate(20)
+                ->withQueryString()
+                ->through(fn (Post $post) => [
+                    'id' => $post->id,
+                    'content' => Str::limit((string) $post->content, 200),
+                    'author' => $post->user?->name ?? 'A deleted account',
+                    'visibility' => $post->visibility ?? 'public',
+                    'created_at' => $post->created_at,
+                ]),
+            'counts' => ['all' => Post::count()] + Post::pluck('visibility')->countBy(fn ($v) => $v ?: 'public')->all(),
+            'filters' => $filters,
+        ]);
+    }
+
     public function index()
     {
-        $posts = Post::with('user')
-            ->latest()
-            ->paginate(20)
-            ->through(function ($post) {
-                return [
-                    'id' => $post->id,
-                    'content' => strlen($post->content) > 100
-                        ? substr($post->content, 0, 100).'...'
-                        : $post->content,
-                    'author' => $post->user?->name ?? 'Unknown',
-                    'created_at' => $post->created_at->diffForHumans(),
-                ];
-            });
-
         // Flat key => value map — the Content page reads settings by their full
         // key (e.g. `page_hero_about_title`), so this both powers the editors
         // and pre-fills them with saved values.
         $settings = SiteSetting::pluck('value', 'key');
 
         return Inertia::render('Admin/Content', [
-            'posts' => $posts,
             'settings' => $settings,
             'heroDefaults' => config('site_pages', []),
             'sectionCards' => $this->sectionCardsForEditor($settings),

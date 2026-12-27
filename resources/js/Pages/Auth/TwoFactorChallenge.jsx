@@ -60,7 +60,7 @@ export default function TwoFactorChallenge() {
                 ) : (
                     <div className="tfe-auth__field" key="code">
                         <label className="tfe-form-label" htmlFor="code">
-                            <i className="fas fa-shield-halved" aria-hidden="true"></i> Verification Code
+                            <i className="fas fa-shield-alt" aria-hidden="true"></i> Verification Code
                         </label>
                         <input
                             id="code"

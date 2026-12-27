@@ -1,17 +1,5 @@
 /* Multicurrency virtual card — Ecobank Fan Finance demo. */
 
-.vcard-page { --vcard-accent: #0072CE; display: flex; flex-direction: column; gap: 20px; }
-
-.vcard-page__top {
-    display: grid;
-    grid-template-columns: 1.15fr 1fr;
-    gap: 22px;
-    align-items: stretch;
-}
-@media (max-width: 720px) {
-    .vcard-page__top { grid-template-columns: 1fr; }
-}
-
 /* The card face (Components/Fan/VirtualCardFace). ID-1 proportions, laid
    out like a real card, and sized in container units so the whole face
    scales together: 1cqw is 1% of the card's width. The container is the
@@ -155,36 +143,6 @@
 }
 .vcard-face__network--mc { width: 14cqw; height: auto; }
 
-/* Actions column beside the card. */
-.vcard-actions {
-    background: rgba(255,255,255,0.03);
-    border: 1px solid rgba(255,255,255,0.06);
-    border-radius: 18px;
-    padding: 22px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    align-items: flex-start;
-    color: #fff;
-}
-.vcard-actions__hint {
-    margin-top: 8px;
-    font-size: 0.75rem;
-    color: rgba(255,255,255,0.55);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-}
-.vcard-actions__amount {
-    font-size: 2.1rem;
-    font-weight: 800;
-}
-.vcard-actions__row {
-    margin-top: 12px;
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-}
-
 /* Wallet balances: one tile per currency, two across on a phone. The
    amount is sized against its own tile so a long figure always fits. */
 .vcard-wallets {
@@ -226,59 +184,8 @@
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.vcard-wallet__label { margin: 4px 0 0; font-size: 0.78rem; color: rgba(255, 255, 255, 0.62); }
 
 /* Activation split — card mock on the left, pitch on the right. */
-.vcard-activate {
-    --vcard-accent: #0072CE;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 32px;
-    align-items: center;
-    background: rgba(255,255,255,0.03);
-    border: 1px solid rgba(255,255,255,0.06);
-    border-radius: 20px;
-    padding: 32px;
-    color: #fff;
-}
-@media (max-width: 900px) {
-    .vcard-activate { grid-template-columns: 1fr; padding: 20px; }
-}
-.vcard-activate__pitch h2 {
-    font-size: 1.6rem;
-    font-weight: 800;
-    margin-bottom: 12px;
-}
-.vcard-activate__pitch p {
-    color: rgba(255,255,255,0.75);
-    line-height: 1.6;
-    max-width: 46ch;
-}
-.vcard-activate__perks {
-    list-style: none;
-    padding: 0;
-    margin: 16px 0 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-.vcard-activate__perks li {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 0.9rem;
-    color: rgba(255,255,255,0.85);
-}
-.vcard-activate__perks i {
-    color: var(--vcard-accent);
-    width: 22px;
-    text-align: center;
-}
-.vcard-activate__disclaimer {
-    margin-top: 12px;
-    font-size: 0.72rem;
-    color: rgba(255,255,255,0.5);
-}
 
 /* Partner-hub feature block — used by the Ecobank virtual card CTA on
    /partners/ecobank-fan-finance. Themed by --partner-accent. */

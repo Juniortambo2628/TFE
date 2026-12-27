@@ -1,606 +1,208 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { router, usePage } from '@inertiajs/react';
+import { AdminPagination, AdminRecordTable, AdminSummaryCards, useRowSelection } from '@okjt/dashboard';
 import AdminLayout from '@/Layouts/AdminLayout';
-import DashboardHero from '@/Components/Common/DashboardHero';
-import AdminToolbar from '@/Components/Admin/AdminToolbar';
-import SummaryTiles from '@/Components/Common/SummaryTiles';
-import { router } from '@inertiajs/react';
+import DashboardPage from '@/Components/Common/DashboardPage';
 import ConfirmationDialog from '@/Components/ConfirmationDialog';
-import { formatDate } from '@/lib/utils';
-import DataTable from '@/Components/DataTable';
-import TfeModal from '@/Components/Common/TfeModal';
-import { useForm, usePage } from '@inertiajs/react';
-import AdminInput from '@/Components/Admin/Form/AdminInput';
-import { useTournamentTeams } from '@/Hooks/useTournamentTeams';
-import ListingGrid from '@/Components/Common/ListingGrid';
+import UserDialog from '@/Components/Admin/UserDialog';
+import { formatDate, formatNumber } from '@/lib/utils';
 
-export default function Users({ auth, users = { data: [] }, stats = {}, filters }) {
-    const { assetUrl, adminTheme } = usePage().props;
-    const safeFilters = (filters && !Array.isArray(filters)) ? filters : {};
-    const [search, setSearch] = useState(safeFilters.search || '');
-    const [sortBy, setSortBy] = useState(typeof safeFilters.sort === 'string' ? safeFilters.sort : 'newest');
-    const [userToDelete, setUserToDelete] = useState(null);
-    const [userToToggleAdmin, setUserToToggleAdmin] = useState(null);
-    const [selectedUser, setSelectedUser] = useState(null);
-    const [activeTab, setActiveTab] = useState('profile');
+/** The kinds of account (User::KINDS), as the side panel lists them. */
+const ROLES = [
+    { id: 'all', label: 'All users', icon: 'fa-users' },
+    { id: 'fan', label: 'Fans', icon: 'fa-futbol', group: 'Role' },
+    { id: 'partner', label: 'Partners', icon: 'fa-handshake', group: 'Role' },
+    { id: 'institution', label: 'Schools & groups', icon: 'fa-school', group: 'Role' },
+    { id: 'admin', label: 'Staff', icon: 'fa-user-shield', group: 'Role' },
+];
+const KIND_LABEL = { fan: 'Fan', partner: 'Partner', institution: 'School or group', admin: 'Staff' };
 
-    const { data, setData, put, processing, reset, errors } = useForm({
-        name: '',
-        email: '',
-        team_support: '',
-        bio: '',
-        is_admin: false,
-        is_partner: false,
-        marketing_consent: false,
-        community_consent: false,
-        terms_agreed: false
-    });
+const SORTS = [
+    { value: 'newest', label: 'Newest first' },
+    { value: 'oldest', label: 'Oldest first' },
+    { value: 'name', label: 'Name A–Z' },
+    { value: 'email', label: 'Email A–Z' },
+];
+const EMAIL_STATES = [
+    { value: 'all', label: 'Any email' },
+    { value: 'verified', label: 'Email verified' },
+    { value: 'unverified', label: 'Email not verified' },
+];
 
-    const breadcrumbs = [
-        { label: 'Admin', icon: 'fas fa-home', href: route('admin.dashboard') },
-        { label: 'Users' }
-    ];
+const COLUMNS = [
+    {
+        id: 'name',
+        label: 'Name',
+        primary: true,
+        render: (u) => (
+            <>
+                <span className="block truncate font-medium">{u.name}</span>
+                <span className="block truncate text-xs text-tone-500">{u.email}</span>
+            </>
+        ),
+    },
+    { id: 'kind', label: 'Role', width: '9.5rem', phone: true, render: (u) => KIND_LABEL[u.kind] },
+    {
+        id: 'verified',
+        label: 'Email',
+        width: '9rem',
+        render: (u) => (
+            <span className={`tfe-pill ${u.email_verified_at ? 'tfe-pill--approved' : 'tfe-pill--pending'}`}>
+                {u.email_verified_at ? 'Verified' : 'Not verified'}
+            </span>
+        ),
+    },
+    { id: 'joined', label: 'Joined', width: '8.5rem', render: (u) => formatDate(u.created_at) },
+];
 
-    const sortOptions = [
-        { value: 'newest', label: 'Newest First' },
-        { value: 'oldest', label: 'Oldest First' },
-        { value: 'name', label: 'Name A-Z' },
-        { value: 'email', label: 'Email A-Z' }
-    ];
+/**
+ * Everyone with an account. The list is the server's: the search, the role,
+ * the order and the page are all in the address, so a filtered list can be
+ * shared and Back returns to it. Picking a row puts what can be done with
+ * that person on the toolbar.
+ */
+export default function Users({ users, stats = {}, counts = {}, filters = {} }) {
+    const { auth } = usePage().props;
+    const role = filters.role || 'all';
+    const [search, setSearch] = useState(filters.search || '');
+    const [openUser, setOpenUser] = useState(null);
+    const [confirming, setConfirming] = useState(null); // { action: 'admin' | 'delete', user }
+    const [working, setWorking] = useState(false);
 
-    // Tournament-driven team list — admin sees the same teams a fan can pick,
-    // reflecting whichever tournament is active site-wide.
-    const tournamentTeams = useTournamentTeams({ assetUrl });
-    const teams = [
-        ...tournamentTeams.map(function (t) {
-            return {
-                name: t.value,
-                iso: t.iso || '',
-                flag: t.flag,
-                icon: t.flag ? null : 'fas fa-futbol',
-            };
-        }),
-        { name: 'Other', icon: 'fas fa-globe' },
-    ];
+    const visit = (changes) => {
+        const query = { search, role: filters.role, email: filters.email, sort: filters.sort, ...changes };
+        router.get(route('admin.users'), Object.fromEntries(Object.entries(query).filter(([, v]) => v && v !== 'all' && v !== 'newest')), {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
+    };
 
-    const handleSearch = (value) => {
+    // Search as you type, once the typing pauses.
+    const timer = useRef(null);
+    useEffect(() => () => clearTimeout(timer.current), []);
+    const onSearch = (value) => {
         setSearch(value);
-        router.get('/admin/users', { search: value, sort: sortBy }, { preserveState: true });
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => visit({ search: value }), 300);
     };
+    // A search arriving in the address (the header's search, Back) fills the box.
+    useEffect(() => { setSearch(filters.search || ''); }, [filters.search]);
 
-    const handleSort = (value) => {
-        setSortBy(value);
-        router.get('/admin/users', { search, sort: value }, { preserveState: true });
+    const isMe = (user) => user.id === auth.user.id;
+    const pick = useRowSelection(users.data, (user) => ({
+        label: user.name,
+        actions: [
+            { id: 'open', label: 'Open', icon: 'fa-pen', variant: 'primary', onClick: () => setOpenUser(user) },
+            // Nobody changes their own access (UserController refuses it too).
+            { id: 'admin', label: user.is_admin ? 'Remove admin' : 'Make admin', icon: 'fa-user-shield', hidden: isMe(user), onClick: () => setConfirming({ action: 'admin', user }) },
+            { id: 'delete', label: 'Delete', icon: 'fa-trash', variant: 'danger', hidden: isMe(user), onClick: () => setConfirming({ action: 'delete', user }) },
+        ],
+    }));
+
+    const confirm = () => {
+        const { action, user } = confirming;
+        const options = {
+            preserveScroll: true,
+            preserveState: true,
+            onStart: () => setWorking(true),
+            onFinish: () => { setWorking(false); setConfirming(null); },
+        };
+        if (action === 'delete') router.delete(route('admin.users.destroy', user.id), options);
+        else router.post(route('admin.users.toggle-admin', user.id), {}, options);
     };
-
-    const handleToggleAdmin = () => {
-        if (userToToggleAdmin) {
-            router.post(`/admin/users/${userToToggleAdmin}/toggle-admin`, {}, {
-                onSuccess: () => setUserToToggleAdmin(null)
-            });
-        }
-    };
-
-    const handleDelete = () => {
-        if (userToDelete) {
-            router.delete(`/admin/users/${userToDelete}`, {
-                onSuccess: () => setUserToDelete(null)
-            });
-        }
-    };
-
-    const handleViewUser = (user) => {
-        setSelectedUser(user);
-        setActiveTab('profile');
-        setData({
-            name: user.name || '',
-            email: user.email || '',
-            team_support: user.team_support || '',
-            bio: user.bio || '',
-            is_admin: !!user.is_admin,
-            is_partner: !!user.is_partner,
-            marketing_consent: !!user.marketing_consent,
-            community_consent: !!user.community_consent,
-            terms_agreed: !!user.terms_agreed
-        });
-    };
-
-    const handleUpdate = (e) => {
-        e.preventDefault();
-        put(route('admin.users.update', selectedUser.id), {
-            onSuccess: () => {
-                // Keep the modal open but stay on edit tab or switch back?
-                // Let's keep context.
-            },
-            preserveScroll: true
-        });
-    };
-
-    const columns = [
-        {
-            accessorKey: "name",
-            header: "Name",
-            cell: ({ row }) => <span className="fw-semibold">{row.original.name}</span>,
-        },
-        {
-            accessorKey: "email",
-            header: "Email",
-            cell: ({ row }) => <span className="text-white" style={{ opacity: 0.8 }}>{row.original.email}</span>,
-        },
-        {
-            accessorKey: "created_at",
-            header: "Joined",
-            cell: ({ row }) => (
-                <span className="text-white small" style={{ opacity: 0.7 }}>
-                    {formatDate(row.original.created_at)}
-                </span>
-            ),
-        },
-        {
-            accessorKey: "role",
-            header: "Role",
-            cell: ({ row }) => {
-                const user = row.original;
-                if (user.is_admin) return <span className="admin-badge admin-badge-amber">Admin</span>;
-                if (user.is_partner) return <span className="admin-badge admin-badge-blue">Partner</span>;
-                return <span className="admin-badge admin-badge-gray">Fan</span>;
-            },
-        },
-        {
-            id: "actions",
-            header: "Actions",
-            cell: ({ row }) => (
-                <div className="d-flex gap-2">
-                    <button 
-                        className="btn-admin-icon"
-                        title="View Details"
-                        onClick={(e) => { e.stopPropagation(); handleViewUser(row.original); }}
-                    >
-                        <i className="fas fa-eye"></i>
-                    </button>
-                    <button 
-                        className={`btn-admin-icon ${row.original.is_admin ? 'active' : ''}`}
-                        title="Toggle Admin"
-                        onClick={(e) => { e.stopPropagation(); setUserToToggleAdmin(row.original.id); }}
-                    >
-                        <i className="fas fa-user-shield"></i>
-                    </button>
-                    <button 
-                        className="btn-admin-icon" 
-                        title="Delete User"
-                        onClick={(e) => { e.stopPropagation(); setUserToDelete(row.original.id); }}
-                        style={{ '--admin-primary': 'var(--admin-danger)' }}
-                    >
-                        <i className="fas fa-trash"></i>
-                    </button>
-                </div>
-            ),
-        },
-    ];
 
     return (
-        <AdminLayout title="Users Management">
-            <DashboardHero role="admin" 
-                title="User Management"
-                subtitle="View, search, and manage all registered users."
-                breadcrumbs={breadcrumbs}
-            />
-
-            <SummaryTiles items={[
-                { label: 'Total Registered', value: stats.total || 0, icon: 'fa-users', accent: 'blue' },
-                { label: 'Platform Admins', value: stats.admins || 0, icon: 'fa-user-shield', accent: 'violet' },
-                { label: 'Partners', value: stats.partners || 0, icon: 'fa-handshake', accent: 'teal' },
-                { label: 'Pending Consent', value: stats.pending_consent || 0, icon: 'fa-user-clock', accent: 'amber' },
-            ]} className="mb-4" />
-
-            {/* Toolbar */}
-            <AdminToolbar
-                search={search}
-                onSearchChange={handleSearch}
-                searchPlaceholder="Search users..."
-                sortOptions={sortOptions}
-                sortValue={sortBy}
-                onSortChange={handleSort}
-                showViewToggle={false}
-            />
-
-            {/* Users Table/Grid */}
-            <div className="admin-card-dark">
-                <div className="card-header">
-                    <h3><i className="fas fa-users"></i> All Users</h3>
-                    <span className="admin-badge admin-badge-gray">{users.data?.length || 0} users</span>
-                </div>
-                
-                <div className="card-body p-0">
-                    <ListingGrid
-                        items={(users.data || []).filter(
-                            (u) => !search
-                                || u.name?.toLowerCase().includes(search.toLowerCase())
-                                || u.email?.toLowerCase().includes(search.toLowerCase()),
-                        )}
-                        emptyIcon="fas fa-users-slash"
-                        emptyTitle="No users found"
-                        emptyBody="Try a different search term."
-                        to={(user) => ({
-                            title: user.name,
-                            eyebrow: user.is_admin ? 'Admin' : user.is_partner ? 'Partner' : 'Fan',
-                            desc: user.email,
-                            accent: user.is_admin ? '#f59e0b' : user.is_partner ? '#3b82f6' : '#6b7280',
-                            artwork: { icon: user.is_admin ? 'fas fa-user-shield' : 'fas fa-user' },
-                            meta: [{ label: 'Joined', value: user.created_at || '—' }],
-                            cornerButton: {
-                                icon: 'fas fa-eye',
-                                label: `Open ${user.name}`,
-                                onClick: () => setSelectedUser(user),
+        <AdminLayout title="Users">
+            <DashboardPage
+                hero={{
+                    title: 'Users',
+                    subtitle: 'Everyone with an account on TFE.',
+                    breadcrumbs: [{ label: 'Users' }],
+                }}
+                summary={(
+                    <AdminSummaryCards
+                        cards={[
+                            { label: 'Accounts', value: formatNumber(stats.total) },
+                            { label: 'New today', value: formatNumber(stats.today) },
+                            {
+                                label: 'Email not verified',
+                                value: formatNumber(stats.unverified),
+                                active: filters.email === 'unverified',
+                                onClick: () => visit({ email: filters.email === 'unverified' ? null : 'unverified' }),
                             },
-                        })}
-                        tableView={
-                            <DataTable columns={columns} data={users.data || []} search={search} />
-                        }
+                        ]}
                     />
-                </div>
-            </div>
-            {/* User Detail Modal — Tabbed Redesign */}
-            <TfeModal
-                open={!!selectedUser}
-                onClose={() => setSelectedUser(null)}
-                title={selectedUser?.name || 'User Profile'}
-                label="User Management"
-                activeTab={activeTab}
-                onTabChange={setActiveTab}
-                tabs={[
-                    { id: 'profile', label: 'Summary', icon: 'fas fa-id-card' },
-                    { id: 'personal', label: 'Personal', icon: 'fas fa-user-edit' },
-                    { id: 'team', label: 'Team', icon: 'fas fa-futbol' },
-                    { id: 'bio', label: 'Bio', icon: 'fas fa-pen' },
-                    { id: 'legal', label: 'Legal', icon: 'fas fa-shield-alt' },
-                    { id: 'role', label: 'Role', icon: 'fas fa-user-shield' },
-                    { id: 'activity', label: 'Activity', icon: 'fas fa-chart-line' },
-                ]}
-            >
-                {selectedUser && (
-                    <div className="p-0 h-100 overflow-hidden" style={{ color: '#fff !important' }}>
-                        {activeTab === 'profile' && (
-                            <div className="bounce-in">
-                                <div className="row g-4">
-                                <div className="col-md-12 mb-2">
-                                    <div className="d-flex align-items-center gap-4 mb-4 p-3 rounded-4 dash-modal-subtle">
-                                        <div 
-                                            className="rounded-circle d-flex align-items-center justify-content-center dash-icon-bubble dash-icon-bubble-lg"
-                                            style={{ 
-                                                background: 'var(--admin-primary-light)',
-                                                color: 'var(--admin-primary)',
-                                            }}
-                                        >
-                                            {selectedUser.name?.charAt(0) || 'U'}
-                                        </div>
-                                        <div>
-                                            <h2 className="mb-1 text-white fw-bold">{selectedUser.name}</h2>
-                                            <div className="d-flex gap-2">
-                                                {selectedUser.is_admin && <span className="admin-badge admin-badge-amber">Administrator</span>}
-                                                {selectedUser.is_partner && <span className="admin-badge admin-badge-blue">Partner</span>}
-                                                {!selectedUser.is_admin && !selectedUser.is_partner && <span className="admin-badge admin-badge-gray">Fan Member</span>}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <div className="col-md-6">
-                                    <div className="mb-4">
-                                        <label className="text-muted small uppercase tracking-wider mb-2 d-block opacity-50">Contact info</label>
-                                        <div className="text-white mb-3 d-flex align-items-center">
-                                            <div className="p-2 rounded-3 me-3" style={{ background: 'rgba(59, 130, 246, 0.1)', color: '#60a5fa' }}><i className="fas fa-envelope"></i></div>
-                                            <div>
-                                                <div className="small text-muted">Email Address</div>
-                                                <div className="fw-medium">{selectedUser.email}</div>
-                                            </div>
-                                        </div>
-                                        <p className="small text-muted mb-0" style={{ opacity: 0.6 }}>
-                                            Phone, address and other KYC details live with each fan's partner platforms — TFE holds only what's needed to run auth.
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <div className="col-md-6">
-                                    <div className="mb-4">
-                                        <label className="text-muted small uppercase tracking-wider mb-2 d-block opacity-50">Account Details</label>
-                                        <div className="p-3 rounded-4 dash-modal-subtle">
-                                            <div className="small text-muted mb-1">Date Joined</div>
-                                            <div className="text-white mb-3">{formatDate(selectedUser.created_at)}</div>
-                                            
-                                            <div className="small text-muted mb-1">Email Verified</div>
-                                            <div className={`fw-bold ${selectedUser.email_verified_at ? 'text-success' : 'text-warning'}`}>
-                                                <i className={`fas ${selectedUser.email_verified_at ? 'fa-check-circle' : 'fa-exclamation-triangle'} me-1`}></i>
-                                                {selectedUser.email_verified_at ? 'Verified' : 'Pending'}
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <label className="text-muted small uppercase tracking-wider mb-2 d-block opacity-50">Bio / About</label>
-                                        <div className="text-white small p-3 rounded-4 italic dash-modal-subtle" style={{ opacity: 0.8 }}>
-                                            "{selectedUser.bio || 'This user hasn\'t added a bio yet.'}"
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                                </div>
-                        )}
-
-                        {activeTab === 'personal' && (
-                            <div className="bounce-in">
-                                <form onSubmit={handleUpdate}>
-                                    <div className="row g-3">
-                                        <div className="col-md-6">
-                                            <AdminInput
-                                                label="Full Name"
-                                                value={data.name}
-                                                onChange={e => setData('name', e.target.value)}
-                                                error={errors.name}
-                                            />
-                                        </div>
-                                        <div className="col-md-6">
-                                            <AdminInput
-                                                label="Email Address"
-                                                type="email"
-                                                value={data.email}
-                                                onChange={e => setData('email', e.target.value)}
-                                                error={errors.email}
-                                            />
-                                        </div>
-                                        <div className="col-12 mt-4">
-                                            <button className="btn-admin w-100 py-2" disabled={processing}>
-                                                <i className="fas fa-check-circle me-2"></i> Save Personal Details
-                                            </button>
-                                        </div>
-                                    </div>
-                                </form>
-                            </div>
-                        )}
-
-                        {activeTab === 'team' && (
-                            <div className="bounce-in">
-                                <form onSubmit={handleUpdate}>
-                                    <div className="admin-form-group">
-                                        <label className="admin-form-label text-white mb-3">Supporting Team</label>
-                                        <div className="no-scrollbar" style={{ 
-                                            display: 'grid',
-                                            gridTemplateColumns: 'repeat(auto-fill, minmax(min(70px, 100%), 1fr))',
-                                            gap: '8px',
-                                            width: '100%',
-                                            maxHeight: '400px',
-                                            overflowY: 'auto',
-                                            padding: '4px'
-                                        }}>
-                                            {teams.map(team => (
-                                                <div
-                                                    key={team.name}
-                                                    className={`team-option ${data.team_support === team.name ? 'selected' : ''}`}
-                                                    onClick={() => setData('team_support', team.name)}
-                                                    style={{
-                                                        display: 'flex',
-                                                        flexDirection: 'column',
-                                                        alignItems: 'center',
-                                                        justifyContent: 'center',
-                                                        padding: '8px 4px',
-                                                        background: data.team_support === team.name ? 'rgba(220, 20, 60, 0.2)' : 'rgba(255, 255, 255, 0.03)',
-                                                        border: data.team_support === team.name ? '1px solid #dc143c' : '1px solid transparent',
-                                                        borderRadius: '8px',
-                                                        cursor: 'pointer',
-                                                        minHeight: '64px',
-                                                        textAlign: 'center',
-                                                        transition: 'all 0.2s ease'
-                                                    }}
-                                                >
-                                                    {team.flag ? (
-                                                        <img src={team.flag} alt={team.name} className="team-flag" style={{ width: '30px', height: '20px', objectFit: 'cover' }} />
-                                                    ) : (
-                                                        <i className={`${team.icon} team-icon`} style={{ fontSize: '16px' }}></i>
-                                                    )}
-                                                    <span className="team-name text-white" style={{ fontSize: '9px', lineHeight: '1.2' }}>{team.name}</span>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                    <div className="col-12 mt-4">
-                                        <button className="btn-admin w-100 py-2" disabled={processing}>
-                                            <i className="fas fa-check-circle me-2"></i> Update Supporting Team
-                                        </button>
-                                    </div>
-                                </form>
-                            </div>
-                        )}
-
-                        {activeTab === 'bio' && (
-                            <div className="bounce-in">
-                                <form onSubmit={handleUpdate}>
-                                    <div className="admin-form-group">
-                                        <label className="admin-form-label text-white">About User</label>
-                                        <textarea 
-                                            className="admin-form-input admin-form-textarea" 
-                                            rows={10}
-                                            value={data.bio} 
-                                            onChange={e => setData('bio', e.target.value)}
-                                            placeholder="User biography and journey details..."
-                                        ></textarea>
-                                    </div>
-                                    <div className="col-12 mt-4">
-                                        <button className="btn-admin w-100 py-2" disabled={processing}>
-                                            <i className="fas fa-check-circle me-2"></i> Save Bio
-                                        </button>
-                                    </div>
-                                </form>
-                            </div>
-                        )}
-
-                        {activeTab === 'legal' && (
-                            <div className="bounce-in">
-                                <form onSubmit={handleUpdate}>
-                                    <div className="p-4 rounded-4 space-y-4 dash-modal-subtle">
-                                        <div className="d-flex justify-content-between align-items-center p-3 rounded-4 dash-modal-subtle-sm">
-                                            <div>
-                                                <div className="text-white fw-medium">Marketing Consent</div>
-                                                <div className="small text-white-50">Allow user to receive promotional materials</div>
-                                            </div>
-                                            <div className="form-check form-switch custom-switch">
-                                                <input 
-                                                    className="form-check-input" 
-                                                    type="checkbox" 
-                                                    checked={data.marketing_consent}
-                                                    onChange={e => setData('marketing_consent', e.target.checked)}
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <div className="d-flex justify-content-between align-items-center p-3 rounded-4 dash-modal-subtle-sm">
-                                            <div>
-                                                <div className="text-white fw-medium">Community Consent</div>
-                                                <div className="small text-white-50">Newsletter and community engagement updates</div>
-                                            </div>
-                                            <div className="form-check form-switch custom-switch">
-                                                <input 
-                                                    className="form-check-input" 
-                                                    type="checkbox" 
-                                                    checked={data.community_consent}
-                                                    onChange={e => setData('community_consent', e.target.checked)}
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <div className="d-flex justify-content-between align-items-center p-3 rounded-4 dash-modal-subtle-sm">
-                                            <div>
-                                                <div className="text-white fw-medium">Terms of Service</div>
-                                                <div className="small text-white-50">Status of legal agreement acceptance</div>
-                                            </div>
-                                            <div className="form-check form-switch custom-switch">
-                                                <input 
-                                                    className="form-check-input" 
-                                                    type="checkbox" 
-                                                    checked={data.terms_agreed}
-                                                    onChange={e => setData('terms_agreed', e.target.checked)}
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div className="col-12 mt-4">
-                                        <button className="btn-admin w-100 py-2" disabled={processing}>
-                                            <i className="fas fa-check-circle me-2"></i> Update Preferences
-                                        </button>
-                                    </div>
-                                </form>
-                            </div>
-                        )}
-
-                        {activeTab === 'role' && (
-                            <div className="bounce-in">
-                                <form onSubmit={handleUpdate}>
-                                    <div className="p-4 rounded-4 dash-modal-subtle">
-                                        <h4 className="h6 mb-4 text-white">System Access & Roles</h4>
-                                        <div className="d-flex flex-column gap-3">
-                                            <div className="p-3 rounded-4 d-flex justify-content-between align-items-center dash-modal-subtle-sm">
-                                                <div>
-                                                    <div className="text-white fw-medium">Administrator Access</div>
-                                                    <div className="small text-white-50">Full access to system management and settings</div>
-                                                </div>
-                                                <div className="form-check form-switch custom-switch">
-                                                    <input 
-                                                        className="form-check-input" 
-                                                        type="checkbox" 
-                                                        id="adminSwitch" 
-                                                        checked={data.is_admin}
-                                                        onChange={e => setData('is_admin', e.target.checked)}
-                                                    />
-                                                    <label className="form-check-label text-white small" htmlFor="adminSwitch">Admin</label>
-                                                </div>
-                                            </div>
-
-                                            <div className="p-3 rounded-4 d-flex justify-content-between align-items-center dash-modal-subtle-sm">
-                                                <div>
-                                                    <div className="text-white fw-medium">Travel Partner Status</div>
-                                                    <div className="small text-white-50">Partner dashboard and API access enabled</div>
-                                                </div>
-                                                <div className="form-check form-switch custom-switch">
-                                                    <input 
-                                                        className="form-check-input" 
-                                                        type="checkbox" 
-                                                        id="partnerSwitch" 
-                                                        checked={data.is_partner}
-                                                        onChange={e => setData('is_partner', e.target.checked)}
-                                                    />
-                                                    <label className="form-check-label text-white small" htmlFor="partnerSwitch">Partner</label>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div className="col-12 mt-4">
-                                        <button className="btn-admin w-100 py-2" disabled={processing}>
-                                            <i className="fas fa-check-circle me-2"></i> Update User Roles
-                                        </button>
-                                    </div>
-                                </form>
-                            </div>
-                        )}
-
-                        {activeTab === 'activity' && (
-                            <div className="bounce-in">
-                                <div className="row g-4 mb-4">
-                                    <div className="col-md-3">
-                                        <div className="dash-activity-stat" style={{ background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.1), transparent)' }}>
-                                            <div className="h2 fw-bold text-white mb-1">{selectedUser.posts_count || 0}</div>
-                                            <div className="text-white small uppercase">Posts</div>
-                                        </div>
-                                    </div>
-                                    <div className="col-md-3">
-                                        <div className="dash-activity-stat" style={{ background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.1), transparent)' }}>
-                                            <div className="h2 fw-bold text-white mb-1">{selectedUser.predictions_count || 0}</div>
-                                            <div className="text-white small uppercase">Predictions</div>
-                                        </div>
-                                    </div>
-                                    <div className="col-md-3">
-                                        <div className="dash-activity-stat" style={{ background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.1), transparent)' }}>
-                                            <div className="h2 fw-bold text-white mb-1">{selectedUser.events_count || 0}</div>
-                                            <div className="text-white small uppercase">RSVPs</div>
-                                        </div>
-                                    </div>
-                                    <div className="col-md-3">
-                                        <div className="dash-activity-stat" style={{ background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.1), transparent)' }}>
-                                            <div className="h2 fw-bold text-white mb-1">{selectedUser.followers_count || 0}</div>
-                                            <div className="text-white small uppercase">Followers</div>
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <div className="p-4 rounded-4 dash-modal-subtle">
-                                    <div className="d-flex align-items-center gap-3 mb-4">
-                                        <div className="p-3 rounded-circle dash-contact-icon" style={{ background: 'rgba(59, 130, 246, 0.1)', color: '#60a5fa' }}><i className="fas fa-history"></i></div>
-                                        <div>
-                                            <h4 className="text-white mb-0">Platform Engagement</h4>
-                                            <p className="small text-white-50 mb-0">Overview of user participation across the ecosystem</p>
-                                        </div>
-                                    </div>
-                                    <p className="text-white-50 small italic">Engagement logs and history visualization would be displayed here as the system scales.</p>
-                                </div>
-                            </div>
-                        )}
-                    </div>
                 )}
-            </TfeModal>
+                panel={{
+                    id: 'users',
+                    title: 'People',
+                    icon: 'fa-users',
+                    subtitle: `${formatNumber(users.total)} shown`,
+                    items: ROLES.map((r) => ({ ...r, count: counts[r.id] ?? 0 })),
+                    activeId: role,
+                    onChange: (id) => visit({ role: id }),
+                }}
+                toolbar={{
+                    search: { value: search, onChange: onSearch, placeholder: 'Search name or email' },
+                    filters: [
+                        { name: 'sort', title: 'Sort by', value: filters.sort || 'newest', onChange: (v) => visit({ sort: v }), options: SORTS },
+                        { name: 'email', title: 'Email', value: filters.email || 'all', onChange: (v) => visit({ email: v }), options: EMAIL_STATES },
+                    ],
+                    selection: pick.selection,
+                }}
+                card={{
+                    flush: true,
+                    footer: users.last_page > 1 && (
+                        <div className="tfe-kit-pages">
+                            <AdminPagination
+                                currentPage={users.current_page}
+                                pageSize={users.per_page}
+                                totalItems={users.total}
+                                onPageChange={(page) => visit({ page })}
+                            />
+                        </div>
+                    ),
+                }}
+            >
+                <AdminRecordTable
+                    {...pick.table}
+                    label="Users"
+                    rows={users.data}
+                    columns={COLUMNS}
+                    details={false}
+                    empty={(
+                        <div className="tfe-empty">
+                            <div className="tfe-empty__icon"><i className="fas fa-users-slash" aria-hidden="true" /></div>
+                            <div className="tfe-empty__title">No one matches</div>
+                            <div className="tfe-empty__body">Try another name or email, or pick “All users”.</div>
+                        </div>
+                    )}
+                />
+            </DashboardPage>
+
+            {openUser && <UserDialog key={openUser.id} user={openUser} isMe={isMe(openUser)} onClose={() => setOpenUser(null)} />}
 
             <ConfirmationDialog
-                open={!!userToToggleAdmin}
-                onOpenChange={(open) => !open && setUserToToggleAdmin(null)}
-                title="Change Admin Status?"
-                description="Are you sure you want to change the admin status for this user?"
-                onConfirm={handleToggleAdmin}
-                confirmText="Confirm"
+                open={confirming?.action === 'admin'}
+                onOpenChange={(open) => !open && setConfirming(null)}
+                title={confirming?.user.is_admin ? `Remove admin from ${confirming.user.name}?` : `Make ${confirming?.user.name} an admin?`}
+                description={confirming?.user.is_admin
+                    ? 'They will no longer be able to open the admin.'
+                    : 'They will be able to see and change everything here, including other people’s accounts.'}
+                confirmText={confirming?.user.is_admin ? 'Remove admin' : 'Make admin'}
+                onConfirm={confirm}
+                isLoading={working}
             />
-
             <ConfirmationDialog
-                open={!!userToDelete}
-                onOpenChange={(open) => !open && setUserToDelete(null)}
-                title="Delete User?"
-                description="Are you sure you want to delete this user? This cannot be undone."
-                onConfirm={handleDelete}
+                open={confirming?.action === 'delete'}
+                onOpenChange={(open) => !open && setConfirming(null)}
+                title={`Delete ${confirming?.user.name}?`}
+                description="Their account and everything tied to it goes. This cannot be undone."
                 confirmText="Delete"
                 variant="destructive"
+                onConfirm={confirm}
+                isLoading={working}
             />
         </AdminLayout>
     );

@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\ListingApprovalController;
 use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\MessagesController;
 use App\Http\Controllers\Admin\PartnerController;
+use App\Http\Controllers\Admin\SearchController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StoryController;
 use App\Http\Controllers\Admin\TournamentController;
@@ -395,6 +396,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::middleware(['auth', 'verified', 'is_admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [App\Http\Controllers\Admin\DashboardController::class, 'index'])->name('dashboard');
 
+    // The header search's records (the kit's DashboardSearch).
+    Route::get('/search', SearchController::class)->middleware('throttle:60,1,admin-search')->name('search');
+
     // Users Management
     Route::get('/users', [UserController::class, 'index'])->name('users');
     Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
@@ -423,6 +427,7 @@ Route::middleware(['auth', 'verified', 'is_admin'])->prefix('admin')->name('admi
 
     // Content Management
     Route::get('/content', [ContentController::class, 'index'])->name('content');
+    Route::get('/posts', [ContentController::class, 'posts'])->name('posts.index');
     Route::post('/content/settings', [ContentController::class, 'updateSettings'])->name('content.settings.update');
     Route::delete('/content/posts/{post}', [ContentController::class, 'deletePost'])->name('content.posts.delete');
     Route::post('/content/stadium-images/reset', [ContentController::class, 'resetStadiumImage'])->name('content.stadium-images.reset');

@@ -45,7 +45,6 @@ const BARE = /(['"])(assets\/|stadiums\/|storage\/|tournament-organizers-card-vi
 
 // Comparisons, not paths. Each needs a reason to be here.
 const ALLOWED = new Map([
-    ['Pages/Fan/Profile.jsx', 'substring test for the default-avatar marker, not a src'],
 ]);
 
 test('no client file stores an image path without a leading slash', () => {

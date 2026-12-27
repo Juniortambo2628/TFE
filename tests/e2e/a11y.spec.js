@@ -6,8 +6,13 @@ import { signIn } from './helpers';
 // covered fourteen pages before). Serious and critical WCAG 2 A/AA findings
 // fail the run, and so does a page without exactly one main heading.
 //
+// Every dashboard page also has to keep the kit's layout: a side panel beside
+// one card that fits the window, where only the card scrolls. On a phone the
+// page flows, but never sideways.
+//
 // An entry is a path, or [list page, part of a link's address] for a page
-// that needs an id: the first such link on the list page is opened.
+// that needs an id: the first such link on the list page is opened, or, where
+// the list is a table, its first row is picked and opened from the toolbar.
 const PAGES = {
     public: [null, [
         '/', '/about', '/features', '/services', '/news', '/contact', '/partners',
@@ -30,14 +35,14 @@ const PAGES = {
         '/partner/dashboard', ['/partner/dashboard', '/partner/loans/'], '/partner/analytics',
     ]],
     'ticketing partner': ['ticketing@tfe.com', [
-        '/partner/dashboard', '/partner/tickets', '/partner/tickets/sales', '/partner/pricing', '/partner/hospitality',
+        '/partner/dashboard', '/partner/tickets', '/partner/tickets/sales', '/partner/pricing', '/partner/hospitality', '/partner/analytics',
     ]],
     institution: ['games@nairobigirls.sc.ke', ['/institution/dashboard', '/institution/profile', '/fan/itineraries', '/fan/security']],
     admin: ['admin@tfe.com', [
         '/admin/dashboard', '/admin/analytics', '/admin/users', '/admin/partners', ['/admin/partners', '/admin/partners/'],
         '/admin/listing-approvals', '/admin/tournaments', ['/admin/tournaments', '/admin/tournaments/'], '/admin/content',
         '/admin/media', '/admin/news', '/admin/events', '/admin/announcements', '/admin/messages', '/admin/stories',
-        '/admin/tribes', ['/admin/tribes', '/admin/tribes/'], '/admin/ads', '/admin/settings', '/admin/profile', '/admin/security',
+        '/admin/tribes', ['/admin/tribes', '/admin/tribes/'], '/admin/ads', '/admin/posts', '/admin/settings', '/admin/profile', '/admin/security',
     ]],
 };
 
@@ -68,28 +73,64 @@ async function scan(page) {
     return found;
 }
 
+/** What breaks the dashboard layout on this page (nothing on a public one). */
+async function layout(page) {
+    return page.evaluate(async () => {
+        const root = document.documentElement;
+        const wrong = [];
+        // A phone's window grows with what overflows it, its screen does not.
+        // Scrolled too: the header then takes the page's title in.
+        const width = Math.min(window.innerWidth, window.screen.width);
+        const sideways = () => root.scrollWidth > width + 1
+            || [...document.querySelectorAll('#header *')].some((el) => el.offsetWidth && el.getBoundingClientRect().right > width + 1);
+        window.scrollTo({ top: root.scrollHeight, behavior: 'instant' });
+        await new Promise((done) => { setTimeout(done, 300); });
+        const scrolled = sideways();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        if (scrolled || sideways()) wrong.push('the page scrolls sideways');
+        if (!document.querySelector('.tfe-kit-shell')) return wrong;
+        const card = document.querySelector('[data-section-card]');
+        if (!card) return [...wrong, 'no content card'];
+        const body = card.querySelector('[data-scroll-region]');
+        if (body.scrollWidth > body.clientWidth + 1) wrong.push('the card scrolls sideways');
+        if (window.innerWidth < 1024) return wrong;
+        if (!document.querySelector('[data-side-panel]')?.getBoundingClientRect().width) wrong.push('no side panel');
+        if (root.scrollHeight > window.innerHeight + 1) wrong.push('the page scrolls, not the card');
+        if (card.getBoundingClientRect().bottom > window.innerHeight) wrong.push('the card runs past the window');
+        return wrong;
+    });
+}
+
+async function openFirst(page, [list, part]) {
+    await page.goto(list);
+    const link = page.locator(`main a[href*="${part}"], .page-wrapper a[href*="${part}"]`).first();
+    const row = page.locator('main tbody tr button').first();
+    await link.or(row).first().waitFor({ state: 'attached' });
+    if (await link.count()) {
+        await page.goto(await link.getAttribute('href'));
+    } else {
+        await row.click();
+        await page.locator(`a[href*="${part}"]:visible`).first().click();
+        await page.waitForURL((url) => url.pathname.startsWith(part) && url.pathname.length > part.length);
+    }
+}
+
 // Small groups, so that a role's pages are shared out between the workers.
 const GROUP = 6;
 test.describe.configure({ mode: 'parallel' });
 
 for (const [role, [email, pages]] of Object.entries(PAGES)) {
     for (let from = 0; from < pages.length; from += GROUP) {
-        test(`${role} pages have no serious accessibility findings (${from / GROUP + 1})`, async ({ page }) => {
+        test(`${role} pages are accessible and keep the layout (${from / GROUP + 1})`, async ({ page }) => {
             test.setTimeout(120_000);
             if (email) await signIn(page, email);
             const found = {};
             for (const entry of pages.slice(from, from + GROUP)) {
-                let path = entry;
-                if (Array.isArray(entry)) {
-                    const [list, part] = entry;
-                    await page.goto(list);
-                    const link = page.locator(`main a[href*="${part}"], .page-wrapper a[href*="${part}"]`).first();
-                    await link.waitFor({ state: 'attached' });
-                    path = await link.getAttribute('href');
-                }
-                await page.goto(path);
+                if (Array.isArray(entry)) await openFirst(page, entry);
+                else await page.goto(entry);
                 const v = await scan(page);
-                if (v.length) found[path] = v;
+                v.push(...await layout(page));
+                if (v.length) found[Array.isArray(entry) ? entry[1] : entry] = v;
             }
             expect(found).toEqual({});
         });

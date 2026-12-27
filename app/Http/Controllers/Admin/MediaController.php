@@ -13,10 +13,21 @@ class MediaController extends Controller
     public function __construct(protected MediaLibraryService $media) {}
 
     /** The media library page. */
-    public function index()
+    public function index(Request $request)
     {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'kind' => ['nullable', 'in:image,video'],
+        ]);
+
         return Inertia::render('Admin/Media', [
-            'assets' => MediaAsset::latest()->paginate(48)->through(fn ($a) => $this->present($a)),
+            'filters' => $filters,
+            'assets' => MediaAsset::latest()
+                ->when($filters['search'] ?? null, fn ($q, $s) => $q->where('name', 'like', "%{$s}%"))
+                ->when($filters['kind'] ?? null, fn ($q, $kind) => $q->where('kind', $kind))
+                ->paginate(48)
+                ->withQueryString()
+                ->through(fn ($a) => $this->present($a)),
             'stats' => [
                 'total' => MediaAsset::count(),
                 'images' => MediaAsset::where('kind', 'image')->count(),

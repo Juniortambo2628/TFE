@@ -1,134 +1,79 @@
 import React, { useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import DashboardHero from '@/Components/Common/DashboardHero';
-import SummaryTiles from '@/Components/Common/SummaryTiles';
-import ListingGrid from '@/Components/Common/ListingGrid';
-import ConfirmationDialog from '@/Components/ConfirmationDialog';
-import { Head, router } from '@inertiajs/react';
+import RecordsPage, { NameCell, Pill } from '@/Components/Common/RecordsPage';
+import DeleteRecord from '@/Components/Admin/DeleteRecord';
+import useListQuery from '@/hooks/useListQuery';
+import { formatNumber } from '@/lib/utils';
 
-export default function Stories({ auth, stories = { data: [] } }) {
-    const items = stories.data || [];
+const picture = (s) => (s.media_type === 'image' && s.media_url ? s.media_url : null);
+const icon = (s) => (s.media_type === 'video' ? 'fa-video' : 'fa-image');
 
-    const [storyToDelete, setStoryToDelete] = useState(null);
+const COLUMNS = [
+    { id: 'author', label: 'Story', primary: true, render: (s) => <NameCell name={s.user_name} sub={s.caption} image={picture(s)} icon={icon(s)} /> },
+    { id: 'views', label: 'Views', width: '5.5rem', align: 'right', render: (s) => formatNumber(s.views_count ?? 0) },
+    { id: 'replies', label: 'Replies', width: '5.5rem', align: 'right', render: (s) => formatNumber(s.replies_count ?? 0) },
+    { id: 'expires', label: 'Ends', width: '12rem', render: (s) => s.expires_at },
+    { id: 'status', label: 'Status', width: '6.5rem', phone: true, render: (s) => <Pill tone={s.is_expired ? 'concluded' : 'approved'}>{s.is_expired ? 'Ended' : 'Live'}</Pill> },
+];
 
-    const breadcrumbs = [
-        { label: 'Admin', icon: 'fas fa-home', href: route('admin.dashboard') },
-        { label: 'Stories' }
-    ];
-
-    const active = items.filter((s) => !s.is_expired);
-
-    const handleDelete = () => {
-        if (storyToDelete) {
-            router.delete(route('admin.stories.destroy', storyToDelete), {
-                onSuccess: () => setStoryToDelete(null)
-            });
-        }
-    };
+/** Fans' 24-hour photos and videos, to take down what should not be there. */
+export default function Stories({ stories, counts = {}, filters }) {
+    const list = useListQuery('admin.stories.index', filters);
+    const [deleting, setDeleting] = useState(null);
 
     return (
-        <AdminLayout title="Stories Management">
-            <Head title="Admin - Stories" />
-            <DashboardHero role="admin"
-                title="Stories Management"
-                subtitle="Moderate fan stories — the 24-hour photo and video feed."
-                breadcrumbs={breadcrumbs}
-            />
-
-            <SummaryTiles items={[
-                { label: 'Total Stories', value: stories.total ?? items.length, icon: 'fa-images', accent: 'violet' },
-                { label: 'Active Now', value: active.length, icon: 'fa-circle-play', accent: 'teal' },
-                { label: 'Expired', value: items.length - active.length, icon: 'fa-clock', accent: 'amber' },
-            ]} className="mb-4" />
-
-            <div className="admin-card-dark">
-                <div className="card-header">
-                    <h3><i className="fas fa-images me-2"></i> Fan Stories</h3>
-                    <span className="admin-badge admin-badge-gray">{items.length} items</span>
-                </div>
-                <div className="card-body">
-                    <ListingGrid
-                        items={items}
-                        emptyIcon="fas fa-images"
-                        emptyTitle="No stories yet"
-                        emptyBody="Fan stories will appear here as they are posted."
-                        to={(story) => ({
-                            title: story.user_name,
-                            eyebrow: story.media_type === 'video' ? 'Video story' : 'Photo story',
-                            desc: story.caption,
-                            accent: story.is_expired ? '#64748b' : '#8b5cf6',
-                            cover: story.media_type === 'image' && story.media_url ? story.media_url : undefined,
-                            artwork: story.media_type === 'image' && story.media_url
-                                ? undefined
-                                : { icon: story.media_type === 'video' ? 'fas fa-video' : 'fas fa-image' },
-                            status: story.is_expired ? 'Expired' : 'Active',
-                            meta: [
-                                { label: 'Views', value: story.views_count ?? 0 },
-                                { label: 'Replies', value: story.replies_count ?? 0 },
-                            ],
-                            cornerButton: {
-                                icon: 'fas fa-trash',
-                                label: `Delete ${story.user_name}'s story`,
-                                onClick: () => setStoryToDelete(story.id),
-                            },
-                        })}
-                        tableView={
-                            <table className="tfe-table">
-                                <thead>
-                                    <tr>
-                                        <th>Author</th>
-                                        <th>Type</th>
-                                        <th>Caption</th>
-                                        <th>Views</th>
-                                        <th>Replies</th>
-                                        <th>Expires</th>
-                                        <th>Status</th>
-                                        <th style={{ width: 80 }}>Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {items.map((story) => (
-                                        <tr key={story.id}>
-                                            <td className="fw-semibold">{story.user_name}</td>
-                                            <td>
-                                                <span className="tfe-pill tfe-pill--info">
-                                                    {story.media_type === 'video' ? 'Video' : 'Photo'}
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <span className="text-white-50">{story.caption || '—'}</span>
-                                            </td>
-                                            <td>{story.views_count ?? 0}</td>
-                                            <td>{story.replies_count ?? 0}</td>
-                                            <td>{story.expires_at}</td>
-                                            <td>
-                                                <span className={`tfe-pill ${story.is_expired ? 'tfe-pill--concluded' : 'tfe-pill--approved'}`}>
-                                                    {story.is_expired ? 'Expired' : 'Active'}
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <button type="button" className="tfe-btn tfe-btn--sm tfe-btn--icon" aria-label="Delete story" onClick={() => setStoryToDelete(story.id)}>
-                                                    <i className="fas fa-trash"></i>
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        }
-                    />
-                </div>
-            </div>
-
-            <ConfirmationDialog
-                open={!!storyToDelete}
-                onOpenChange={(open) => !open && setStoryToDelete(null)}
-                title="Delete Story?"
-                description="Are you sure you want to remove this story? This action cannot be undone."
-                onConfirm={handleDelete}
-                confirmText="Delete"
-                variant="destructive"
-            />
+        <AdminLayout title="Stories">
+            <RecordsPage
+                hero={{ title: 'Stories', subtitle: 'Fans’ photos and videos, each up for 24 hours.', breadcrumbs: [{ label: 'Stories' }] }}
+                label="Stories"
+                figures={[
+                    { label: 'Live now', value: formatNumber(counts.live || 0) },
+                    { label: 'Ended', value: formatNumber(counts.ended || 0) },
+                ]}
+                panel={{
+                    id: 'stories',
+                    title: 'Status',
+                    icon: 'fa-images',
+                    items: [
+                        { id: 'all', label: 'All stories', icon: 'fa-images', count: counts.all || 0 },
+                        { id: 'live', label: 'Live', icon: 'fa-circle-play', group: 'Status', count: counts.live || 0 },
+                        { id: 'ended', label: 'Ended', icon: 'fa-clock', group: 'Status', count: counts.ended || 0 },
+                    ],
+                    activeId: filters?.status || 'all',
+                    onChange: (id) => list.set({ status: id }),
+                }}
+                search={{ ...list.search, placeholder: 'Search people or captions' }}
+                rows={stories.data}
+                columns={COLUMNS}
+                record={(s) => ({
+                    label: `${s.user_name}’s story`,
+                    actions: [{
+                        id: 'delete',
+                        label: 'Delete',
+                        icon: 'fa-trash',
+                        variant: 'danger',
+                        onClick: () => setDeleting({ url: route('admin.stories.destroy', s.id), title: `${s.user_name}’s story` }),
+                    }],
+                })}
+                card={(s) => ({
+                    title: s.user_name,
+                    eyebrow: s.media_type === 'video' ? 'Video' : 'Photo',
+                    desc: s.caption,
+                    accent: s.is_expired ? '#64748b' : '#8b5cf6',
+                    cover: picture(s) || undefined,
+                    artwork: picture(s) ? undefined : { icon: `fas ${icon(s)}` },
+                    status: s.is_expired ? 'Ended' : 'Live',
+                    meta: [
+                        { label: 'Views', value: s.views_count ?? 0 },
+                        { label: 'Replies', value: s.replies_count ?? 0 },
+                    ],
+                })}
+                pages={stories}
+                onPage={list.page}
+                empty={{ icon: 'fa-images', title: 'No stories here', body: 'Fans’ stories show up as they are posted.' }}
+            >
+                <DeleteRecord target={deleting} onClose={() => setDeleting(null)} />
+            </RecordsPage>
         </AdminLayout>
     );
 }

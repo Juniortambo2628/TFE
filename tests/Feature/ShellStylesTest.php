@@ -14,7 +14,7 @@ class ShellStylesTest extends TestCase
 
     private const LANDING = '/ href="[^"]*new-landing-template\/assets\/css\/styles\.css"/';
 
-    private const UTILITIES = '/ href="[^"]*bootstrap-utilities\.css"/';
+    private const UTILITIES = '/ href="[^"]*bootstrap-utilities\.css(\?v=\d+)?"/';
 
     public function test_a_public_page_loads_the_landing_styles_only(): void
     {

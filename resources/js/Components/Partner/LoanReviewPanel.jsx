@@ -1,115 +1,63 @@
-import React, { useState } from 'react';
-import { router } from '@inertiajs/react';
-import DashboardHero from '@/Components/Common/DashboardHero';
-import { formatMoney } from '@/lib/utils';
+import React from 'react';
+import { useForm } from '@inertiajs/react';
+import DashboardPage from '@/Components/Common/DashboardPage';
+import { FactList } from '@/Components/Common/DashboardBlocks';
+import { FieldGrid } from '@/Components/Common/FormFields';
+import { Figures } from '@/Components/Common/RecordsPage';
+import { formatMoney, statusLabel } from '@/lib/utils';
 
-/**
- * LoanReviewPanel — finance-partner loan approval surface. Rendered by
- * Partner/RequestView when variant === 'finance'. Reuses DashboardHero
- * and StatCard-shape tiles so the visual language matches the travel
- * partner's review page.
- */
+/** A finance partner's page for one loan application (Partner/RequestView). */
 export default function LoanReviewPanel({ loan }) {
-    const [rate, setRate] = useState(loan.interest_rate ?? '');
-    const [notes, setNotes] = useState(loan.notes ?? '');
-    const [busy, setBusy] = useState(false);
+    const form = useForm({ interest_rate: loan.interest_rate ?? '', notes: loan.notes ?? '' });
+    const { status } = loan;
 
-    const decide = (status) => {
-        setBusy(true);
-        router.put(route('partner.loans.update', loan.id),
-            { status, interest_rate: rate || null, notes: notes || null },
-            { preserveScroll: true, onFinish: () => setBusy(false) });
+    const decide = (next) => {
+        form.transform((d) => ({ status: next, interest_rate: d.interest_rate || null, notes: d.notes || null }));
+        form.put(route('partner.loans.update', loan.id), { preserveScroll: true, preserveState: true });
     };
 
     return (
-        <>
-            <DashboardHero
-                role="partner"
-                title={loan.reference_id}
-                subtitle={`Applicant: ${loan.applicant.name} · ${loan.applicant.email}`}
-                breadcrumbs={[
-                    { label: 'Dashboard', href: route('partner.dashboard') },
-                    { label: loan.reference_id },
+        <DashboardPage
+            hero={{
+                title: loan.reference_id,
+                subtitle: `${loan.applicant.name} · ${loan.applicant.email}`,
+                breadcrumbs: [{ label: 'Requests', href: route('partner.requests', undefined, false) }, { label: loan.reference_id }],
+            }}
+            summary={<Figures items={[
+                { label: 'Asked for', value: formatMoney(loan.amount) },
+                { label: 'Status', value: status === 'disbursed' ? 'Paid out' : statusLabel(status) },
+            ]} />}
+            toolbar={{ actions: [
+                { id: 'approve', label: 'Approve', icon: 'fa-check', variant: 'primary', hidden: ['approved', 'disbursed'].includes(status), disabled: form.processing, onClick: () => decide('APPROVED') },
+                { id: 'disburse', label: 'Mark paid out', icon: 'fa-coins', variant: 'primary', hidden: status !== 'approved', disabled: form.processing, onClick: () => decide('DISBURSED') },
+                { id: 'reject', label: 'Decline', icon: 'fa-ban', variant: 'danger', hidden: ['rejected', 'disbursed'].includes(status), disabled: form.processing, onClick: () => decide('REJECTED') },
+            ] }}
+            panel={{
+                id: 'loan',
+                title: 'The application',
+                icon: 'fa-file-invoice-dollar',
+                content: (
+                    <FactList
+                        facts={[
+                            ['For', loan.purpose || 'Trip financing'],
+                            ['Sent', loan.created_at],
+                            ['Trip', loan.budget?.reference_id],
+                            ['Trip cost', loan.budget && formatMoney(loan.budget.total_cost, loan.budget.currency)],
+                            ['Nights', loan.budget?.nights],
+                        ]}
+                    />
+                ),
+            }}
+            card={{ title: 'Your decision', description: 'Fill these in, then decide on the toolbar. The applicant is told straight away.' }}
+        >
+            <FieldGrid
+                form={form}
+                prefix="loan"
+                fields={[
+                    { name: 'interest_rate', label: 'Interest rate (%)', type: 'number', min: 0, max: 100, step: '0.01', placeholder: '12.5' },
+                    { name: 'notes', label: 'Note for the applicant', type: 'textarea', rows: 5, wide: true, placeholder: 'Your reasons, the terms, or what happens next.' },
                 ]}
             />
-
-            <div className="summary-cards-grid">
-                <div className="stat-card">
-                    <div className="stat-label">Amount requested</div>
-                    <div className="stat-value">{formatMoney(loan.amount)}</div>
-                    <div className="stat-subtext">{loan.purpose || 'Trip financing'}</div>
-                </div>
-                <div className="stat-card">
-                    <div className="stat-label">Current status</div>
-                    <div className="stat-value text-capitalize">{loan.status}</div>
-                    <div className="stat-subtext">Submitted {loan.created_at}</div>
-                </div>
-                {loan.budget && (
-                    <div className="stat-card">
-                        <div className="stat-label">Attached budget</div>
-                        <div className="stat-value">{formatMoney(loan.budget.total_cost)}</div>
-                        <div className="stat-subtext">{loan.budget.reference_id} · {loan.budget.nights} nights</div>
-                    </div>
-                )}
-            </div>
-
-            <div className="content-card mt-4 p-4">
-                <div className="card-header d-flex align-items-center gap-2">
-                    <i className="fas fa-gavel"></i>
-                    <h3>Underwriting decision</h3>
-                </div>
-
-                <div className="row g-3 mt-2">
-                    <div className="col-md-4">
-                        <label className="tfe-form-label">Interest rate (%)</label>
-                        <input
-                            type="number"
-                            step="0.01"
-                            value={rate}
-                            onChange={(e) => setRate(e.target.value)}
-                            className="tfe-input"
-                            placeholder="e.g. 12.5"
-                        />
-                    </div>
-                    <div className="col-md-8">
-                        <label className="tfe-form-label">Notes for the applicant</label>
-                        <textarea
-                            value={notes}
-                            onChange={(e) => setNotes(e.target.value)}
-                            className="tfe-textarea"
-                            rows={2}
-                            placeholder="Reasoning, disbursement terms, or next steps."
-                        />
-                    </div>
-                </div>
-
-                <div className="d-flex gap-2 mt-3 flex-wrap">
-                    <button
-                        type="button"
-                        onClick={() => decide('APPROVED')}
-                        disabled={busy || loan.status === 'approved'}
-                        className="tfe-btn tfe-btn--filled"
-                    >
-                        <i className="fas fa-check" /> Approve
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => decide('DISBURSED')}
-                        disabled={busy || loan.status !== 'approved'}
-                        className="tfe-btn tfe-btn--filled"
-                    >
-                        <i className="fas fa-paper-plane" /> Mark disbursed
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => decide('REJECTED')}
-                        disabled={busy || loan.status === 'rejected'}
-                        className="tfe-btn"
-                    >
-                        <i className="fas fa-times" /> Reject
-                    </button>
-                </div>
-            </div>
-        </>
+        </DashboardPage>
     );
 }

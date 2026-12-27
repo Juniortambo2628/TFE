@@ -218,17 +218,6 @@
 }
 
 /* ── Option cards (shared) ────────────────────────────────── */
-.pref-section {
-    margin-bottom: 20px;
-}
-.pref-section-title {
-    color: #9ca3af;
-    font-size: 0.8rem;
-    text-transform: none;
-    letter-spacing: 0.5px;
-    margin-bottom: 10px;
-    font-weight: 600;
-}
 
 .pref-option-grid {
     display: grid;

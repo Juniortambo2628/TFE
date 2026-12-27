@@ -13,7 +13,8 @@ test.describe('partner hospitality boxes', () => {
         await signIn(page, 'ticketing@tfe.com');
         await page.goto('/partner/hospitality');
 
-        const rows = page.locator('.hospitality-table tbody tr');
+        const rows = page.locator('main tbody tr');
+        await expect(rows.first()).toBeVisible();
         const before = await rows.count();
         const name = `E2E Lounge ${Date.now() % 100000}`;
 

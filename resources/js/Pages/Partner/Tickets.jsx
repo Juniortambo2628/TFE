@@ -1,125 +1,70 @@
-import { assetPath } from '@/lib/assets';
-import React from 'react';
-import { Head } from '@inertiajs/react';
+import React, { useState } from 'react';
 import PartnerLayout from '@/Layouts/PartnerLayout';
-import DashboardHero from '@/Components/Common/DashboardHero';
-import ListingGrid from '@/Components/Common/ListingGrid';
-import { formatMoney, formatNumber, formatKickoff } from '@/lib/utils';
-import '../../../css/tickets.css';
+import CapacityBar from '@/Components/Common/CapacityBar';
+import RecordsPage, { NameCell, Pill } from '@/Components/Common/RecordsPage';
+import { assetPath } from '@/lib/assets';
+import { formatKickoff, formatMoney, formatNumber } from '@/lib/utils';
 
-const KICK = (s) => formatKickoff(s);
+const match = (t) => `${t.home_team} vs ${t.away_team}`;
 
-export default function PartnerTickets({ auth, tickets = [], stats = {} }) {
-    const tiles = [
-        { key: 'seats_sold', label: 'Seats sold', value: stats.seats_sold ?? 0, icon: 'fas fa-ticket-alt', variant: 'violet' },
-        { key: 'orders', label: 'Orders', value: stats.orders ?? 0, icon: 'fas fa-receipt', variant: 'blue' },
-        { key: 'revenue', label: 'Revenue', value: formatMoney(stats.revenue ?? 0), icon: 'fas fa-coins', variant: 'graph' },
-        { key: 'sellthrough', label: 'Avg sell-through', value: `${stats.sellthrough ?? 0}%`, icon: 'fas fa-chart-line', variant: 'amber' },
-    ];
+/** A ticketing partner's matches: what is on sale and how much of it has gone. */
+export default function PartnerTickets({ tickets = [], stats = {} }) {
+    const [state, setState] = useState('all');
+    const [search, setSearch] = useState('');
+    const q = search.trim().toLowerCase();
+    const inState = { all: () => true, on: (t) => t.is_active, paused: (t) => !t.is_active };
+    const rows = tickets.filter((t) => inState[state](t) && (!q || `${match(t)} ${t.venue_name} ${t.venue_city}`.toLowerCase().includes(q)));
+    const item = (id, label, icon) => ({ id, label, icon, count: tickets.filter(inState[id]).length });
 
     return (
-        <PartnerLayout user={auth.user}>
-            <Head title="Ticket inventory" />
-            <DashboardHero
-                role="partner"
-                title="Ticket inventory"
-                subtitle="Every fixture on sale — capacity, seats moved, revenue."
-                breadcrumbs={[{ label: 'Dashboard', href: route('partner.dashboard') }, { label: 'Tickets' }]}
-            />
-
-            <div className="tfe-stat-grid">
-                {tiles.map((t) => (
-                    <div key={t.key} className={`tfe-tile tfe-tile--${t.variant}`}>
-                        <div className="tfe-tile__head">
-                            <div className="tfe-tile__icon"><i className={t.icon}></i></div>
-                        </div>
-                        <p className="tfe-tile__value">{t.value}</p>
-                        <p className="tfe-tile__label">{t.label}</p>
-                    </div>
-                ))}
-            </div>
-
-            <div className="tfe-slab__header" style={{ marginTop: 12 }}>
-                <div>
-                    <h2 className="tfe-slab__title">Fixtures on sale</h2>
-                    <p className="tfe-slab__title-sub">Live capacity + sell-through per match.</p>
-                </div>
-            </div>
-
-            <ListingGrid
-                items={tickets}
-                emptyIcon="fas fa-ticket-alt"
-                emptyTitle="No fixtures on sale"
-                tableView={(
-                    <div className="tfe-slab">
-                        <div className="tfe-slab__body tfe-slab__body--flush">
-                            <div className="table-responsive" tabIndex={0} role="region" aria-label="Fixtures on sale">
-                                <table className="tfe-table tfe-table--compact">
-                                    <thead>
-                                        <tr>
-                                            <th>Fixture</th><th>Kick-off</th><th>Venue</th><th>Price</th>
-                                            <th>Capacity</th><th>Sold</th><th>Sell-through</th><th>Status</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {tickets.map((t) => (
-                                            <tr key={t.id}>
-                                                <td><strong>{t.home_team} vs {t.away_team}</strong><div style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.5)' }}>{t.stage}</div></td>
-                                                <td>{KICK(t.kickoff_at)}</td>
-                                                <td>{t.venue_name}<div style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.5)' }}>{t.venue_city}</div></td>
-                                                <td>{formatMoney(t.price, t.currency)}</td>
-                                                <td>{formatNumber(t.capacity)}</td>
-                                                <td>{formatNumber(t.sold)}</td>
-                                                <td>
-                                                    <div className="ticket-card__bar" style={{ minWidth: 90 }}>
-                                                        <span style={{ width: `${t.sold_pct}%` }} />
-                                                    </div>
-                                                    <div style={{ fontSize: '0.72rem', marginTop: 4 }}>{t.sold_pct}%</div>
-                                                </td>
-                                                <td><span className={`tfe-pill ${t.is_active ? 'tfe-pill--approved' : 'tfe-pill--rejected'}`}>{t.is_active ? 'On sale' : 'Paused'}</span></td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                )}
-                render={(t) => (
-                    <article className="ticket-card" style={{ '--partner-accent': '#8b5cf6' }}>
-                        <div className="ticket-card__cover" style={t.hero_image ? { backgroundImage: `url(${assetPath(t.hero_image)})` } : undefined}>
-                            <span className="tfe-pill tfe-pill--info ticket-card__stage">{t.stage}</span>
-                        </div>
-                        <div className="ticket-card__body">
-                            <div className="ticket-card__matchup">
-                                <div className="ticket-card__team"><span>{t.home_team}</span></div>
-                                <span className="ticket-card__vs">vs</span>
-                                <div className="ticket-card__team"><span>{t.away_team}</span></div>
-                            </div>
-                            <div className="ticket-card__meta">
-                                <div><i className="fas fa-clock"></i> {KICK(t.kickoff_at)}</div>
-                                <div><i className="fas fa-map-marker-alt"></i> {t.venue_name}</div>
-                                <div className="ticket-card__meta-sub">{t.venue_city} · Capacity {t.venue_capacity?.toLocaleString?.() || '—'}</div>
-                            </div>
-                            <div className="ticket-card__stock">
-                                <div className="ticket-card__bar"><span style={{ width: `${t.sold_pct}%` }} /></div>
-                                <div className="ticket-card__stock-meta">
-                                    <strong>{formatNumber(t.sold)}/{formatNumber(t.capacity)}</strong> sold
-                                    <span>{t.sold_pct}%</span>
-                                </div>
-                            </div>
-                            <div className="ticket-card__foot">
-                                <div className="ticket-card__price">
-                                    <span className="ticket-card__price-label">Price</span>
-                                    <strong>{formatMoney(t.price, t.currency)}</strong>
-                                </div>
-                                <span className={`tfe-pill ${t.is_active ? 'tfe-pill--approved' : 'tfe-pill--rejected'}`}>
-                                    {t.is_active ? 'On sale' : 'Paused'}
-                                </span>
-                            </div>
-                        </div>
-                    </article>
-                )}
+        <PartnerLayout title="Tickets">
+            <RecordsPage
+                hero={{ title: 'Tickets', subtitle: 'Your matches on sale, and how much of each has gone.', breadcrumbs: [{ label: 'Tickets' }] }}
+                label="Matches on sale"
+                figures={[
+                    { label: 'Seats sold on TFE', value: formatNumber(stats.seats_sold || 0) },
+                    { label: 'Orders', value: formatNumber(stats.orders || 0) },
+                    { label: 'Paid', value: formatMoney(stats.revenue || 0) },
+                    { label: 'Sold of capacity', value: `${stats.sellthrough || 0}%` },
+                ]}
+                panel={{
+                    id: 'tickets',
+                    title: 'Matches',
+                    icon: 'fa-ticket-alt',
+                    subtitle: `${rows.length} shown`,
+                    items: [item('all', 'All matches', 'fa-ticket-alt'), item('on', 'On sale', 'fa-circle-check'), item('paused', 'Paused', 'fa-circle-pause')],
+                    activeId: state,
+                    onChange: setState,
+                }}
+                search={{ value: search, onChange: setSearch, placeholder: 'Search teams or grounds' }}
+                rows={rows}
+                columns={[
+                    { id: 'match', label: 'Match', primary: true, render: (t) => <NameCell name={match(t)} sub={`${t.stage} · ${t.venue_name}`} image={t.hero_image ? assetPath(t.hero_image) : undefined} icon="fa-futbol" /> },
+                    { id: 'kickoff', label: 'Kick-off', width: '11.5rem', render: (t) => formatKickoff(t.kickoff_at) },
+                    { id: 'price', label: 'Base price', width: '6.5rem', align: 'right', render: (t) => formatMoney(t.price, t.currency) },
+                    { id: 'sold', label: 'Sold', width: 'min(14rem, 40vw)', phone: true, render: (t) => <CapacityBar sold={t.sold} capacity={t.capacity} pct={t.sold_pct} /> },
+                    { id: 'state', label: 'Status', width: '6.5rem', render: (t) => <Pill tone={t.is_active ? 'approved' : 'rejected'}>{t.is_active ? 'On sale' : 'Paused'}</Pill> },
+                ]}
+                record={(t) => ({
+                    label: match(t),
+                    actions: [
+                        { id: 'pricing', label: 'Seat prices', icon: 'fa-tags', variant: 'primary', href: route('partner.pricing.index', { ticket: t.id }, false) },
+                        { id: 'boxes', label: 'Boxes', icon: 'fa-glass-cheers', href: route('partner.hospitality.index', { ticket: t.id }, false) },
+                    ],
+                })}
+                card={(t) => ({
+                    title: match(t),
+                    eyebrow: t.stage,
+                    desc: `${t.venue_name}, ${t.venue_city}`,
+                    accent: '#8b5cf6',
+                    cover: t.hero_image ? assetPath(t.hero_image) : undefined,
+                    status: t.is_active ? 'On sale' : 'Paused',
+                    meta: [
+                        { label: 'Kick-off', value: formatKickoff(t.kickoff_at) },
+                        { label: 'Sold', value: `${formatNumber(t.sold)} of ${formatNumber(t.capacity)}` },
+                    ],
+                })}
+                empty={{ icon: 'fa-ticket-alt', title: tickets.length ? 'Nothing matches' : 'No matches on sale', body: tickets.length ? 'Pick “All matches”, or clear the search.' : 'TFE adds your matches with you. Send us a message to list one.' }}
             />
         </PartnerLayout>
     );

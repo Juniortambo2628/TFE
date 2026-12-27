@@ -1,6 +1,6 @@
 import React from 'react';
 import KitShell from './KitShell';
-import { INSTITUTION_MENU, INSTITUTION_TABS } from '@/Components/Institution/Sidebar';
+import { INSTITUTION_MENU, INSTITUTION_TABS } from '@/Components/Institution/menu';
 
 const BADGE = { icon: 'fas fa-school', label: 'Institution' };
 

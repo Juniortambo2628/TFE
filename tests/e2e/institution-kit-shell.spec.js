@@ -4,7 +4,7 @@ import { signIn, watchErrors } from './helpers';
 
 // Kit migration phase 4 (docs/proposals/okjt-kit-migration.md): an
 // institution's dashboard runs in the OKJT kit's shell, on its own pages AND
-// on the fan pages it plans trips on. A fan keeps TFE's own shell.
+// on the fan pages it plans trips on. A fan gets the same shell with their menu.
 const SCHOOL = 'games@nairobigirls.sc.ke';
 
 async function ready(page) {
@@ -70,13 +70,13 @@ test('the institution pages have no serious accessibility findings', async ({ pa
     expect(found).toEqual({});
 });
 
-test('a fan keeps TFE\'s own shell and never loads the kit\'s', async ({ page }) => {
-    const kitChunks = [];
-    page.on('request', (r) => { if (/KitShell|InstitutionKitShell/.test(r.url())) kitChunks.push(r.url()); });
+test('a fan gets the same shell, with their own menu', async ({ page }) => {
+    const errors = watchErrors(page);
     await signIn(page, 'fan@tfe.com');
     await page.goto('/fan/budget-calculator');
     await page.waitForFunction(() => window.tfeLoaderFinished === true, null, { timeout: 15000 });
-    await expect(page.locator('.tfe-dv2:not(.tfe-kit-page)')).toHaveCount(1);
-    await expect(page.locator('.tfe-kit-shell')).toHaveCount(0);
-    expect(kitChunks).toEqual([]);
+    await expect(page.locator('.tfe-kit-shell[data-role="fan"]')).toHaveCount(1);
+    await expect(page.locator('nav[aria-label="Main"]')).toContainText('Match Schedule');
+    await expect(page.locator('nav[aria-label="Main"]')).not.toContainText('Group Trips');
+    expect(errors).toEqual([]);
 });

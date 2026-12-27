@@ -5,9 +5,8 @@ import ActivityBadge from '@/Components/Common/ActivityBadge';
 import '../../../css/public-tabbar.css';
 
 /**
- * The ONE bottom tab bar (phones): the public site's (PublicTabBar) and the
- * dashboard's (AppSidebar, dashboard v2) render through it, so the platform
- * has one app-style navigation pattern to carry into a mobile app.
+ * The public site's bottom tab bar (phones), through PublicTabBar. The
+ * dashboards have the OKJT kit's, which was drawn after this one.
  *
  * Drawn as a floating "liquid glass" pill (Nov 2026, after the iOS 26 /
  * Instagram tab bar): inset from the screen edges, the page showing through

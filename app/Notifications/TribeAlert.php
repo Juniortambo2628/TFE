@@ -29,7 +29,7 @@ class TribeAlert extends Notification implements ShouldQueue
     }
 
     /**
-     * The shape DashboardHeader.jsx renders: title, body, icon, action_url,
+     * The shape the bell (HeaderUserCluster.jsx) renders: title, body, icon, action_url,
      * type. The old payload used a `message` key the bell never read, so every
      * tribe notification rendered with an empty body.
      *

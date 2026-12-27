@@ -56,8 +56,8 @@
              get layout classes without pulling in Bootstrap's reset,
              typography, or component styles — those clobber the fan
              design tokens (learned the hard way in Sprint 11). --}}
-        <link rel="stylesheet" data-shell="dashboard" {{ $isDashboard ? 'href' : 'data-href' }}="{{ asset('new-landing-template/assets/css/bootstrap-utilities.css') }}">
-        <link rel="stylesheet" data-shell="dashboard" {{ $isDashboard ? 'href' : 'data-href' }}="{{ asset('new-landing-template/assets/css/bootstrap-grid.css') }}">
+        <link rel="stylesheet" data-shell="dashboard" {{ $isDashboard ? 'href' : 'data-href' }}="{{ asset('new-landing-template/assets/css/bootstrap-utilities.css') }}?v={{ filemtime(public_path('new-landing-template/assets/css/bootstrap-utilities.css')) }}">
+        <link rel="stylesheet" data-shell="dashboard" {{ $isDashboard ? 'href' : 'data-href' }}="{{ asset('new-landing-template/assets/css/bootstrap-grid.css') }}?v={{ filemtime(public_path('new-landing-template/assets/css/bootstrap-grid.css')) }}">
         {{-- Bootstrap's `.border` is `!important` and paints #dee2e6, so
              a Tailwind `border border-white/10` on a dashboard came out
              as a light-grey outline on the dark canvas. Point its colour

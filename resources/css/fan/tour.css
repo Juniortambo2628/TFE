@@ -1,0 +1,35 @@
+/* The fan dashboard's four-step tour (FanTutorial): the page is shaded except
+   for the part a step is about, which has a light outline. */
+.fan-tour { position: fixed; inset: 0; z-index: 9999; pointer-events: none; }
+.fan-tour__shade { position: absolute; inset: 0; background: rgb(0 0 0 / 0.7); }
+.fan-tour__spot { position: absolute; border: 2px solid rgb(255 255 255 / 0.7); border-radius: 12px; }
+.fan-tour__card {
+    position: absolute;
+    width: 300px;
+    max-width: calc(100vw - 20px);
+    padding: 18px;
+    border: 1px solid var(--border-divider);
+    border-radius: 14px;
+    background: #17171b;
+    color: #fff;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+    pointer-events: auto;
+}
+.fan-tour__card--top { transform: translateY(-100%); }
+.fan-tour__card h2 { margin: 0 0 8px; font-size: 1.1rem; font-weight: 700; }
+.fan-tour__card p { margin: 0 0 16px; font-size: 0.875rem; line-height: 1.5; color: rgb(255 255 255 / 0.75); }
+.fan-tour__foot { display: flex; align-items: center; gap: 8px; }
+.fan-tour__foot > span { margin-right: auto; font-size: 0.75rem; color: rgb(255 255 255 / 0.65); }
+.fan-tour__arrow {
+    display: none;
+    position: absolute;
+    top: -7px;
+    width: 12px;
+    height: 12px;
+    border: solid var(--border-divider);
+    border-width: 1px 0 0 1px;
+    background: #17171b;
+    transform: rotate(45deg);
+}
+.fan-tour__card--bottom .fan-tour__arrow { display: block; }
+.fan-tour__card--top .fan-tour__arrow { display: block; top: auto; bottom: -7px; transform: rotate(225deg); }

@@ -1,45 +1,42 @@
 import React, { useState } from 'react';
-import { Head, router, useForm } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
 import { toast } from 'sonner';
 
 import PartnerLayout from '@/Layouts/PartnerLayout';
-import DashboardHero from '@/Components/Common/DashboardHero';
-import SplitEditorLayout from '@/Components/Common/SplitEditorLayout';
 import StadiumBowl from '@/Components/Common/StadiumBowl';
+import { FieldGrid } from '@/Components/Common/FormFields';
+import RecordsPage, { NameCell, Pill } from '@/Components/Common/RecordsPage';
 import TfeModal from '@/Components/Common/TfeModal';
 import ConfirmationDialog from '@/Components/ConfirmationDialog';
+import { matchPanel } from '@/Components/Partner/matchPanel';
 import { formatMoney, formatKickoff } from '@/lib/utils';
-
-import '../../../css/tickets.css';
 
 /**
  * Partner → Hospitality: a ticketing partner's boxes, one match at a time.
  *
  * Add, edit and remove boxes; mark one booked through another channel, or
- * put it back on sale; copy another match's boxes. The fan's own 3D map is
- * the live preview, so the partner sees the row of boxes a fan will see.
+ * put it back on sale; copy another match's boxes. The other view is the
+ * fan's own 3D map, with the row of boxes a fan will see.
  *
  * A box sold through TFE is the fan's order: the server refuses to edit,
  * remove or release it, and this page does not offer to.
  */
 const STATUS = {
-    available: { label: 'Available', pill: 'tfe-pill--approved' },
-    booked_elsewhere: { label: 'Booked elsewhere', pill: 'tfe-pill--pending' },
-    sold_here: { label: 'Sold on TFE', pill: 'tfe-pill--info' },
+    available: { label: 'Available', tone: 'approved' },
+    booked_elsewhere: { label: 'Booked elsewhere', tone: 'pending' },
+    sold_here: { label: 'Sold on TFE', tone: 'info' },
 };
 
-/** Inertia visit options: a toast for the server's answer either way. */
+/** Inertia visit options. The page itself shows the server's good news; a refusal is shown here. */
 const visit = (after) => ({
     preserveScroll: true,
-    onSuccess: (page) => {
-        if (page.props.flash?.success) toast.success(page.props.flash.success);
-        after?.();
-    },
+    preserveState: true,
+    onSuccess: () => after?.(),
     onError: (errors) => toast.error(errors.box || Object.values(errors)[0] || 'That did not work.'),
 });
 
 export default function Hospitality({
-    auth, fixtures = [], selectedId = null, boxes = [], stats = null, bowl = null, limits = {},
+    fixtures = [], selectedId = null, boxes = [], stats = null, bowl = null, limits = {},
 }) {
     const fixture = fixtures.find((f) => f.id === selectedId) || null;
     const currency = fixture?.currency || 'USD';
@@ -53,192 +50,54 @@ export default function Hospitality({
     const [removing, setRemoving] = useState(null);
     const [releasing, setReleasing] = useState(null);
 
-    const pickFixture = (id) => router.get(
-        route('partner.hospitality.index'),
-        { ticket: id },
-        { preserveScroll: true, preserveState: false },
-    );
-
     const markBooked = (box) => router.post(route('partner.hospitality.book', [selectedId, box.id]), {}, visit());
 
-    const addButton = fixture && (
-        <button
-            type="button"
-            className="tfe-btn tfe-btn--filled"
-            onClick={() => setEditing('new')}
-            disabled={full}
-            title={full ? `A match can have at most ${maxBoxes} boxes` : undefined}
-        >
-            <i className="fas fa-plus" aria-hidden="true" /> Add box
-        </button>
-    );
-
     return (
-        <PartnerLayout user={auth.user}>
-            <Head title="Hospitality boxes" />
-            <DashboardHero
-                role="partner"
-                title="Hospitality boxes"
-                subtitle="Boxes sold whole, per match: what they seat, what they cost, and which are gone."
-                breadcrumbs={[
-                    { label: 'Dashboard', href: route('partner.dashboard') },
-                    { label: 'Tickets', href: route('partner.tickets.index') },
-                    { label: 'Hospitality' },
+        <PartnerLayout title="Hospitality">
+            <RecordsPage
+                hero={{ title: 'Hospitality', subtitle: 'Boxes sold whole: what they seat, what they cost and which are gone.', breadcrumbs: [{ label: 'Hospitality' }] }}
+                label="Boxes"
+                figures={stats && [
+                    { label: `Boxes (of ${maxBoxes})`, value: stats.boxes },
+                    { label: 'Available', value: stats.available },
+                    { label: 'Booked', value: stats.booked },
+                    { label: 'Sold on TFE', value: formatMoney(stats.revenue, stats.currency) },
                 ]}
-            >
-                {/* A child button, not `action`: `action` takes a
-                    { label, icon, onClick } object, and an element there
-                    rendered an empty, unlabelled button in the toolbar. */}
-                {addButton}
-            </DashboardHero>
-
-            {fixtures.length === 0 ? (
-                <div className="tfe-empty">
-                    <div className="tfe-empty__icon"><i className="fas fa-glass-cheers" aria-hidden="true" /></div>
-                    <h3 className="tfe-empty__title">No matches yet</h3>
-                    <p className="tfe-empty__body">
-                        Boxes belong to a match. Once you have a match on sale, its boxes are managed here.
-                    </p>
-                </div>
-            ) : (
-                <SplitEditorLayout
-                    previewTitle="What fans see"
-                    preview={bowl && (
-                        <StadiumBowl
-                            bowls={bowl}
-                            height={320}
-                            note="The boxes run in one row along the main stand, in the order listed here."
-                        />
-                    )}
-                >
-                    <div className="tfe-editor-stack">
-                        <div className="tfe-slab">
-                            <div className="tfe-slab__body">
-                                <label className="tfe-form-label" htmlFor="hospitality-fixture">Match</label>
-                                <select
-                                    id="hospitality-fixture"
-                                    className="tfe-select"
-                                    value={selectedId ?? ''}
-                                    onChange={(e) => pickFixture(Number(e.target.value))}
-                                >
-                                    {fixtures.map((f) => (
-                                        <option key={f.id} value={f.id}>
-                                            {f.label} · {formatKickoff(f.kickoff_at)} · {f.boxes} box{f.boxes === 1 ? '' : 'es'}
-                                        </option>
-                                    ))}
-                                </select>
-                                {fixture && <p className="tfe-form-help">{fixture.venue_name}</p>}
-                            </div>
-                        </div>
-
-                        {stats && (
-                            <div className="tfe-stat-grid">
-                                {[
-                                    { key: 'boxes', label: `Boxes (of ${maxBoxes})`, value: stats.boxes, icon: 'fas fa-glass-cheers', variant: 'violet' },
-                                    { key: 'available', label: 'Available', value: stats.available, icon: 'fas fa-door-open', variant: 'teal' },
-                                    { key: 'booked', label: 'Booked', value: stats.booked, icon: 'fas fa-lock', variant: 'amber' },
-                                    { key: 'revenue', label: 'Sold on TFE', value: formatMoney(stats.revenue, stats.currency), icon: 'fas fa-coins', variant: 'graph' },
-                                ].map((t) => (
-                                    <div key={t.key} className={`tfe-tile tfe-tile--${t.variant}`}>
-                                        <div className="tfe-tile__head">
-                                            <div className="tfe-tile__icon"><i className={t.icon} aria-hidden="true" /></div>
-                                        </div>
-                                        <p className="tfe-tile__value">{t.value}</p>
-                                        <p className="tfe-tile__label">{t.label}</p>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-
-                        <div className="tfe-slab">
-                            <div className="tfe-slab__header hospitality-slab-head">
-                                <div>
-                                    <h2 className="tfe-slab__title">Boxes</h2>
-                                    <p className="tfe-slab__title-sub">
-                                        Each is sold whole, at its price. A box sold on TFE is the fan&apos;s order and cannot be changed.
-                                    </p>
-                                </div>
-                                {copySources.length > 0 && !full && (
-                                    <button type="button" className="tfe-btn tfe-btn--sm" onClick={() => setCopying(true)}>
-                                        <i className="fas fa-copy" aria-hidden="true" /> Copy from another match
-                                    </button>
-                                )}
-                            </div>
-
-                            <div className="tfe-slab__body tfe-slab__body--flush">
-                                {boxes.length === 0 ? (
-                                    <div className="tfe-empty tfe-empty--inline">
-                                        <div className="tfe-empty__icon"><i className="fas fa-glass-cheers" aria-hidden="true" /></div>
-                                        <h3 className="tfe-empty__title">No boxes for this match yet</h3>
-                                        <p className="tfe-empty__body">
-                                            Add the boxes you sell for it{copySources.length > 0 ? ', or copy them from another match' : ''}.
-                                            Fans see them on the stadium map and book them whole.
-                                        </p>
-                                        <div className="tfe-empty__action">{addButton}</div>
-                                    </div>
-                                ) : (
-                                    <div className="table-responsive" tabIndex={0} role="region" aria-label="Boxes">
-                                        <table className="tfe-table tfe-table--compact hospitality-table">
-                                            <thead>
-                                                <tr>
-                                                    <th>Box</th>
-                                                    <th>Seats</th>
-                                                    <th>Price</th>
-                                                    <th>Status</th>
-                                                    <th><span className="visually-hidden">Actions</span></th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {boxes.map((b) => (
-                                                    <tr key={b.id}>
-                                                        <td><strong>{b.name}</strong></td>
-                                                        <td>{b.seats}</td>
-                                                        <td>{formatMoney(b.price, currency)}</td>
-                                                        <td>
-                                                            <span className={`tfe-pill ${STATUS[b.status].pill}`}>{STATUS[b.status].label}</span>
-                                                            {b.order && (
-                                                                <div className="hospitality-table__order">
-                                                                    {b.order.buyer} · <code>{b.order.reference}</code>
-                                                                </div>
-                                                            )}
-                                                        </td>
-                                                        <td className="hospitality-table__actions">
-                                                            {b.status !== 'sold_here' && (
-                                                                <>
-                                                                    <button type="button" className="tfe-btn tfe-btn--sm" onClick={() => setEditing(b)}>
-                                                                        Edit
-                                                                    </button>
-                                                                    {b.status === 'available' ? (
-                                                                        <button type="button" className="tfe-btn tfe-btn--sm" onClick={() => markBooked(b)}>
-                                                                            Mark booked
-                                                                        </button>
-                                                                    ) : (
-                                                                        <button type="button" className="tfe-btn tfe-btn--sm" onClick={() => setReleasing(b)}>
-                                                                            Put on sale
-                                                                        </button>
-                                                                    )}
-                                                                    <button
-                                                                        type="button"
-                                                                        className="tfe-btn tfe-btn--sm tfe-btn--icon"
-                                                                        onClick={() => setRemoving(b)}
-                                                                        aria-label={`Remove ${b.name}`}
-                                                                    >
-                                                                        <i className="fas fa-trash" aria-hidden="true" />
-                                                                    </button>
-                                                                </>
-                                                            )}
-                                                        </td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-                </SplitEditorLayout>
-            )}
+                panel={matchPanel({ routeName: 'partner.hospitality.index', fixtures, selectedId, count: (f) => f.boxes })}
+                cardTitle={fixture ? fixture.label : 'Hospitality'}
+                cardDescription={fixture && `${formatKickoff(fixture.kickoff_at)} · ${fixture.venue_name}`}
+                actions={fixture ? [
+                    { id: 'add', label: full ? `Full (${maxBoxes} boxes)` : 'Add box', icon: 'fa-plus', variant: 'primary', disabled: full, onClick: () => setEditing('new') },
+                    { id: 'copy', label: 'Copy from another match', icon: 'fa-copy', hidden: !copySources.length || full, onClick: () => setCopying(true) },
+                ] : []}
+                extraView={bowl && {
+                    value: 'map',
+                    icon: 'fa-map',
+                    label: 'What fans see',
+                    render: () => <StadiumBowl bowls={bowl} height={420} note="The boxes run in one row along the main stand, in the order listed." />,
+                }}
+                rows={boxes}
+                columns={[
+                    { id: 'name', label: 'Box', primary: true, render: (b) => <NameCell name={b.name} sub={b.order ? `${b.order.buyer} · ${b.order.reference}` : undefined} icon="fa-glass-cheers" /> },
+                    { id: 'seats', label: 'Seats', width: '6rem', align: 'right', render: (b) => b.seats },
+                    { id: 'price', label: 'Price', width: '9rem', align: 'right', render: (b) => formatMoney(b.price, currency) },
+                    { id: 'status', label: 'Status', width: '11rem', phone: true, render: (b) => <Pill tone={STATUS[b.status].tone}>{STATUS[b.status].label}</Pill> },
+                ]}
+                record={(b) => ({
+                    label: b.status === 'sold_here' ? `${b.name}: a fan’s order, so it stays as it is` : b.name,
+                    actions: b.status === 'sold_here' ? [] : [
+                        { id: 'edit', label: 'Edit', icon: 'fa-pen', variant: 'primary', onClick: () => setEditing(b) },
+                        { id: 'book', label: 'Mark booked', icon: 'fa-lock', hidden: b.status !== 'available', onClick: () => markBooked(b) },
+                        { id: 'release', label: 'Put on sale', icon: 'fa-lock-open', hidden: b.status === 'available', onClick: () => setReleasing(b) },
+                        { id: 'remove', label: 'Remove', icon: 'fa-trash', variant: 'danger', onClick: () => setRemoving(b) },
+                    ],
+                })}
+                empty={fixture ? {
+                    icon: 'fa-glass-cheers',
+                    title: 'No boxes for this match yet',
+                    body: `Add one from the toolbar${copySources.length ? ', or copy them from another match' : ''}. Fans see them on the stadium map and book them whole.`,
+                } : { icon: 'fa-glass-cheers', title: 'No matches yet', body: 'Once you have a match on sale, its boxes are managed here.' }}
+            />
 
             {/* Mounted only while open and keyed on the box: useForm reads
                 its initial values on first mount only (CLAUDE.md). */}
@@ -293,11 +152,12 @@ export default function Hospitality({
 
 function BoxFormModal({ box, ticketId, currency, nextName, maxSeats, onClose }) {
     const isEdit = !!box;
-    const { data, setData, post, put, processing, errors } = useForm({
+    const form = useForm({
         name: box?.name ?? nextName,
         seats: box?.seats ?? 8,
         price: box?.price ?? '',
     });
+    const { data, post, put, processing } = form;
 
     const submit = (e) => {
         e.preventDefault();
@@ -324,48 +184,16 @@ function BoxFormModal({ box, ticketId, currency, nextName, maxSeats, onClose }) 
                 </>
             )}
         >
-            <form id="hospitality-box-form" onSubmit={submit} className="tfe-form-grid tfe-form-grid--2">
-                <div className="tfe-form-field tfe-form-field--wide">
-                    <label className="tfe-form-label" htmlFor="box-name">Name</label>
-                    <input
-                        id="box-name"
-                        type="text"
-                        className="tfe-input"
-                        value={data.name}
-                        maxLength={60}
-                        onChange={(e) => setData('name', e.target.value)}
-                    />
-                    {errors.name && <div className="tfe-form-error">{errors.name}</div>}
-                </div>
-                <div className="tfe-form-field">
-                    <label className="tfe-form-label" htmlFor="box-seats">Seats</label>
-                    <input
-                        id="box-seats"
-                        type="number"
-                        min="1"
-                        max={maxSeats}
-                        className="tfe-input"
-                        value={data.seats}
-                        onChange={(e) => setData('seats', e.target.value)}
-                    />
-                    {errors.seats && <div className="tfe-form-error">{errors.seats}</div>}
-                </div>
-                <div className="tfe-form-field">
-                    <label className="tfe-form-label" htmlFor="box-price">Price for the whole box ({currency})</label>
-                    <input
-                        id="box-price"
-                        type="number"
-                        min="1"
-                        step="0.01"
-                        className="tfe-input"
-                        value={data.price}
-                        onChange={(e) => setData('price', e.target.value)}
-                    />
-                    {errors.price && <div className="tfe-form-error">{errors.price}</div>}
-                </div>
-                <p className="tfe-form-help tfe-form-field--wide">
-                    Fans book the whole box at this price. A new price applies to bookings from now on.
-                </p>
+            <form id="hospitality-box-form" onSubmit={submit}>
+                <FieldGrid
+                    form={form}
+                    prefix="box"
+                    fields={[
+                        { name: 'name', label: 'Name', maxLength: 60, wide: true },
+                        { name: 'seats', label: 'Seats', type: 'number', min: 1, max: maxSeats },
+                        { name: 'price', label: `Price for the whole box (${currency})`, type: 'number', min: 1, step: '0.01', help: 'A new price applies to bookings from now on.' },
+                    ]}
+                />
             </form>
         </TfeModal>
     );

@@ -47,12 +47,13 @@ const appName = import.meta.env.VITE_APP_NAME || 'The Football Experience';
 // under these directories uses the matching layout, so the mapping is the
 // whole rule. Public pages have no prefix here and render unwrapped.
 const SHELLS = {
-    Admin: () => import('./Layouts/AdminLayout'),
+    // On the OKJT kit's shell (kit migration phase 4): admin and partner here,
+    // institution inside FanShell.
+    Admin: () => import('./Layouts/AdminKitShell'),
     // One layout for both: an institution plans on fan pages, and gets the
     // OKJT kit's shell on both (Layouts/FanShell, kit migration phase 4).
     Fan: () => import('./Layouts/FanShell'),
     Institution: () => import('./Layouts/FanShell'),
-    // On the OKJT kit's shell (kit migration phase 4).
     Partner: () => import('./Layouts/PartnerKitShell'),
 };
 

@@ -34,7 +34,7 @@ class ActivityNotification extends Notification implements ShouldQueue
         return ['database'];
     }
 
-    /** The shape DashboardHeader.jsx renders. */
+    /** The shape the bell (HeaderUserCluster.jsx) renders. */
     public function toArray(object $notifiable): array
     {
         return [

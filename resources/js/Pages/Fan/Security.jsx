@@ -12,7 +12,6 @@ export default function Security(props) {
         <FanLayout title="Security">
             <AccountSecurity
                 {...props}
-                role="fan"
                 breadcrumbs={[{ label: 'Security' }]}
                 routes={{
                     password: 'fan.security.password',

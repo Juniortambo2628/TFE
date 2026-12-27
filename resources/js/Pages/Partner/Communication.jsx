@@ -1,194 +1,101 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { router, useForm } from '@inertiajs/react';
 import PartnerLayout from '@/Layouts/PartnerLayout';
-import { Head, useForm, usePage, Link } from '@inertiajs/react';
-import DashboardHero from '@/Components/Common/DashboardHero';
-import SummaryTiles from '@/Components/Common/SummaryTiles';
-import { formatMoney, statusLabel } from '@/lib/utils';
+import DashboardPage from '@/Components/Common/DashboardPage';
+import { EmptyRecords, Figures } from '@/Components/Common/RecordsPage';
+import { formatMoney, formatNumber, statusLabel } from '@/lib/utils';
 
-/**
- * Messages / Communication centre. The two-pane layout (`partner-comm-*`)
- * is specialised and kept; the card chrome is migrated onto the shared
- * primitives (`tfe-slab` / `tfe-pill` / `tfe-empty` / `tfe-btn`) so it reads
- * as part of the same system as the Profile and the rest of the partner
- * surfaces, instead of the old bespoke `dash-card` / `dash-badge` chrome.
- */
-const STATUS_PILL = {
-    approved: 'tfe-pill--approved',
-    modified: 'tfe-pill--pending',
-    pending: 'tfe-pill--info',
-};
-
+/** Messages with fans, one conversation per request: pick it in the side panel, read and reply in the card. */
 export default function Communication({ threads = [], stats = {} }) {
-    const { flash } = usePage().props;
-    const [selectedThread, setSelectedThread] = useState(null);
+    const [search, setSearch] = useState('');
+    const [openId, setOpenId] = useState(threads[0]?.budget_id ?? null);
+    const thread = threads.find((t) => t.budget_id === openId);
+    const end = useRef(null);
+    const form = useForm({ body: '' });
 
-    const messageForm = useForm({
-        budget_id: '',
-        body: '',
-    });
+    const q = search.trim().toLowerCase();
+    const shown = threads.filter((t) => !q || `${t.fan_name} ${t.reference_id}`.toLowerCase().includes(q)
+        || t.messages.some((m) => m.body.toLowerCase().includes(q)));
 
-    const handleSendMessage = (e) => {
+    // Reading a conversation is what marks it read.
+    useEffect(() => {
+        end.current?.scrollIntoView({ block: 'nearest' });
+        if (thread?.unread_count > 0) {
+            router.post(route('partner.messages.read', openId), {}, { preserveScroll: true, preserveState: true, async: true });
+        }
+    }, [openId, thread?.messages.length]);
+
+    const send = (e) => {
         e.preventDefault();
-        if (!selectedThread) return;
-
-        messageForm.setData('budget_id', selectedThread.budget_id);
-        messageForm.post(route('partner.messages.store'), {
-            onSuccess: () => {
-                messageForm.reset('body');
-            },
-        });
+        form.transform((d) => ({ ...d, budget_id: openId }));
+        form.post(route('partner.messages.store'), { preserveScroll: true, preserveState: true, onSuccess: () => form.reset('body') });
     };
 
     return (
         <PartnerLayout title="Messages">
-            <Head title="Messages - Partner" />
-
-            <DashboardHero
-                role="partner"
-                title="Communication Center"
-                subtitle="Communicate with fans about their travel requests. Messages are linked to budget reference IDs for anonymity."
-                breadcrumbs={[
-                    { label: 'Partner', icon: 'fas fa-home', href: route('partner.dashboard') },
-                    { label: 'Messages' },
-                ]}
-            />
-
-            {flash?.success && (
-                <div className="dash-flash-success">
-                    <i className="fas fa-check-circle me-2"></i>
-                    {flash.success}
-                </div>
-            )}
-
-            <SummaryTiles
-                className="mb-4"
-                items={[
-                    { label: 'Total Threads',   value: stats.total_threads || 0,   icon: 'fa-comments',      accent: 'blue' },
-                    { label: 'Unread Messages', value: stats.unread_messages || 0, icon: 'fa-envelope-open', accent: 'red' },
-                    { label: 'Pending Requests',value: stats.pending_requests || 0,icon: 'fa-clock',         accent: 'amber' },
-                ]}
-            />
-
-            <div className={`partner-comm-grid ${selectedThread ? 'has-thread' : ''}`}>
-                {/* Thread List */}
-                <section className="tfe-slab">
-                    <div className="tfe-slab__header">
-                        <h3 className="tfe-slab__title">
-                            <i className="fas fa-inbox me-2" aria-hidden="true" /> Message Threads
-                        </h3>
-                    </div>
-                    <div className="tfe-slab__body tfe-slab__body--flush">
-                        <div className="dash-scroll partner-comm-thread-list">
-                            {threads.length > 0 ? (
-                                threads.map((thread) => (
-                                    <button
-                                        type="button"
-                                        key={thread.budget_id}
-                                        onClick={() => setSelectedThread(thread)}
-                                        className={`partner-comm-thread-item ${selectedThread?.budget_id === thread.budget_id ? 'is-active' : ''}`}
-                                    >
-                                        <div className="dash-flex-between">
-                                            <div>
-                                                <span className="accent-partner dash-fw-semibold dash-text-base">
-                                                    {thread.reference_id}
-                                                </span>
-                                                <div className="dash-flex dash-gap-sm dash-mb-xs">
-                                                    <span className={`tfe-pill ${STATUS_PILL[thread.status] || 'tfe-pill--info'}`}>
-                                                        {statusLabel(thread.status)}
-                                                    </span>
-                                                    <span className="dash-text-dim dash-text-sm">
-                                                        {formatMoney(thread.total_cost)}
-                                                    </span>
-                                                </div>
-                                                <div className="dash-text-dim dash-text-sm dash-mb-xs">
-                                                    {thread.messages.length} messages • {thread.last_message_at}
-                                                </div>
-                                            </div>
-                                            {thread.unread_count > 0 && (
-                                                <span className="tfe-pill tfe-pill--rejected">
-                                                    {thread.unread_count}
-                                                </span>
-                                            )}
-                                        </div>
-                                    </button>
-                                ))
-                            ) : (
-                                <div className="tfe-empty tfe-empty--inline">
-                                    <div className="tfe-empty__icon"><i className="fas fa-inbox"></i></div>
-                                    <h4 className="tfe-empty__title">No message threads yet.</h4>
-                                    <p className="tfe-empty__body">Messages will appear here when fans respond to your quotes.</p>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </section>
-
-                {/* Message View */}
-                {selectedThread && (
-                    <section className="tfe-slab dash-flex-col">
-                        <div className="tfe-slab__header">
-                            <div>
-                                <h3 className="tfe-slab__title accent-partner">
-                                    {selectedThread.reference_id}
-                                </h3>
-                                <span className="tfe-slab__title-sub">
-                                    {selectedThread.match_count} Matches • {formatMoney(selectedThread.total_cost)}
-                                </span>
-                            </div>
-                            <Link
-                                href={route('partner.requests.show', selectedThread.budget_id)}
-                                className="tfe-btn tfe-btn--sm"
-                            >
-                                View Request
-                            </Link>
-                        </div>
-
-                        <div className="dash-scroll partner-comm-messages">
-                            {selectedThread.messages.length > 0 ? (
-                                selectedThread.messages.map((msg) => (
-                                    <div
-                                        key={msg.id}
-                                        className={`partner-comm-msg-row ${msg.sender_type === 'partner' ? 'is-partner' : 'is-fan'}`}
-                                    >
-                                        <div className={`partner-comm-msg-bubble ${msg.sender_type === 'partner' ? 'is-partner' : 'is-fan'}`}>
-                                            <p className="dash-text-primary dash-no-margin dash-text-base partner-comm-msg-body">
-                                                {msg.body}
-                                            </p>
-                                            <span className="dash-text-dim dash-text-2xs partner-comm-msg-time">
-                                                {msg.sender_type === 'partner' ? 'You' : 'Fan'} • {msg.created_at}
-                                            </span>
-                                        </div>
-                                    </div>
-                                ))
-                            ) : (
-                                <div className="tfe-empty tfe-empty--inline">
-                                    <p className="tfe-empty__body">No messages in this thread. Start the conversation!</p>
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="dash-top-divider partner-comm-reply-area">
-                            <form onSubmit={handleSendMessage} className="dash-flex dash-gap-md">
-                                <input
-                                    type="text"
-                                    value={messageForm.data.body}
-                                    onChange={(e) => messageForm.setData('body', e.target.value)}
-                                    placeholder="Type your message..."
-                                    className="tfe-input partner-comm-reply-input"
-                                />
-                                <button
-                                    type="submit"
-                                    disabled={messageForm.processing || !messageForm.data.body.trim()}
-                                    className="tfe-btn tfe-btn--filled tfe-btn--icon"
-                                    aria-label="Send message"
-                                >
-                                    <i className="fas fa-paper-plane"></i>
-                                </button>
-                            </form>
-                        </div>
-                    </section>
+            <DashboardPage
+                hero={{ title: 'Messages', subtitle: 'Your conversations with fans, one for each request.', breadcrumbs: [{ label: 'Messages' }] }}
+                summary={<Figures items={[
+                    { label: 'Conversations', value: formatNumber(stats.total_threads || 0) },
+                    { label: 'Not read', value: formatNumber(stats.unread_messages || 0) },
+                    { label: 'Waiting for a quote', value: formatNumber(stats.pending_requests || 0) },
+                ]} />}
+                panel={{
+                    id: 'threads',
+                    title: 'Conversations',
+                    icon: 'fa-inbox',
+                    subtitle: `${formatNumber(shown.length)} shown`,
+                    items: shown.map((t) => ({
+                        id: String(t.budget_id),
+                        label: t.fan_name || t.reference_id,
+                        description: `${t.reference_id} · ${t.last_message_at}`,
+                        icon: 'fa-comments',
+                        badge: t.unread_count || undefined,
+                    })),
+                    activeId: openId ? String(openId) : undefined,
+                    onChange: (id) => { setOpenId(Number(id)); form.reset('body'); },
+                }}
+                toolbar={{
+                    search: { value: search, onChange: setSearch, placeholder: 'Search conversations' },
+                    actions: thread ? [{ id: 'request', label: 'Open request', icon: 'fa-suitcase', href: route('partner.requests.show', openId, false) }] : [],
+                }}
+                card={{
+                    title: thread ? (thread.fan_name || thread.reference_id) : 'Messages',
+                    description: thread && `${thread.reference_id} · ${statusLabel(thread.status)} · ${thread.match_count} ${thread.match_count === 1 ? 'match' : 'matches'} · ${formatMoney(thread.total_cost, thread.currency)}`,
+                    footer: thread && (
+                        <form className="dash-reply" onSubmit={send}>
+                            <input
+                                type="text"
+                                className="tfe-input"
+                                aria-label="Your message"
+                                placeholder="Write a message"
+                                maxLength={2000}
+                                value={form.data.body}
+                                onChange={(e) => form.setData('body', e.target.value)}
+                            />
+                            <button type="submit" className="tfe-btn tfe-btn--filled" disabled={form.processing || !form.data.body.trim()}>
+                                <i className="fas fa-paper-plane" aria-hidden="true" /> Send
+                            </button>
+                        </form>
+                    ),
+                }}
+            >
+                {!thread && <EmptyRecords icon="fa-inbox" title="No conversations yet" body="One opens with every request a fan sends you." />}
+                {thread && thread.messages.length === 0 && (
+                    <EmptyRecords icon="fa-comments" title="No messages yet" body="Say hello, or ask what you need to know for the quote." />
                 )}
-            </div>
+                {thread && (
+                    <ul className="dash-chat">
+                        {thread.messages.map((m) => (
+                            <li key={m.id} className={m.sender_type === 'partner' ? 'is-mine' : ''}>
+                                <p>{m.body}</p>
+                                <small title={m.created_at_full}>{m.sender_type === 'partner' ? 'You' : 'Fan'} · {m.created_at}</small>
+                            </li>
+                        ))}
+                        <li ref={end} aria-hidden="true" className="dash-chat__end" />
+                    </ul>
+                )}
+            </DashboardPage>
         </PartnerLayout>
     );
 }

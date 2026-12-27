@@ -24,7 +24,8 @@ test('a tribe on the profile opens', async ({ page }) => {
     await signIn(page, 'joseph@tfe.com');
     const errors = watchErrors(page);
     await page.goto('/fan/profile');
-    await page.locator('.compact-tribe-item').first().click();
+    await page.locator('main').getByRole('button', { name: /^Tribes/ }).click();
+    await page.locator('main a[href*="/fan/tribes/"]').first().click();
     await page.waitForURL(/\/fan\/tribes\/\d+$/);
     expect(errors).toEqual([]);
 });

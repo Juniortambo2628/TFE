@@ -1,56 +1,41 @@
 import React from 'react';
-import {
-    SkeletonHero,
-    SkeletonTiles,
-    SkeletonSlab,
-    SkeletonCards,
-    SkeletonTable,
-    SkeletonSplitEditor,
-} from '@/Components/Common/Skeleton';
+import Skeleton, { SkeletonCards, SkeletonTable, SkeletonText } from '@/Components/Common/Skeleton';
+
+/** What goes in the card, per variant (`lib/pageSkeleton` picks it). */
+const BODY = {
+    table: () => <SkeletonTable rows={8} />,
+    cards: () => <SkeletonCards count={6} />,
+    form: () => (
+        <div className="tfe-skeleton-form">
+            {[0, 1, 2, 3, 4].map((i) => (
+                <div key={i}>
+                    <Skeleton height={11} width={120} />
+                    <Skeleton height={42} radius={10} />
+                </div>
+            ))}
+        </div>
+    ),
+    dashboard: () => <><SkeletonText lines={4} /><SkeletonTable rows={5} /></>,
+};
 
 /**
- * PageSkeleton — renders the placeholder for a variant name. Which variant a
- * destination gets is decided by `lib/pageSkeleton`, kept separate so the
- * mapping is unit-testable without a DOM.
+ * The placeholder while a dashboard page loads, in the shape every one of
+ * them has (DashboardPage): the title, one card, and the side panel.
  */
 export default function PageSkeleton({ variant = 'dashboard' }) {
-    if (variant === 'split') {
-        return (
-            <>
-                <SkeletonHero />
-                <SkeletonSplitEditor />
-            </>
-        );
-    }
-
-    if (variant === 'table') {
-        return (
-            <>
-                <SkeletonHero />
-                <div className="tfe-skeleton-slab">
-                    <SkeletonTable rows={7} />
-                </div>
-            </>
-        );
-    }
-
-    if (variant === 'cards') {
-        return (
-            <>
-                <SkeletonHero />
-                <SkeletonCards count={6} />
-            </>
-        );
-    }
+    const Body = BODY[variant] ?? BODY.dashboard;
 
     return (
-        <>
-            <SkeletonHero />
-            <SkeletonTiles count={4} />
-            <div className="tfe-skeleton-columns">
-                <SkeletonSlab lines={6} />
-                <SkeletonSlab lines={4} />
+        <div className="tfe-skeleton-page" aria-hidden="true">
+            <div className="tfe-skeleton-page__top">
+                <Skeleton height={28} width={220} />
+                <Skeleton height={12} width={300} />
             </div>
-        </>
+            <div className="tfe-skeleton-page__card"><Body /></div>
+            <div className="tfe-skeleton-page__panel">
+                <Skeleton height={14} width={110} />
+                <SkeletonText lines={6} />
+            </div>
+        </div>
     );
 }

@@ -1,4 +1,5 @@
 import React from 'react';
+import { FactList } from './DashboardBlocks';
 
 /**
  * MinorsBadge — the ONE way a surface says that minors are travelling.
@@ -42,48 +43,32 @@ export function SchoolDeclarationPanel({ group }) {
     if (!group) return null;
 
     return (
-        <div className="tfe-slab mb-4">
-            <div className="tfe-slab__header">
-                <div className="tfe-slab__title">
-                    School group — {group.school_name}
-                </div>
-                <MinorsBadge group={group} compact />
-            </div>
-            <div className="tfe-slab__body">
-                <div className="tfe-form-grid tfe-form-grid--2">
-                    <Fact label="Travelling party" value={group.party_summary} />
-                    <Fact label="Declared by" value={`${group.official_name} · ${group.official_role}`} />
-                    <Fact label="School contact" value={group.official_email} />
-                    {group.official_phone && <Fact label="Phone" value={group.official_phone} />}
-                    <Fact label="Declared at" value={group.declared_at || 'Not yet declared'} />
-                </div>
-
-                {/* An incomplete declaration must not read as though a school
-                    has stood behind the trip. One box ticked is not a partial
-                    warranty — it is not a warranty. */}
-                {group.is_complete ? (
-                    <p className="tfe-form-help mt-3">
-                        The school confirms its own parental-consent and safeguarding channels were
-                        followed for every traveller, and that this information is accurate.
-                    </p>
-                ) : (
-                    <p className="tfe-form-error mt-3">
-                        This declaration is incomplete — the school has not yet confirmed both
-                        its consent channels and the accuracy of this information.
-                    </p>
-                )}
-
-                {group.notes && <p className="tfe-form-help mt-2">{group.notes}</p>}
-            </div>
-        </div>
-    );
-}
-
-function Fact({ label, value }) {
-    return (
-        <div className="tfe-form-field">
-            <span className="tfe-form-label">{label}</span>
-            <strong className="text-white">{value}</strong>
-        </div>
+        <>
+            <FactList
+                facts={[
+                    ['School', group.school_name],
+                    ['Travelling party', group.party_summary],
+                    ['Declared by', `${group.official_name} · ${group.official_role}`],
+                    ['School contact', group.official_email],
+                    ['Phone', group.official_phone],
+                    ['Declared at', group.declared_at || 'Not yet declared'],
+                    ['Notes', group.notes],
+                ]}
+            />
+            {/* An incomplete declaration must not read as though a school
+                has stood behind the trip. One box ticked is not a partial
+                warranty: it is not a warranty. */}
+            {group.is_complete ? (
+                <p className="tfe-form-help mt-3">
+                    The school confirms its own parental-consent and safeguarding channels were
+                    followed for every traveller, and that this information is accurate.
+                </p>
+            ) : (
+                <p className="tfe-form-error mt-3">
+                    This declaration is incomplete: the school has not yet confirmed both
+                    its consent channels and the accuracy of this information.
+                </p>
+            )}
+        </>
     );
 }

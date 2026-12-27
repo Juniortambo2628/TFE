@@ -167,6 +167,7 @@ export default function HeaderUserCluster({ user, role = 'auto' }) {
         <>
             <div className="dashboard-header-item">
                 <button
+                    id="header-notifications-btn"
                     className="dash-btn-icon"
                     onClick={openNotifications}
                     aria-label="Notifications"

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 /**
@@ -16,32 +17,58 @@ use Inertia\Inertia;
  */
 class UserController extends Controller
 {
+    private const SORTS = [
+        'newest' => ['created_at', 'desc'],
+        'oldest' => ['created_at', 'asc'],
+        'name' => ['name', 'asc'],
+        'email' => ['email', 'asc'],
+    ];
+
     public function index(Request $request)
     {
-        $query = User::query();
-        if ($request->search) {
-            $query->where(function ($q) use ($request) {
-                $q->where('name', 'like', "%{$request->search}%")
-                    ->orWhere('email', 'like', "%{$request->search}%");
-            });
-        }
-        if ($request->status) {
-            $query->where('status', $request->status);
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'role' => ['nullable', Rule::in(User::KINDS)],
+            'email' => ['nullable', Rule::in(['verified', 'unverified'])],
+            'sort' => ['nullable', Rule::in(array_keys(self::SORTS))],
+        ]);
+
+        $query = User::query()
+            ->when($filters['search'] ?? null, fn ($q, $search) => $q->where(fn ($w) => $w
+                ->where('name', 'like', "%{$search}%")
+                ->orWhere('email', 'like', "%{$search}%")))
+            ->when($filters['email'] ?? null, fn ($q, $state) => $state === 'verified'
+                ? $q->whereNotNull('email_verified_at')
+                : $q->whereNull('email_verified_at'));
+
+        // Counted before the role filter: each row of the side panel says how
+        // many people picking it would show.
+        $counts = ['all' => (clone $query)->count()];
+        foreach (User::KINDS as $kind) {
+            $counts[$kind] = (clone $query)->ofKind($kind)->count();
         }
 
-        $users = $query->latest()
+        if ($role = $filters['role'] ?? null) {
+            $query->ofKind($role);
+        }
+
+        [$column, $direction] = self::SORTS[$filters['sort'] ?? 'newest'];
+
+        $users = $query->orderBy($column, $direction)->orderBy('id', $direction)
             ->withCount(['posts', 'predictions', 'followers', 'eventRsvps'])
-            ->paginate(15)
+            ->paginate(25)
+            ->withQueryString()
             ->through(fn ($user) => [
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
                 'bio' => $user->bio,
+                'kind' => $user->kind(),
                 'is_admin' => (bool) $user->is_admin,
                 'is_partner' => (bool) $user->is_partner,
                 'team_support' => $user->team_support,
                 'email_verified_at' => $user->email_verified_at,
-                'created_at' => $user->created_at->format('Y-m-d H:i:s'),
+                'created_at' => $user->created_at->toISOString(),
                 'posts_count' => $user->posts_count,
                 'predictions_count' => $user->predictions_count,
                 'followers_count' => $user->followers_count,
@@ -53,15 +80,15 @@ class UserController extends Controller
 
         $stats = [
             'total' => User::count(),
-            'admins' => User::where('is_admin', true)->count(),
             'today' => User::whereDate('created_at', today())->count(),
-            'partners' => User::where('is_partner', true)->count(),
+            'unverified' => User::whereNull('email_verified_at')->count(),
         ];
 
         return Inertia::render('Admin/Users', [
             'users' => $users,
             'stats' => $stats,
-            'filters' => $request->only(['search', 'status']),
+            'counts' => $counts,
+            'filters' => (object) array_filter($filters),
         ]);
     }
 
@@ -79,20 +106,33 @@ class UserController extends Controller
             'terms_agreed' => 'boolean',
         ]);
 
+        // Nobody can lock themselves out of the admin.
+        if ($user->is($request->user())) {
+            unset($validated['is_admin']);
+        }
+
         $user->update($validated);
 
         return back()->with('success', 'User updated successfully');
     }
 
-    public function toggleAdmin(User $user)
+    public function toggleAdmin(Request $request, User $user)
     {
+        if ($user->is($request->user())) {
+            return back()->with('error', 'You cannot change your own admin access. Ask another admin.');
+        }
+
         $user->update(['is_admin' => ! $user->is_admin]);
 
         return back()->with('success', $user->is_admin ? 'User promoted to admin' : 'Admin privileges removed');
     }
 
-    public function destroy(User $user)
+    public function destroy(Request $request, User $user)
     {
+        if ($user->is($request->user())) {
+            return back()->with('error', 'You cannot delete your own account from here.');
+        }
+
         $user->delete();
 
         return back()->with('success', 'User deleted');

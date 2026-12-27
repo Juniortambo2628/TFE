@@ -392,7 +392,7 @@ class DemoFanActivitySeeder extends Seeder
                         'total' => round($unit * $qty, 2),
                         'currency' => $ticket->currency ?? 'USD',
                         'reference' => $reference,
-                        'status' => 'paid',
+                        'status' => TicketPurchase::CONFIRMED,
                         'paid_with' => 'card',
                     ]);
 
@@ -409,6 +409,10 @@ class DemoFanActivitySeeder extends Seeder
 
             $ticket->syncTierTotals();
         }
+
+        // Earlier deploys wrote 'paid', a status nothing counts as a sale, so
+        // the ticketing partner's figures read zero beside sixteen orders.
+        TicketPurchase::where('status', 'paid')->update(['status' => TicketPurchase::CONFIRMED]);
     }
 
     /**

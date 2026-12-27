@@ -7,17 +7,26 @@ use App\Models\Event;
 use App\Support\ActivityNotifier;
 use App\Traits\Uploadable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Inertia\Inertia;
 
 class EventController extends Controller
 {
     use Uploadable;
 
-    public function index()
+    public function index(Request $request)
     {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'type' => ['nullable', 'string', 'max:100'],
+        ]);
+
         $events = Event::withCount('rsvps')
+            ->when($filters['search'] ?? null, fn ($q, $s) => $q->whereAny(['title', 'location'], 'like', "%{$s}%"))
+            ->when($filters['type'] ?? null, fn ($q, $type) => $q->where('type', $type))
             ->orderByDesc('date')
-            ->paginate(15)
+            ->paginate(20)
+            ->withQueryString()
             ->through(function ($event) {
                 return [
                     'id' => $event->id,
@@ -42,6 +51,8 @@ class EventController extends Controller
         return Inertia::render('Admin/Events', [
             'events' => $events,
             'stats' => $stats,
+            'counts' => ['all' => $stats['total']] + Event::whereNotNull('type')->pluck('type')->countBy()->all(),
+            'filters' => $filters,
         ]);
     }
 
@@ -91,7 +102,8 @@ class EventController extends Controller
             $validated['image'] = $this->uploadFile($request->file('image'), 'events', $event->image);
         }
 
-        $event->update($validated);
+        // No new picture: keep the one it has.
+        $event->update($request->hasFile('image') ? $validated : Arr::except($validated, 'image'));
 
         return back()->with('success', 'Event updated');
     }

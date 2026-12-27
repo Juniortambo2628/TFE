@@ -66,7 +66,7 @@ class TournamentController extends Controller
                 'trophy_image' => $t['trophy_image'] ?? null,
                 'hero_image' => $t['hero_image'] ?? null,
                 'organizer_card_bg' => $t['organizer_card_bg'] ?? null,
-                'venue_count' => count($t['venues'] ?? []),
+                'venue_count' => count(config("stadiums.sets.{$id}") ?? $t['venues'] ?? []),
                 'has_catalogue' => $this->stadiumImages->hasCatalogueSet($id),
                 // How many fields this tournament has been customised on —
                 // surfaced on the card so an admin can see what is overridden.

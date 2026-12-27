@@ -1,62 +1,42 @@
 import React from 'react';
 import { Link } from '@inertiajs/react';
 import PartnerLayout from '@/Layouts/PartnerLayout';
-import DashboardHero from '@/Components/Common/DashboardHero';
+import DashboardPage from '@/Components/Common/DashboardPage';
+import { EmptyRecords, Figures } from '@/Components/Common/RecordsPage';
 
-/**
- * Measure tab — per-partner analytics dashboard. Tiles mirror the admin
- * shape (label / value / sub) so the visual language stays consistent
- * across surfaces. Empty state guides new partners to publish first.
- */
-export default function Analytics({ tiles, has_listings }) {
+/** Measure: how this partner is doing. The server picks the figures for their kind of business. */
+export default function Analytics({ tiles = [], has_listings: hasData, variant = 'travel' }) {
+    const lead = tiles.slice(0, 3);
     return (
-        <PartnerLayout title="Measure — Analytics">
-            <DashboardHero
-                role="partner"
-                title="Measure"
-                subtitle="Track your listings, conversions and revenue."
-            />
-
-            {!has_listings && (
-                <div className="tfe-slab mt-4">
-                    <div className="tfe-slab__body">
-                        <div className="tfe-empty">
-                            <div className="tfe-empty__icon"><i className="fas fa-chart-line" /></div>
-                            <h4 className="tfe-empty__title">No data yet</h4>
-                            <p className="tfe-empty__body">Publish your first listing to start collecting metrics.</p>
-                            <Link href={route('partner.listings.index')} className="tfe-btn tfe-btn--filled tfe-empty__action">
-                                <i className="fas fa-plus" /> Publish a listing
-                            </Link>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Sprint 36 — .tfe-tile primitive. Map the old `accent`
-                strings onto the tile variants so incoming data still
-                colours the tiles consistently. */}
-            <div className="tfe-stat-grid mt-4">
-                {tiles.map((t, i) => {
-                    const variant = ({
-                        blue: 'blue', green: 'teal', teal: 'teal', cyan: 'cyan',
-                        amber: 'amber', yellow: 'amber',
-                        red: 'red', rose: 'rose',
-                        violet: 'violet', purple: 'violet',
-                    })[t.accent] || 'red';
-                    return (
-                        <div key={i} className={`tfe-tile tfe-tile--${variant}`}>
-                            <div className="tfe-tile__head">
-                                <div className="tfe-tile__icon">
-                                    <i className={`fas ${t.icon}`} />
-                                </div>
+        <PartnerLayout title="Measure">
+            <DashboardPage
+                hero={{ title: 'Measure', subtitle: 'How your business on TFE is doing.', breadcrumbs: [{ label: 'Measure' }] }}
+                summary={hasData && <Figures items={lead.map((t) => ({ label: t.label, value: t.value }))} />}
+                card={{ title: 'Your figures', description: 'Counted from the start.' }}
+            >
+                {hasData ? (
+                    <div className="dash-stats">
+                        {tiles.map((t) => (
+                            <div key={t.label} className="dash-stat">
+                                <span className="dash-tile__icon"><i className={`fas ${t.icon}`} aria-hidden="true" /></span>
+                                <strong>{t.value}</strong>
+                                <span>{t.label}</span>
+                                {t.sub && <small>{t.sub}</small>}
                             </div>
-                            <div className="tfe-tile__value">{t.value}</div>
-                            <div className="tfe-tile__label">{t.label}</div>
-                            {t.sub && <div className="tfe-tile__subtext">{t.sub}</div>}
-                        </div>
-                    );
-                })}
-            </div>
+                        ))}
+                    </div>
+                ) : (
+                    <EmptyRecords
+                        icon="fa-chart-line"
+                        title="No figures yet"
+                        body={variant === 'finance' ? 'They appear with the first application sent to your desk.'
+                            : variant === 'ticketing' ? 'They appear once you have a match on sale.'
+                                : 'They appear once you have published a listing.'}
+                    >
+                        {variant === 'travel' && <Link href={route('partner.listings.index')} className="tfe-btn tfe-btn--filled">Publish a listing</Link>}
+                    </EmptyRecords>
+                )}
+            </DashboardPage>
         </PartnerLayout>
     );
 }

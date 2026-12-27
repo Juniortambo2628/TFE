@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { assetPath } from '@/lib/assets';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import { toast } from 'sonner';
 import FanLayout from '@/Layouts/FanLayout';
-import DashboardHero from '@/Components/Common/DashboardHero';
+import DashboardPage from '@/Components/Common/DashboardPage';
+import { EmptyRecords, Figures } from '@/Components/Common/RecordsPage';
 import StadiumBowl from '@/Components/Common/StadiumBowl';
 import TfeModal from '@/Components/Common/TfeModal';
 import SeatPicker from '@/Components/Fan/SeatPicker';
@@ -35,35 +36,46 @@ function fromPrice(ticket) {
     return pool.reduce((lo, t) => Math.min(lo, Number(t.from_price ?? t.price)), Infinity);
 }
 
-export default function TicketsIndex({ auth, tickets = [], purchases = [] }) {
+export default function TicketsIndex({ tickets = [], purchases = [] }) {
     const [buying, setBuying] = useState(null);
+    const [stage, setStage] = useState('all');
+    const [query, setQuery] = useState('');
+    const stages = [...new Set(tickets.map((t) => t.stage).filter(Boolean))];
+    const q = query.trim().toLowerCase();
+    const shown = tickets.filter((t) => (stage === 'all' || t.stage === stage)
+        && [t.home_team, t.away_team, t.venue_name, t.venue_city].join(' ').toLowerCase().includes(q));
 
     return (
-        <FanLayout user={auth.user}>
-            <Head title="Matchday tickets" />
-
-            <DashboardHero
-                role="fan"
-                title="Matchday tickets"
-                subtitle="Verified seats delivered as e-Tickets — powered by our official ticketing partner."
-                breadcrumbs={[{ label: 'Home', href: route('fan.dashboard') }, { label: 'Tickets' }]}
+        <FanLayout title="Matchday tickets">
+            <DashboardPage
+                hero={{ title: 'Matchday tickets', subtitle: 'Seats from our ticketing partners, sent to you as e-tickets.', breadcrumbs: [{ label: 'Tickets' }] }}
+                summary={<Figures items={[{ label: 'Matches on sale', value: tickets.length }, { label: 'My orders', value: purchases.length }]} />}
+                toolbar={{
+                    search: { value: query, onChange: setQuery, placeholder: 'Team, ground or city…' },
+                    actions: [{ id: 'mine', label: 'My tickets', icon: 'fa-receipt', href: route('fan.tickets.purchases', {}, false) }],
+                }}
+                panel={{
+                    id: 'tickets',
+                    title: 'Stage',
+                    icon: 'fa-trophy',
+                    activeId: stage,
+                    onChange: setStage,
+                    items: [
+                        { id: 'all', label: 'All matches', icon: 'fa-ticket-alt', count: tickets.length },
+                        ...stages.map((s) => ({ id: s, label: s, icon: 'fa-futbol', count: tickets.filter((t) => t.stage === s).length })),
+                    ],
+                }}
             >
-                <Link href={route('fan.tickets.purchases')} className="tfe-btn tfe-btn--sm">
-                    <i className="fas fa-receipt"></i> My tickets ({purchases.length})
-                </Link>
-            </DashboardHero>
-
-            {tickets.length === 0 ? (
-                <div className="tfe-empty">
-                    <div className="tfe-empty__icon"><i className="fas fa-ticket-alt"></i></div>
-                    <h3 className="tfe-empty__title">No tickets on sale yet</h3>
-                    <p className="tfe-empty__body">Check back closer to kickoff — our ticketing partner releases seats as fixtures are confirmed.</p>
-                </div>
-            ) : (
-                <div className="ticket-grid">
-                    {tickets.map((t) => <TicketCard key={t.id} ticket={t} onBuy={() => setBuying(t)} />)}
-                </div>
-            )}
+                {shown.length ? (
+                    <div className="ticket-grid">
+                        {shown.map((t) => <TicketCard key={t.id} ticket={t} onBuy={() => setBuying(t)} />)}
+                    </div>
+                ) : tickets.length ? (
+                    <EmptyRecords icon="fa-ticket-alt" title="No matches found" body="Try another team, ground or stage." />
+                ) : (
+                    <EmptyRecords icon="fa-ticket-alt" title="No tickets on sale yet" body="Our ticketing partners put seats on sale as matches are confirmed." />
+                )}
+            </DashboardPage>
 
             {/* Keyed + conditional: useForm reads its initial values on
                 FIRST mount only, so a modal mounted with ticket={null} would

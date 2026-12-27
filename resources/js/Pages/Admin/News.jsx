@@ -1,266 +1,85 @@
 import React, { useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import DashboardHero from '@/Components/Common/DashboardHero';
-import SummaryTiles from '@/Components/Common/SummaryTiles';
-import TfeModal from '@/Components/Common/TfeModal';
-import FilePondUploader from '@/Components/Common/FilePondUploader';
-import ListingGrid from '@/Components/Common/ListingGrid';
-import { useForm, router } from '@inertiajs/react';
-import ConfirmationDialog from '@/Components/ConfirmationDialog';
-import { formatDate } from '@/lib/utils';
+import RecordsPage, { NameCell } from '@/Components/Common/RecordsPage';
+import RecordFormDialog from '@/Components/Admin/RecordFormDialog';
+import DeleteRecord from '@/Components/Admin/DeleteRecord';
+import useListQuery from '@/hooks/useListQuery';
+import { formatDate, formatNumber } from '@/lib/utils';
 
-export default function News({ auth, news = { data: [] } }) {
-    const items = news.data || [];
+const FIELDS = [
+    { name: 'title', label: 'Title', required: true, wide: true },
+    { name: 'category', label: 'Category', placeholder: 'e.g. Tickets', wide: true },
+    { name: 'content', label: 'Article', type: 'textarea', rows: 8, required: true, wide: true },
+    { name: 'image', label: 'Picture', type: 'image', current: (n) => (n.image ? n.image_url : null) },
+];
 
-    const [showForm, setShowForm] = useState(false);
-    const [newsToEdit, setNewsToEdit] = useState(null);
-    const [newsToDelete, setNewsToDelete] = useState(null);
-    const [isViewOnly, setIsViewOnly] = useState(false);
-    const [activeTab, setActiveTab] = useState('details');
-    const [imageFiles, setImageFiles] = useState([]);
+const COLUMNS = [
+    { id: 'title', label: 'Article', primary: true, render: (n) => <NameCell name={n.title} sub={n.content} image={n.image ? n.image_url : null} icon="fa-newspaper" /> },
+    { id: 'category', label: 'Category', width: '9rem', render: (n) => n.category || 'General' },
+    { id: 'posted', label: 'Posted', width: '8.5rem', phone: true, render: (n) => formatDate(n.created_at) || '—' },
+];
 
-    const { data, setData, post, processing, reset, errors } = useForm({
-        title: '',
-        content: '',
-        category: '',
-        image: null
-    });
-
-    const breadcrumbs = [
-        { label: 'Admin', icon: 'fas fa-home', href: route('admin.dashboard') },
-        { label: 'News' }
-    ];
-
-    const handleSubmit = (e) => {
-        e.preventDefault();
-        const routeName = newsToEdit ? 'admin.news.update' : 'admin.news.store';
-        const routeParams = newsToEdit ? newsToEdit.id : undefined;
-
-        post(route(routeName, routeParams), {
-            _method: newsToEdit ? 'PUT' : 'POST',
-            onSuccess: () => {
-                reset();
-                setShowForm(false);
-                setNewsToEdit(null);
-                setImageFiles([]);
-            },
-            forceFormData: true
-        });
-    };
-
-    const handleEdit = (article) => {
-        setNewsToEdit(article);
-        setIsViewOnly(false);
-        setData({
-            title: article.title || '',
-            content: article.content || '',
-            category: article.category || '',
-            image: null
-        });
-        setActiveTab('details');
-        setShowForm(true);
-    };
-
-    const handleView = (article) => {
-        setNewsToEdit(article);
-        setIsViewOnly(true);
-        setData({
-            title: article.title || '',
-            content: article.content || '',
-            category: article.category || '',
-            image: article.image || null
-        });
-        setActiveTab('details');
-        setShowForm(true);
-    };
-
+/** The articles on the public News page. */
+export default function News({ news, categories = [], filters }) {
+    const list = useListQuery('admin.news.index', filters);
+    const [editing, setEditing] = useState(null); // an article, or {} for a new one
+    const [deleting, setDeleting] = useState(null);
+    const total = categories.reduce((sum, c) => sum + c.count, 0);
 
     return (
-        <AdminLayout title="News Management">
-            <DashboardHero role="admin"
-                title="News Management"
-                subtitle="Manage platform announcements and articles."
-                breadcrumbs={breadcrumbs}
-                action={{
-                    label: "Add News",
-                    icon: "fas fa-plus me-2",
-                    onClick: () => {
-                        reset();
-                        setNewsToEdit(null);
-                        setIsViewOnly(false);
-                        setShowForm(true);
-                    }
+        <AdminLayout title="News">
+            <RecordsPage
+                hero={{ title: 'News', subtitle: 'The articles on the public News page.', breadcrumbs: [{ label: 'News' }] }}
+                label="News articles"
+                figures={[{ label: 'Articles', value: formatNumber(total) }]}
+                panel={{
+                    id: 'news',
+                    title: 'Categories',
+                    icon: 'fa-newspaper',
+                    subtitle: `${formatNumber(news.total)} shown`,
+                    items: [
+                        { id: 'all', label: 'All articles', icon: 'fa-newspaper', count: total },
+                        ...categories.map((c) => ({ id: c.name, label: c.name, icon: 'fa-tag', group: 'Category', count: c.count })),
+                    ],
+                    activeId: filters?.category || 'all',
+                    onChange: (id) => list.set({ category: id }),
                 }}
-            />
-
-            <SummaryTiles items={[
-                { label: 'Total Articles', value: news.total ?? items.length, icon: 'fa-newspaper', accent: 'cyan' },
-            ]} className="mb-4" />
-
-            <div className="admin-card-dark">
-                <div className="card-header">
-                    <h3><i className="fas fa-list me-2"></i> Articles</h3>
-                    <span className="admin-badge admin-badge-gray">{items.length} items</span>
-                </div>
-                <div className="card-body">
-                    <ListingGrid
-                        items={items}
-                        emptyIcon="fas fa-newspaper"
-                        emptyTitle="No articles yet"
-                        emptyBody="Click 'Add News' to publish your first article."
-                        to={(article) => ({
-                            title: article.title,
-                            eyebrow: article.category || 'General',
-                            desc: article.content,
-                            accent: '#06b6d4',
-                            cover: article.image_url || undefined,
-                            artwork: article.image_url ? undefined : { icon: 'fas fa-newspaper' },
-                            meta: [{ label: 'Posted', value: formatDate(article.created_at) || '—' }],
-                            cornerButton: {
-                                icon: 'fas fa-edit',
-                                label: `Edit ${article.title}`,
-                                onClick: () => handleEdit(article),
-                            },
-                        })}
-                        tableView={
-                            <table className="tfe-table">
-                                <thead>
-                                    <tr>
-                                        <th>Title</th>
-                                        <th>Category</th>
-                                        <th>Posted</th>
-                                        <th style={{ width: 130 }}>Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {items.map((article) => (
-                                        <tr key={article.id}>
-                                            <td className="fw-semibold">{article.title}</td>
-                                            <td>
-                                                <span className="tfe-pill tfe-pill--info">{article.category || 'General'}</span>
-                                            </td>
-                                            <td>{formatDate(article.created_at) || '—'}</td>
-                                            <td>
-                                                <div className="d-flex gap-2">
-                                                    <button type="button" className="tfe-btn tfe-btn--sm tfe-btn--icon" aria-label="View article" onClick={() => handleView(article)}>
-                                                        <i className="fas fa-eye"></i>
-                                                    </button>
-                                                    <button type="button" className="tfe-btn tfe-btn--sm tfe-btn--icon" aria-label="Edit article" onClick={() => handleEdit(article)}>
-                                                        <i className="fas fa-edit"></i>
-                                                    </button>
-                                                    <button type="button" className="tfe-btn tfe-btn--sm tfe-btn--icon" aria-label="Delete article" onClick={() => setNewsToDelete(article.id)}>
-                                                        <i className="fas fa-trash"></i>
-                                                    </button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        }
-                    />
-                </div>
-            </div>
-
-            <TfeModal
-                open={showForm}
-                onClose={() => setShowForm(false)}
-                title={isViewOnly ? "View News" : (newsToEdit ? "Edit News" : "Create News")}
-                label="News Management"
-                activeTab={activeTab}
-                onTabChange={setActiveTab}
-                size="lg"
-                tabs={[
-                    { id: 'details', label: 'Details', icon: 'fas fa-circle-info' },
-                    { id: 'media', label: 'Banner Image', icon: 'fas fa-image' },
-                ]}
-                footer={(
-                    <>
-                        <button type="button" className="tfe-btn" onClick={() => setShowForm(false)}>
-                            {isViewOnly ? 'Close' : 'Cancel'}
-                        </button>
-                        {!isViewOnly && (
-                            <button type="submit" form="admin-news-form" className="tfe-btn tfe-btn--filled" disabled={processing}>
-                                {newsToEdit ? 'Update Article' : 'Post Article'}
-                            </button>
-                        )}
-                    </>
-                )}
+                search={{ ...list.search, placeholder: 'Search articles' }}
+                actions={[{ id: 'new', label: 'Add article', icon: 'fa-plus', variant: 'primary', onClick: () => setEditing({}) }]}
+                rows={news.data}
+                columns={COLUMNS}
+                record={(n) => ({
+                    label: n.title,
+                    actions: [
+                        { id: 'edit', label: 'Edit', icon: 'fa-pen', variant: 'primary', onClick: () => setEditing(n) },
+                        { id: 'delete', label: 'Delete', icon: 'fa-trash', variant: 'danger', onClick: () => setDeleting({ url: route('admin.news.destroy', n.id), title: `“${n.title}”` }) },
+                    ],
+                })}
+                card={(n) => ({
+                    title: n.title,
+                    eyebrow: n.category || 'General',
+                    desc: n.content,
+                    accent: '#06b6d4',
+                    cover: n.image ? n.image_url : undefined,
+                    artwork: n.image ? undefined : { icon: 'fas fa-newspaper' },
+                    meta: [{ label: 'Posted', value: formatDate(n.created_at) || '—' }],
+                })}
+                pages={news}
+                onPage={list.page}
+                empty={{ icon: 'fa-newspaper', title: 'No articles here', body: 'Add one from the toolbar, or clear the search.' }}
             >
-                <form id="admin-news-form" onSubmit={handleSubmit}>
-                    {activeTab === 'details' && (
-                        <div className="row g-3 bounce-in">
-                            <div className="col-12">
-                                <div className="admin-form-group">
-                                    <label className="tfe-form-label">Title *</label>
-                                    <input
-                                        type="text"
-                                        className="tfe-input"
-                                        value={data.title}
-                                        onChange={e => setData('title', e.target.value)}
-                                        required
-                                        disabled={isViewOnly}
-                                    />
-                                </div>
-                            </div>
-                            <div className="col-12">
-                                <div className="admin-form-group">
-                                    <label className="tfe-form-label">Category</label>
-                                    <input
-                                        type="text"
-                                        className="tfe-input"
-                                        value={data.category}
-                                        onChange={e => setData('category', e.target.value)}
-                                        disabled={isViewOnly}
-                                    />
-                                </div>
-                            </div>
-                            <div className="col-12">
-                                <div className="admin-form-group">
-                                    <label className="tfe-form-label">Content *</label>
-                                    <textarea
-                                        className="tfe-input"
-                                        rows={6}
-                                        value={data.content}
-                                        onChange={e => setData('content', e.target.value)}
-                                        required
-                                        disabled={isViewOnly}
-                                    ></textarea>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
-                    {activeTab === 'media' && (
-                        <div className="bounce-in">
-                            <FilePondUploader
-                                files={imageFiles}
-                                onUpdateFiles={(files) => {
-                                    if (isViewOnly) return;
-                                    setImageFiles(files);
-                                    if (files[0]) setData('image', files[0].file);
-                                }}
-                                disabled={isViewOnly}
-                                labelIdle={isViewOnly ? 'Article Banner' : 'Drag & Drop banner or <span class="filepond--label-action">Browse</span>'}
-                            />
-                        </div>
-                    )}
-
-                </form>
-            </TfeModal>
-
-            <ConfirmationDialog
-                open={!!newsToDelete}
-                onOpenChange={(open) => !open && setNewsToDelete(null)}
-                title="Delete News?"
-                description="Are you sure you want to delete this article? This action cannot be undone."
-                onConfirm={() => {
-                    router.delete(route('admin.news.destroy', newsToDelete), {
-                        onSuccess: () => setNewsToDelete(null)
-                    });
-                }}
-                variant="destructive"
-            />
+                {editing && (
+                    <RecordFormDialog
+                        key={editing.id || 'new'}
+                        label="Article"
+                        record={editing.id ? editing : null}
+                        fields={FIELDS}
+                        routes={{ store: 'admin.news.store', update: 'admin.news.update' }}
+                        onClose={() => setEditing(null)}
+                    />
+                )}
+                <DeleteRecord target={deleting} onClose={() => setDeleting(null)} />
+            </RecordsPage>
         </AdminLayout>
     );
 }

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import '../../../css/fan/tour.css';
 
 export default function FanTutorial({ steps, tutorialId = 'fan_dashboard_tutorial' }) {
     const [currentStep, setCurrentStep] = useState(0);
@@ -171,115 +172,28 @@ export default function FanTutorial({ steps, tutorialId = 'fan_dashboard_tutoria
 
     const currentStepData = steps[currentStep];
 
+    const { top, left, width, height } = position;
+    const right = left + width;
+    const bottom = top + height;
     return createPortal(
-        <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', zIndex: 9999, pointerEvents: 'none' }}>
-            <div style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                width: '100%',
-                height: '100%',
-                backgroundColor: 'rgba(0, 0, 0, 0.7)',
-                clipPath: `polygon(
-                    0% 0%, 
-                    0% 100%, 
-                    ${position.left}px 100%, 
-                    ${position.left}px ${position.top}px, 
-                    ${position.left + position.width}px ${position.top}px, 
-                    ${position.left + position.width}px ${position.top + position.height}px, 
-                    ${position.left}px ${position.top + position.height}px, 
-                    ${position.left}px 100%, 
-                    100% 100%, 
-                    100% 0%
-                )`
-            }}></div>
-            
-            <div style={{
-                position: 'absolute',
-                top: position.top - 4,
-                left: position.left - 4,
-                width: position.width + 8,
-                height: position.height + 8,
-                border: '2px solid #e31b23',
-                borderRadius: '8px',
-                boxShadow: '0 0 15px rgba(227, 27, 35, 0.6)',
-                transition: 'all 0.1s linear', // FASTER transition for lag-free feel
-                pointerEvents: 'none'
-            }}></div>
-
-            <div style={{
-                position: 'absolute',
-                top: tooltipPosition === 'top' ? tooltipCoords.y : tooltipCoords.y, // Logic handled in updatePosition + transform
-                left: tooltipCoords.x,
-                // Adjust top positioning logic:
-                // If top: we calculated y as `rect.top - margin`. 
-                // But we need to translate smoothly or set bottom.
-                // Let's rely on `top` state from calc:
-                // For 'top', coord Y is top of tooltip? No, we set y = rect.top - margin.
-                // WE need to offset by height or use transform.
-                transform: tooltipPosition === 'top' ? 'translateY(-100%)' : 'none',
-                
-                width: '300px',
-                maxWidth: '90vw',
-                backgroundColor: '#1e1e24',
-                color: '#fff',
-                padding: '20px',
-                borderRadius: '12px',
-                boxShadow: '0 10px 30px rgba(0,0,0,0.5)',
-                border: '1px solid #333',
-                pointerEvents: 'auto',
-                transition: 'opacity 0.2s ease', // Remove positional transition for responsiveness to rAF
-                // but keep opacity or slight movement
-            }}>
-                <div style={{ marginBottom: '10px', fontSize: '18px', fontWeight: 'bold', color: '#ff4b52' }}>
-                    {currentStepData.title}
+        <div className="fan-tour">
+            <div
+                className="fan-tour__shade"
+                style={{ clipPath: `polygon(0 0, 0 100%, ${left}px 100%, ${left}px ${top}px, ${right}px ${top}px, ${right}px ${bottom}px, ${left}px ${bottom}px, ${left}px 100%, 100% 100%, 100% 0)` }}
+            />
+            <div className="fan-tour__spot" style={{ top: top - 4, left: left - 4, width: width + 8, height: height + 8 }} />
+            <div className={`fan-tour__card fan-tour__card--${tooltipPosition}`} style={{ top: tooltipCoords.y, left: tooltipCoords.x }} role="dialog" aria-label={currentStepData.title}>
+                <h2>{currentStepData.title}</h2>
+                <p>{currentStepData.content}</p>
+                <div className="fan-tour__foot">
+                    <span>Step {currentStep + 1} of {steps.length}</span>
+                    {currentStep > 0 && <button type="button" className="tfe-btn tfe-btn--sm" onClick={handlePrev}>Back</button>}
+                    <button type="button" className="tfe-btn tfe-btn--sm" onClick={handleSkip}>Skip</button>
+                    <button type="button" className="tfe-btn tfe-btn--sm tfe-btn--filled" onClick={handleNext}>
+                        {currentStep === steps.length - 1 ? 'Finish' : 'Next'}
+                    </button>
                 </div>
-                <div style={{ marginBottom: '20px', fontSize: '14px', lineHeight: '1.5', color: '#ccc' }}>
-                    {currentStepData.content}
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div style={{ fontSize: '12px', color: '#a1a1aa' }}>
-                        Step {currentStep + 1} of {steps.length}
-                    </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                        {currentStep > 0 && (
-                            <button 
-                                onClick={handlePrev} 
-                                style={{ 
-                                    background: 'transparent', 
-                                    border: '1px solid #555', 
-                                    color: '#fff', 
-                                    padding: '6px 12px', 
-                                    borderRadius: '6px',
-                                    cursor: 'pointer',
-                                    fontSize: '12px'
-                                }}
-                            >
-                                Back
-                            </button>
-                        )}
-                        <button type="button" className="tfe-btn tfe-btn--sm" onClick={handleSkip}>
-                            Skip
-                        </button>
-                        <button type="button" className="tfe-btn tfe-btn--sm tfe-btn--filled" onClick={handleNext}>
-                            {currentStep === steps.length - 1 ? 'Finish' : 'Next'}
-                        </button>
-                    </div>
-                </div>
-                
-                <div style={{
-                    position: 'absolute',
-                    width: '12px',
-                    height: '12px',
-                    backgroundColor: '#1e1e24',
-                    transform: 'rotate(45deg)',
-                    borderLeft: '1px solid #333',
-                    borderTop: '1px solid #333',
-                    top: tooltipPosition === 'bottom' ? '-7px' : 'auto',
-                    bottom: tooltipPosition === 'top' ? '-7px' : 'auto',
-                    left: `${arrowPos.left}px`,
-                    display: (tooltipPosition === 'top' || tooltipPosition === 'bottom') ? 'block' : 'none'
-                }}></div>
+                <span className="fan-tour__arrow" style={{ left: arrowPos.left }} />
             </div>
         </div>,
         document.body

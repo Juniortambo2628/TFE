@@ -29,7 +29,7 @@ class LoanReviewController extends Controller
             'loan' => [
                 'id' => $loanApplication->id,
                 'reference_id' => 'LOAN-'.str_pad($loanApplication->id, 6, '0', STR_PAD_LEFT),
-                'created_at' => $loanApplication->created_at->format('Y-m-d H:i:s'),
+                'created_at' => $loanApplication->created_at->format('M j, Y'),
                 'amount' => (float) $loanApplication->amount,
                 'purpose' => $loanApplication->purpose,
                 'notes' => $loanApplication->notes,
@@ -41,8 +41,9 @@ class LoanReviewController extends Controller
                 ],
                 'budget' => $loanApplication->budget ? [
                     'id' => $loanApplication->budget->id,
-                    'reference_id' => 'REQ-'.str_pad($loanApplication->budget->id, 6, '0', STR_PAD_LEFT),
+                    'reference_id' => $loanApplication->budget->reference_id,
                     'total_cost' => (float) $loanApplication->budget->total_cost,
+                    'currency' => $loanApplication->budget->currency ?: 'USD',
                     'nights' => $loanApplication->budget->nights,
                 ] : null,
             ],

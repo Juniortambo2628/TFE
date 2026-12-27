@@ -19,7 +19,7 @@ test('passkey: add one, sign in with it, remove it', async ({ page, baseURL }, t
     await signIn({ goto: async () => {}, fill: page.fill.bind(page), press: page.press.bind(page), waitForURL: page.waitForURL.bind(page) }, email);
     await page.goto(`${site}/fan/security`);
     await page.getByRole('button', { name: /Register new passkey/ }).click();
-    await expect(page.getByText(/Passkey registered successfully/)).toBeVisible();
+    await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'Passkey registered successfully' })).toBeVisible();
 
     // With no email typed: the device knows whose passkey it is.
     await page.context().clearCookies();
