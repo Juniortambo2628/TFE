@@ -40,10 +40,10 @@ export default function PartnerTickets({ tickets = [], stats = {} }) {
                 rows={rows}
                 columns={[
                     { id: 'match', label: 'Match', primary: true, render: (t) => <NameCell name={match(t)} sub={`${t.stage} · ${t.venue_name}`} image={t.hero_image ? assetPath(t.hero_image) : undefined} icon="fa-futbol" /> },
-                    { id: 'kickoff', label: 'Kick-off', width: '12rem', render: (t) => formatKickoff(t.kickoff_at) },
-                    { id: 'price', label: 'Base price', width: '7rem', align: 'right', render: (t) => formatMoney(t.price, t.currency) },
-                    { id: 'sold', label: 'Sold', width: 'min(16rem, 40vw)', phone: true, render: (t) => <CapacityBar sold={t.sold} capacity={t.capacity} pct={t.sold_pct} /> },
-                    { id: 'state', label: 'Status', width: '8rem', render: (t) => <Pill tone={t.is_active ? 'approved' : 'rejected'}>{t.is_active ? 'On sale' : 'Paused'}</Pill> },
+                    { id: 'kickoff', label: 'Kick-off', width: '11.5rem', render: (t) => formatKickoff(t.kickoff_at) },
+                    { id: 'price', label: 'Base price', width: '6.5rem', align: 'right', render: (t) => formatMoney(t.price, t.currency) },
+                    { id: 'sold', label: 'Sold', width: 'min(14rem, 40vw)', phone: true, render: (t) => <CapacityBar sold={t.sold} capacity={t.capacity} pct={t.sold_pct} /> },
+                    { id: 'state', label: 'Status', width: '6.5rem', render: (t) => <Pill tone={t.is_active ? 'approved' : 'rejected'}>{t.is_active ? 'On sale' : 'Paused'}</Pill> },
                 ]}
                 record={(t) => ({
                     label: match(t),
