@@ -55,8 +55,8 @@ class AnalyticsController extends Controller
         ]);
 
         $stats = [
-            'total_fans' => User::where('is_admin', false)->where('is_partner', false)->count(),
-            'new_fans_30d' => User::where('is_admin', false)->where('is_partner', false)
+            'total_fans' => User::ofKind('fan')->count(),
+            'new_fans_30d' => User::ofKind('fan')
                 ->where('created_at', '>=', now()->subDays(30))->count(),
             'active_partners' => User::where('is_partner', true)->where('verification_status', 'verified')->count(),
             'active_listings' => Listing::where('is_active', true)->where('moderation_status', 'approved')->count(),

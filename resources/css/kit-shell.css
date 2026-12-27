@@ -67,7 +67,7 @@
 
 /* The kit marks the current sidebar item with a dot in the accent colour.
    On TFE red means "new" and nothing else (CLAUDE.md, UX plan F + G), and
-   the light pill already marks the page. Kit candidate: a shell option to
+   the lighter row already marks the page. Kit candidate: a shell option to
    leave the dot out; until then it is hidden here. */
 .tfe-kit-shell nav[aria-label='Main'] a[aria-current='page'] > div[style*='--color-accent'] {
     display: none;
@@ -88,12 +88,9 @@
     .tfe-kit-page { --sidebar-width: var(--okjt-sidebar-w, 272px); }
 }
 
-/* Bootstrap's utilities (loaded on dashboards, !important) share some class
-   names with the kit: text-body and text-muted among the colours. Inside the
-   shell they read the kit's dashboard colours, so a kit breadcrumb is not
-   drawn in Bootstrap's dark body text on the dark page. (The spacing names,
-   p-/m-/gap- 3 to 5, still take Bootstrap's larger steps until TFE's pages
-   stop using its utilities; see docs/proposals/okjt-kit-migration.md.) */
+/* Bootstrap's text colours on TFE's own pages in the shell: its dark body text
+   is not readable here. In the parts the kit draws, Bootstrap stands down for
+   every name the two share (scripts/scope-bootstrap.mjs). */
 .tfe-kit-shell {
     --bs-body-color-rgb: 242, 242, 243;
     --bs-secondary-color: rgb(255 255 255 / 0.58);
@@ -109,6 +106,15 @@
    takes the lighter one (accentStrong/accentDark), for contrast. Set on
    <html>, because the kit portals its tab bar (and dialogs) to <body>,
    outside the shell element. */
+html:has(.tfe-kit-shell[data-role='admin']) {
+    --color-accent: #3b82f6;
+    --color-accent-strong: #60a5fa;
+    --color-accent-dark: #60a5fa;
+    --color-accent-soft: #bfdbfe;
+    /* White on this accent is under 4.5:1. */
+    --color-on-accent: #0b0b0d;
+    --color-action: #3b82f6;
+}
 html:has(.tfe-kit-shell[data-role='partner']) {
     --color-accent: #d97706;
     --color-accent-strong: #f59e0b;
@@ -127,3 +133,55 @@ html:has(.tfe-kit-shell[data-role='institution']) {
     --color-on-accent: #0b0b0d;
     --color-action: #0d9488;
 }
+
+/* The kit's glass (@okjt/dashboard/glass.css) in TFE's near-black: cards and
+   the page toolbar let the backdrop through, dialogs and menus are solid. */
+.admin-theme {
+    --okjt-glass: rgb(19 19 22 / 0.72);
+    --okjt-glass-solid: #17171b;
+    --okjt-glass-line: rgb(255 255 255 / 0.09);
+    --okjt-toolbar-bg: rgb(19 19 22 / 0.94);
+    --okjt-toolbar-border: rgb(255 255 255 / 0.14);
+}
+/* Rows scroll under a table's head, so it is solid. */
+.admin-theme th[class~='bg-surface'] {
+    --color-surface: var(--okjt-glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+/* The shell draws the backdrop; the page lets it through. */
+.tfe-dv2.tfe-kit-page { background: transparent; }
+
+/* The sidebar's rows. Here and not in utility classes: Bootstrap's `border`
+   and `rounded-*` share the kit's names, with !important. */
+.tfe-kit-nav { border: 1px solid transparent; border-radius: 12px; }
+.tfe-kit-nav.is-current { border-color: rgb(255 255 255 / 0.08); }
+
+/* A page on the kit's layout: the padding its height is worked out from (the
+   header's 4rem + 2rem above + 6rem below for the toolbar = its 12rem). Where
+   the page fits the window (`fit:`) there is nothing to scroll to, so the site
+   footer is left out; the account menu has Log out. */
+.tfe-kit-page--kit > .tfe-dv2__page { padding: 2rem 1rem 2rem; }
+@media (min-width: 1024px) and (min-height: 640px) {
+    .tfe-kit-page--kit > .tfe-dv2__page { padding-bottom: 6rem; }
+    .tfe-kit-page--kit > .tfe-footer { display: none; }
+}
+@media (max-width: 767.98px) {
+    .tfe-kit-page--kit > .tfe-dv2__page { padding: 1rem 1rem 1.5rem; }
+}
+
+/* The kit's page numbers at the foot of a card: the card's footer has the
+   padding and the colour already. */
+.tfe-kit-pages { flex: 1; min-width: 0; margin: -0.5rem 0; }
+.tfe-kit-pages > div { padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* The page's scrollbar appears and goes as pages fit the window or not; the
+   space kept for it (app.css) was a dead strip beside a fitted page. */
+html:has(.tfe-kit-page--kit) { scrollbar-gutter: auto; }
+
+/* The search window's box has no field look of its own. */
+.okjt-search input:focus { background: transparent; }
+
+/* The phone tab bar floats over the page: at the kit's 80% its grey labels
+   cannot be read when a white button passes under it. */
+body:has(.tfe-kit-shell) nav[aria-label$=" tabs"].fixed { background-color: color-mix(in srgb, var(--okjt-glass-solid, #17171b) 95%, transparent); }

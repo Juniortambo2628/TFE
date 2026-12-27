@@ -345,7 +345,78 @@ pages follow when the kit's content editing exists.
 - [ ] Next for this role: its pages onto the kit's page parts, as the
   institution's were.
 
-**Kit versions (Dec 2026)**: TFE is on ui 0.6.0, dashboard 0.11.0 and
-laravel-kit 0.11.0; the latest are 0.16.0, 0.34.0 and 0.51.0. The upgrade was
-tried on a copy and is planned, with the audit of the rest of TFE, in
-`kit-upgrade-and-audit-2026-12.md`.
+**Admin** (the third; started Dec 2026, see §8):
+
+- [x] `Layouts/AdminKitShell` for every `Admin/` page.
+- [x] Dashboard and Users on the shared page layout, as the sample.
+- [ ] The other 19 pages.
+
+**Kit versions (Dec 2026)**: ui 0.16.0, dashboard 0.34.0, laravel-kit 0.51.0
+(0.52.0 is out). `@okjt/site` is not installed yet (Phase 5).
+
+## 8. Matching Najenga's layout (scope, Dec 2026)
+
+**Why TFE looked different.** Upgrading the kit's versions changes only what
+TFE takes from it. At the start of this step the kit drew the frame for
+partners and schools, and 2 of 65 dashboard pages used its page layout. Two
+faults also kept those two from looking right:
+
+- The kit's screen-fitting classes (`fit:`) need a Tailwind variant the app
+  defines. TFE never did, so no page ever fitted the screen.
+- Bootstrap's `!important` utilities share 76 class names with the kit and
+  won: 3rem of padding for 1.25rem, borders without their colour, the search
+  window in the corner. `scripts/scope-bootstrap.mjs` makes them stand down
+  in the parts the kit draws.
+
+**The target**: each dashboard page is the same three parts as Najenga's: a
+short top with the figures beside the title, one card that fits the screen
+with the filters in a panel beside it (chips on a phone), and a floating
+toolbar with every action, including those of the row that is picked. TFE
+keeps its colours, logo and photo. The layout lives in one place
+(`Components/Common/DashboardPage`), so a kit update reaches every page on it.
+
+### Dashboard pages
+
+| Step | Pages | Notes |
+|---|---|---|
+| 1. Sample | Admin frame, Dashboard, Users | done, for approval |
+| 2. Admin lists | Partners, Tournaments, Tribes, News, Events, Announcements, Ads, Stories, Media, Listing safety, Messages (11) | the Users pattern; `ListingGrid` pages keep a card view through the toolbar |
+| 3. Admin the rest | Analytics, Content, Settings, Partner edit, Tournament edit, Tribe detail, Profile, Security (8) | editors keep the form / live preview split inside the card |
+| 4. Partners | 12 pages | the seat map and pricing grid keep their content |
+| 5. Schools | 2 pages | on the kit layout already; move their cards into it |
+| 6. Fans | frame + 30 pages | last and largest: the calculator, seat map and feed keep their content; the tournament switcher moves into the kit header |
+
+Then TFE's old frame goes: `BaseLayout`, `AppSidebar`, `DashboardHeader`'s v2
+half, `PageToolbar`, `SidePanel`, `CommandMenu`, and Bootstrap with them.
+
+### Kit functions
+
+| Function | State |
+|---|---|
+| Header search (⌘K) over pages and records | admin: done. Partners and schools: pages only, records with their step |
+| "New" counts in the sidebar | done, from TFE's own `ActivityBadges` |
+| Folding sidebar, phone tabs, toolbar, row actions, filters, paging | come with each page |
+| Bell and account menu | TFE's own inside the kit header; the kit's when the fan role moves, so all roles change once |
+| Who is online, comments, Share, version history | need `okjt/laravel-kit`'s collaboration routes and tables on TFE's server (migrations 1 to 3). A step of its own after the admin pages |
+
+### Public pages: not on the kit yet
+
+They take one helper from `@okjt/ui` (`installChunkReload`) and nothing from
+`@okjt/site`, so no site-kit update reaches them. 15 pages (Home, Walkthrough,
+Partners and hub, five section pages, Tribes, Learn, Listing, Tournament) and
+nine sign-in pages are TFE's own. Phase 5 waited for the kit's editable
+content; laravel-kit now has it (page copy, photos, FAQs), so it can start.
+
+| Step | What | Kit parts |
+|---|---|---|
+| A | Frame: header, footer, search, theme | `SiteProvider`, `SiteLayout`, `SiteNav`, `SiteFooter`, `SiteSearch`, `Seo` |
+| B | Sections on Home and the walkthroughs | `StudioHero`, `Journey`, `FeatureExplorer`, `FaqSection`, `SectionNav`, `ShowcaseCarousel` |
+| C | The other public pages | `PhotoHero`, `ImageCard`, `ContactForm`, `DetailDialog` |
+| D | Sign-in pages | the kit's sign-in frame |
+
+Stay TFE's: the trip planner, the world map and seat map, partner hubs'
+colours, the tournament switcher. To settle in step A: `LandingContent`'s CMS
+overrides must keep working, so the kit's pages take TFE's copy as props
+first; moving the copy to the kit's tables is separate. Also in step A: the
+kit's links go through react-router, so public pages need `@okjt/inertia`'s
+router round them, and the public bundle must be measured before and after.

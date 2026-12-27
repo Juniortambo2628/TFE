@@ -2484,11 +2484,34 @@ looks different from Tailwind 3. Details and the before/after comparison:
   here), then `node node_modules/@okjt/ui/tools/style-snapshot.mjs compare
   <before>/styles <after>/styles`.
 
-### The institution dashboard is on the OKJT kit (kit migration phase 4, Nov 2026)
+### The dashboards are on the OKJT kit (kit migration phase 4, Nov 2026)
 
-The institution and partner roles run on the kit's dashboard shell
+The institution, partner and admin roles run on the kit's dashboard shell
 (`@okjt/dashboard` `DashboardShell`, through `@okjt/inertia`'s
-`InertiaRouter`). Admin and fan follow, in that order.
+`InertiaRouter`). Fans follow. Scope and order: `okjt-kit-migration.md` §8.
+
+**A dashboard page is `Components/Common/DashboardPage`** (Dec 2026), the same
+layout as Najenga's: a short top with the figures beside the title, one card
+that fits the screen (only its body scrolls), filters in the panel beside it,
+and every action on the floating toolbar, including the picked row's.
+`Pages/Admin/Users.jsx` is the list to copy, `Pages/Admin/Dashboard.jsx` the
+overview (`DashboardBlocks`: `DashboardSection`, `QuickActionTiles`,
+`RecordList`). List the page in `KIT_PAGE_PREFIXES`.
+- It shows `flash.success` / `flash.error` as a toast; do not add another.
+- **Bootstrap must stand down in the kit's parts**: the two share 76 class
+  names and Bootstrap's are `!important`. `node scripts/scope-bootstrap.mjs`
+  rewrites its two dashboard sheets; run it after a kit update
+  (`tests/JS/scopeBootstrap.test.mjs` fails otherwise).
+- **`fit:`** (`app.css`) is a variant the kit expects the app to define.
+  Without it no page fits the screen, and nothing says so.
+- Where a page fits the screen its footer is hidden; phones keep it.
+- **The header search** is the kit's (⌘K): menu pages for every role, plus
+  records for admins (`Admin\SearchController`, results link by PATH).
+- Sidebar "new" counts go through a small `api` stand-in in `KitShell`,
+  since the kit reads them from its collaboration API, which TFE has not got.
+- **`User::KINDS` / `ofKind()` / `kind()`** is the one split of accounts into
+  fan, partner, institution, admin. Each person is in exactly one.
+- An admin cannot remove their own admin access or account.
 
 - **`Layouts/KitShell.jsx`** is the generic piece: a TFE role's menu
   constant (`{ label, icon, route }` + `{ heading }`) becomes the kit's
@@ -2540,7 +2563,7 @@ The institution and partner roles run on the kit's dashboard shell
   Text on a role accent is the kit's `--color-on-accent`, near-black for
   partners and institutions (`kit-shell.css`). Still missing in the kit: the
   three candidates above.
-- **The institution's own pages are on the kit's page parts**:
+- **The institution's own pages use the kit's page parts directly** (move them to `DashboardPage`):
   `AdminPageLayout` + `AdminPageHero` (+ `AdminSummaryCards` on the
   dashboard), in the kit's `bold` look for dark dashboards, set once in
   `KitShell`'s `componentDefaults`. A page passes Font Awesome classes
@@ -2548,11 +2571,6 @@ The institution and partner roles run on the kit's dashboard shell
   listed in `KIT_PAGE_PREFIXES` and do not get TFE's floating toolbar (their
   actions are in the kit hero). A breadcrumb link is a PATH
   (`route(name, undefined, false)`): the kit's links go through react-router.
-- **Bootstrap's utilities share class names with the kit** (`text-body`,
-  `text-muted`, `border`, `rounded`, `shadow-lg`, and `p-`/`m-`/`gap-` 1 to
-  5) and are `!important` on dashboards, so they win. The colours are pointed
-  at the kit's inside the shell (`kit-shell.css`); the spacing steps 3 to 5
-  stay Bootstrap's (larger) until TFE's pages stop using its utilities.
 - The dashboard tone ramp's text steps (`tone-400` up) are at least 58%
   white: the kit draws hints in `tone-400`, and axe fails anything fainter.
 

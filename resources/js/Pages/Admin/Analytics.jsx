@@ -40,9 +40,6 @@ export default function Analytics({ signups30d = [], referrals = {}, stats = {} 
                 ]}
             />
 
-            {/* tfe-slab, not admin-overview: that class lives in admin-dashboard.css,
-                which only the Dashboard page imports, so this card had no padding
-                unless the Dashboard had been opened first. */}
             <section className="tfe-slab mb-4">
                 <div className="tfe-slab__header">
                     <h3 className="tfe-slab__title">

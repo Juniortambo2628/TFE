@@ -25,7 +25,7 @@ class DashboardController extends Controller
         // tile that read it was labelled "Registered fans", so it disagreed
         // with the Fans bar in the chart directly beneath it (8 against 2).
         // Fans are their own count now (Sprint 56).
-        $fans = User::where('is_admin', false)->where('is_partner', false);
+        $fans = User::ofKind('fan');
 
         $stats = [
             'total_fans' => (clone $fans)->count(),
@@ -60,6 +60,7 @@ class DashboardController extends Controller
             ->get()
             ->map(fn ($p) => [
                 'id' => $p->id,
+                'user_id' => $p->user_id,
                 'name' => $p->display_name,
                 'slug' => $p->slug,
                 'partner_type' => $p->user->partner_type,
@@ -68,9 +69,10 @@ class DashboardController extends Controller
             ]);
 
         $usersByRole = [
-            ['Tier' => 'Fans', 'Users' => User::where('is_admin', false)->where('is_partner', false)->count()],
-            ['Tier' => 'Partners', 'Users' => User::where('is_partner', true)->count()],
-            ['Tier' => 'Staff', 'Users' => User::where('is_admin', true)->count()],
+            ['Tier' => 'Fans', 'Users' => User::ofKind('fan')->count()],
+            ['Tier' => 'Partners', 'Users' => User::ofKind('partner')->count()],
+            ['Tier' => 'Schools & groups', 'Users' => User::ofKind('institution')->count()],
+            ['Tier' => 'Staff', 'Users' => User::ofKind('admin')->count()],
         ];
 
         // Registrations for the last 7 days, zero-filled. The grouped query

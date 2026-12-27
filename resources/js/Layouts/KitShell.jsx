@@ -3,7 +3,6 @@ import { usePage } from '@inertiajs/react';
 import { InertiaRouter } from '@okjt/inertia';
 import { DashboardProvider, DashboardShell } from '@okjt/dashboard';
 import { Toaster } from '@/Components/ui/sonner';
-import CommandMenu from '@/Components/CommandMenu';
 import Footer from '@/Components/Footer';
 import HeaderBack from '@/Components/Common/HeaderBack';
 import HeaderUserCluster from '@/Components/Common/HeaderUserCluster';
@@ -12,6 +11,7 @@ import PageToolbar from '@/Components/Common/DashboardV2/PageToolbar';
 import { ActiveNavProvider, ToolbarProvider, useActiveNav } from './DashboardV2';
 import { ShellProvider } from './ShellContext';
 import { activeMenuItem, dashboardTabs } from '@/lib/dashboardTabs';
+import { sectionCounts } from '@/lib/activityCounts';
 import { assetPath } from '@/lib/assets';
 import '../../css/fan/_shared.css';
 import '../../css/fan/dashboard.css';
@@ -39,9 +39,40 @@ import '../../css/kit-shell.css';
  *  - The bell, envelope and account menu (HeaderUserCluster), and Back.
  *  - The footer, last on every dashboard page.
  *
- * Off: the kit's collaboration (no `api`, so no presence), Share, Version
- * history and the tour; TFE has none of them.
+ * The frame itself is laid out as Najenga's (Dec 2026): the same sidebar that
+ * folds to icons, page-title row, one card that fits the screen, and floating
+ * toolbar, in TFE's colours. A page gets the inside of it from
+ * Components/Common/DashboardPage.
+ *
+ * Off for now: who's online, Share and Version history (they need the kit's
+ * collaboration API on TFE's server; docs/proposals/okjt-kit-migration.md §8)
+ * and the tour.
  */
+
+/** The names the kit asks for itself, as Font Awesome (one icon set). */
+const NAMED = {
+    search: 'fa-magnifying-glass',
+    'panel-expand': 'fa-angles-left',
+    'panel-collapse': 'fa-angles-right',
+    close: 'fa-xmark',
+    'chevron-up': 'fa-chevron-up',
+    'hide-toolbar': 'fa-chevron-down',
+    filters: 'fa-sliders',
+    more: 'fa-ellipsis',
+    bookmark: 'fa-bookmark',
+    'trend-up': 'fa-arrow-trend-up',
+    'trend-down': 'fa-arrow-trend-down',
+    'trend-flat': 'fa-minus',
+    crumb: 'fa-chevron-right',
+    'arrow-up': 'fa-arrow-up',
+};
+
+/** 'fas fa-users', a bare 'fa-users', or one of the kit's own names. */
+function iconFor(name) {
+    const icon = NAMED[name] ?? name;
+    if (/^fa[srb]? fa-/.test(icon)) return faIcon(icon);
+    return icon.startsWith('fa-') ? faIcon(`fas ${icon}`) : null;
+}
 
 /** A Font Awesome class as the component the kit's sidebar expects. */
 const FA_ICONS = new Map();
@@ -129,14 +160,14 @@ function RoleBadge({ icon, label }) {
  * get TFE's floating PageToolbar: their actions are in the kit's hero. The
  * other pages in the shell still portal their hero actions into it.
  */
-const KIT_PAGE_PREFIXES = ['Institution/'];
+const KIT_PAGE_PREFIXES = ['Institution/', 'Admin/Dashboard', 'Admin/Users'];
 
 /** The page under the kit's frame, with TFE's page styles around it. */
 function KitPage({ role, children }) {
     const { component } = usePage();
     const onKitPage = KIT_PAGE_PREFIXES.some((p) => component.startsWith(p));
     return (
-        <div className="tfe-dv2 tfe-kit-page" data-dashboard="v2" data-role={role}>
+        <div className={`tfe-dv2 tfe-kit-page${onKitPage ? ' tfe-kit-page--kit' : ''}`} data-dashboard="v2" data-role={role}>
             <div className="tfe-dv2__page">
                 <ShellProvider>
                     <PageTransition role={role}>{children}</PageTransition>
@@ -155,13 +186,15 @@ function KitPage({ role, children }) {
  * @param {Array}  props.tabs        the role's tab picks (INSTITUTION_TABS, …)
  * @param {string} props.homeRoute   the role's dashboard route
  * @param {{icon: string, label: string}} props.badge  the header's role badge
+ * @param {object} [props.search]    the header search's own records ({ find, placeholder }; see the
+ *                                   kit's DashboardSearch). Without it: this role's pages.
  */
-export default function KitShell({ role, menu, tabs, homeRoute, badge, children }) {
+export default function KitShell({ role, menu, tabs, homeRoute, badge, search, children }) {
     const { auth } = usePage().props;
     const user = auth?.user;
     const homePath = pathFor(homeRoute) || '/';
 
-    const dashboard = useMemo(() => {
+    const frame = useMemo(() => {
         function HeaderStart() {
             return <KitHeaderStart homeRoute={homeRoute} badge={badge} />;
         }
@@ -170,15 +203,15 @@ export default function KitShell({ role, menu, tabs, homeRoute, badge, children 
         }
         return {
             home: { label: 'Dashboard', path: homePath },
-            // A page passes a Font Awesome class ('fas fa-route') wherever the
-            // kit takes an icon; the kit's own names fall back to its icons.
-            iconFor: (name) => (/^fa[srb]? fa-/.test(name) ? faIcon(name) : null),
+            iconFor,
             // The kit's look for dark dashboards (Najenga's): pages that use
             // AdminPageLayout / AdminPageHero / AdminSummaryCards get it.
             componentDefaults: {
-                PageLayout: { variant: 'bold' },
+                PageLayout: { variant: 'bold', compact: true },
                 PageHero: { variant: 'bold' },
-                SummaryCards: { variant: 'bold' },
+                SummaryCards: { variant: 'stats' },
+                SidePanel: { variant: 'bold' },
+                FloatingToolbar: { variant: 'bold', mainLabel: true },
                 EmptyState: { variant: 'card' },
             },
             shell: {
@@ -186,21 +219,35 @@ export default function KitShell({ role, menu, tabs, homeRoute, badge, children 
                 nav: navFromMenu(menu),
                 tabBar: tabs?.length ? { tabs: tabsFromMenu(menu, tabs), label: `${badge?.label || 'Dashboard'} tabs` } : false,
                 pageSkeleton: true,
-                // TFE's frame on the kit's: the sidebar as wide as before,
-                // near-black, the current page a light pill.
-                sidebarWidth: 272,
-                sidebarBackground: '#0f0f12',
+                // Najenga's frame, in TFE's near-black.
+                collapsible: true,
+                sidebarWidth: 256,
+                railWidth: 80,
+                background: 'linear-gradient(180deg, rgb(8 8 10 / 0.72), rgb(8 8 10 / 0.9)), url(/assets/img/dashboard-backdrop.webp) center / cover no-repeat fixed, #08080a',
+                sidebarBackground: 'linear-gradient(to bottom, #16161a, #0b0b0d)',
+                sidebarScrollbar: 'rgba(255, 255, 255, 0.12) transparent',
                 sidebarClass: 'border-r border-white/[0.07]',
-                logoClass: 'h-11 w-auto',
-                navTitleClass: 'px-3 mb-1 text-xs font-semibold text-white/55',
-                navActiveClass: 'bg-white text-[#0b0b0d] font-semibold',
-                navIdleClass: 'text-white/70 hover:bg-white/[0.06] hover:text-white',
-                background: '#08080a',
-                headerBackground: 'rgb(8 8 10 / 0.85)',
-                headerBorder: '1px solid rgb(255 255 255 / 0.07)',
-                menuButtonClass: 'hover:bg-white/10',
+                logoBoxClass: 'px-6 pb-4 pt-6 transition hover:bg-white/[0.04]',
+                logoClass: 'h-20 w-full max-w-[9.5rem] object-contain',
+                railLogoClass: 'h-9 w-12 object-contain',
+                navClass: 'py-2 px-2',
+                navTitleClass: 'mb-1 px-3 text-xs font-semibold text-white/55',
+                navItemClass: 'tfe-kit-nav px-3 py-2 !gap-2.5',
+                navActiveClass: 'is-current bg-white/[0.08] text-white font-semibold',
+                navIdleClass: 'text-white/65 hover:bg-white/[0.06] hover:text-white',
+                navLabelClass: 'truncate',
+                badgeClass: 'bg-[#e31b23] text-white',
+                headerBackground: 'rgb(8 8 10 / 0.72)',
+                headerBorder: 'none',
+                headerClass: 'px-4 !gap-0',
+                headerStartClass: 'gap-1.5 sm:gap-4 min-w-0',
+                headerEndClass: 'gap-1.5 sm:gap-4 min-w-0',
+                headerButtonClass: 'text-white/70 hover:bg-white/10 hover:text-white',
+                menuButtonClass: 'text-white/70 hover:bg-white/10 hover:text-white transition',
                 MenuIcon,
+                menuNewsDot: false, // the tab bar's Menu and the header's own counts say it
                 mainClass: 'min-w-0 overflow-x-clip',
+                search: search || true,
                 headerActions: [],
                 HeaderStart,
                 Notifications,
@@ -209,7 +256,21 @@ export default function KitShell({ role, menu, tabs, homeRoute, badge, children 
                 HistoryDrawer: () => null,
             },
         };
-    }, [role, menu, tabs, homeRoute, homePath, badge]);
+    }, [role, menu, tabs, homeRoute, homePath, badge, search]);
+
+    // The sidebar's "new" counts (lib/activityCounts), in the shape of the
+    // kit's heartbeat: it asks its `api` on every page change. No request is
+    // made, and nobody else is reported online. Kept apart from the frame, or
+    // a new count would remount the header's menus.
+    const counts = JSON.stringify(sectionCounts(auth?.activityBadges || {}, auth?.unreadMessagesCount || 0));
+    const dashboard = useMemo(() => {
+        const badges = JSON.parse(counts);
+        return {
+            ...frame,
+            modules: menu.filter((m) => m.route).map((m) => ({ key: m.route, path: pathFor(m.route), label: m.label })),
+            api: { post: async () => ({ data: { presence: [], badges } }) },
+        };
+    }, [frame, menu, counts]);
 
     return (
         <InertiaRouter>
@@ -224,7 +285,6 @@ export default function KitShell({ role, menu, tabs, homeRoute, badge, children 
                         </div>
                     </DashboardProvider>
                     <Toaster />
-                    <CommandMenu />
                 </ToolbarProvider>
             </ActiveNavProvider>
         </InertiaRouter>
