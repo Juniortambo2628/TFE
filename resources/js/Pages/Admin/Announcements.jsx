@@ -58,7 +58,7 @@ export default function Announcements({ announcements, counts = {}, filters }) {
                     onChange: (id) => list.set({ status: id }),
                 }}
                 search={{ ...list.search, placeholder: 'Search announcements' }}
-                actions={[{ id: 'new', label: 'Post announcement', icon: 'fa-plus', variant: 'primary', onClick: () => setEditing({}) }]}
+                actions={[{ id: 'new', label: 'Post', icon: 'fa-plus', variant: 'primary', onClick: () => setEditing({}) }]}
                 rows={announcements.data}
                 columns={COLUMNS}
                 record={(a) => ({

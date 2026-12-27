@@ -31,54 +31,8 @@
 .tfe-dv2[data-role='partner'] { --dv2-accent-text: #f59e0b; --dv2-accent: #d97706; --dv2-accent-ink: #0b0b0d; --dv2-accent-soft: rgba(217, 119, 6, 0.16); }
 .tfe-dv2[data-role='admin'] { --dv2-accent-text: #60a5fa; --dv2-accent: #3b82f6; --dv2-accent-ink: #0b0b0d; --dv2-accent-soft: rgba(59, 130, 246, 0.16); }
 .tfe-dv2[data-role='institution'] { --dv2-accent: #0d9488; --dv2-accent-ink: #0b0b0d; --dv2-accent-soft: rgba(13, 148, 136, 0.18); }
-/* The sidebar is fixed at the window's height; the column it reserves runs
-   the page's full height in the same colour, so a long page has no strip of
-   page background under the menu. */
-.tfe-dv2-nav {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 40px;
-    padding: 0 12px;
-    border-radius: 12px;
-    color: rgba(255, 255, 255, 0.72);
-    font-size: 0.92rem;
-    font-weight: 500;
-    text-decoration: none;
-    transition: background-color 0.15s ease, color 0.15s ease;
-}
-.tfe-dv2-nav i { width: 18px; text-align: center; font-size: 0.92rem; color: rgba(255, 255, 255, 0.5); }
-.tfe-dv2-nav span:not(.tfe-dv2-nav__dot):not(.tfe-activity-badge) { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tfe-dv2-nav:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
-.tfe-dv2-nav:focus-visible { outline: 2px solid var(--dv2-accent); outline-offset: 1px; }
-.tfe-dv2-nav.is-active { background: #f4f4f5; color: #0a0a0b; font-weight: 600; }
-.tfe-dv2-nav.is-active i { color: #0a0a0b; }
-/* A count stays a circle (a pill from two digits), never the row's filler. */
-.tfe-dv2-nav .tfe-activity-badge { flex: none; width: auto; margin-left: auto; }
 
 /* ── Main column + header ────────────────────────────────────── */
-/* overflow-x: clip, never auto/hidden: a scroll container that never
-   scrolls stops every sticky descendant (Sprint 56). min-width: 0 so a wide
-   child cannot stretch the column past the viewport. */
-
-.tfe-dv2-header {
-    position: sticky;
-    top: 0;
-    z-index: 1000;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    height: var(--dv2-header-h);
-    padding: 0 28px;
-    background: rgba(8, 8, 10, 0.82);
-    border-bottom: 1px solid var(--dv2-border);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-}
-@media (max-width: 767.98px) {
-    .tfe-dv2-header { padding: 0 12px; gap: 8px; }
-    .tfe-dv2-header .tfe-dv2-header__badge { display: none; }
-}
 .tfe-dv2-header__badge {
     display: inline-flex;
     align-items: center;
@@ -91,66 +45,9 @@
     font-weight: 600;
 }
 .tfe-dv2-header__badge i { color: var(--dv2-accent); }
-.tfe-dv2-header__actions { margin-left: auto; display: flex; align-items: center; gap: 6px; min-width: 0; }
-.tfe-dv2-iconbtn {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    border: 0;
-    border-radius: 12px;
-    background: transparent;
-    color: rgba(255, 255, 255, 0.72);
-    text-decoration: none;
-    transition: background-color 0.15s ease, color 0.15s ease;
-}
-.tfe-dv2-iconbtn:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
-.tfe-dv2-iconbtn .tfe-activity-badge,
-.tfe-dv2-iconbtn [class*='activity-badge'] { position: absolute; top: 4px; right: 2px; }
 
-/* ── Page heading ────────────────────────────────────────────── */
-.tfe-dv2-hero__crumbs {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 14px;
-    font-size: 0.86rem;
-    color: var(--dv2-muted);
-}
-.tfe-dv2-hero__crumbs a { color: var(--dv2-muted); text-decoration: none; }
-.tfe-dv2-hero__crumbs a:hover { color: #fff; }
-.tfe-dv2-hero__crumbs i { font-size: 0.6rem; color: var(--dv2-faint); }
-.tfe-dv2-hero__crumbs [aria-current='page'] { color: #fff; }
-.tfe-dv2-hero__title { margin: 0; font-size: clamp(1.5rem, 2.6vw, 2.1rem); font-weight: 600; line-height: 1.15; color: #fff; letter-spacing: -0.01em; }
-
-/* ── Side panel (Naoa's: DashboardV2/SidePanel) ──────────────── */
+/* ── Side panel content (PanelActivity) ──────────────── */
 .tfe-dv2__page { flex: 1; min-width: 0; }
-.tfe-dv2-panel { display: none; }
-@media (min-width: 1280px) {
-    .tfe-dv2-panel {
-        position: sticky;
-        top: calc(var(--dv2-header-h) + 20px);
-        display: flex;
-        flex-direction: column;
-        flex: none;
-        width: 320px;
-        max-height: calc(100dvh - var(--dv2-header-h) - 120px);
-        overflow: hidden;
-        border-radius: 22px;
-        background: var(--dv2-card);
-        border: 1px solid var(--dv2-border);
-    }
-    .tfe-dv2-panel.is-rail {
-        width: 56px;
-        align-items: center;
-        gap: 6px;
-        padding: 8px 0;
-    }
-}
-@media (min-width: 1600px) { .tfe-dv2-panel:not(.is-rail) { width: 352px; } }
 .tfe-dv2-panel__body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px; display: flex; flex-direction: column; gap: 18px; }
 .tfe-dv2-panel__label {
     margin: 0 0 6px;
@@ -197,34 +94,10 @@ a.tfe-dv2-panel__row:hover { background: rgba(255, 255, 255, 0.04); color: #fff;
 
 /* ── Content: the shared primitives in the Naoa shape ────────── */
 
-/* Stat tiles become Naoa's summary cards: icon tile on the left, the number,
-   its label and a line under it. No colour wash; the role accent is on the
-   icon. */
-.tfe-dv2 .tfe-stat-grid { gap: 14px; }
-.tfe-dv2 .tfe-tile {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: start;
-    column-gap: 14px;
-    min-height: 0;
-    padding: 18px 18px 18px 16px;
-    border-radius: var(--dv2-radius);
-    background: var(--dv2-card);
-    border: 1px solid var(--dv2-border);
-    box-shadow: none;
-}
-.tfe-dv2 .tfe-tile::before,
-.tfe-dv2 .tfe-tile::after { display: none; }
-
 /* A narrow tile (four across beside the side panel): the icon goes above
    the figure, so a money value has the tile's full width. Beside the icon
    "$4,250.00" was cut to "$4,250…". The tile is a size container, so this
    follows the tile's own width, not the window's. */
-@media (min-width: 768px) {
-    @container (width < 240px) {
-        .tfe-dv2 .tfe-tile > :not(.tfe-tile__head) { grid-column: 1 / -1; }
-    }
-}
 
 /* Content cards. */
 .tfe-dv2 .tfe-slab {
@@ -251,83 +124,6 @@ a.tfe-dv2-panel__row:hover { background: rgba(255, 255, 255, 0.04); color: #fff;
 
 /* Phones: summary cards two to a row with the icon above, as Naoa does,
    rather than a column of full-width cards to scroll past. */
-@media (max-width: 767.98px) {
-    .tfe-dv2 .tfe-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    /* Compact (Nov 2026): the icon and label share the top line and the
-       figure sits under them, full width. The tall tile (icon, then value,
-       label, subtext stacked) made four tiles fill a phone's first screen
-       on every dashboard page. The two wrappers step aside
-       (display: contents) so their children place on one grid. */
-    .tfe-dv2 .tfe-tile {
-        display: grid;
-        grid-template-columns: 26px minmax(0, 1fr) auto;
-        /* A status pill sits on the bottom line, beside the subtext: next
-           to the label it cut it to "Plann…", next to the figure it cut
-           "$4,250.00" to "$4,250…". */
-        grid-template-areas: "icon label label" "value value value" "sub sub pill";
-        align-items: center;
-        column-gap: 8px;
-        row-gap: 6px;
-        padding: 12px 14px;
-    }
-    .tfe-dv2 .tfe-tile > div:not([class*="tfe-tile__"]) { display: contents; }
-    /* An odd last tile takes the whole row rather than half of it. */
-    .tfe-dv2 .tfe-stat-grid > .tfe-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
-}
-
-/* ── Phones: the bottom tab bar (TabBar via AppSidebar) ─────────────
-   Navigation moved out of the header into the sidebar and, on phones,
-   this bar. It shows only where the sidebar is a slide-over (< 768px);
-   from 768px the sidebar is on screen and the bar would repeat it. */
-.tfe-dv2-header__logo { display: none; height: 34px; width: auto; }
-@media (max-width: 767.98px) {
-    .tfe-dv2-header__logo { display: block; }
-}
-@media (min-width: 768px) {
-    .tfe-tabbar.tfe-tabbar--dashboard { display: none; }
-    body:has(.tfe-tabbar--dashboard) { --tfe-tabbar-h: 0px; padding-bottom: 0; }
-    html:has(.tfe-tabbar--dashboard) { scroll-padding-bottom: 0; }
-}
-.tfe-tabbar--dashboard { --tfe-tabbar-accent: var(--dv2-tab-accent, #e31b23); }
-body:has(.tfe-dv2[data-role='partner']) .tfe-tabbar--dashboard { --tfe-tabbar-accent: #d97706; }
-body:has(.tfe-dv2[data-role='admin']) .tfe-tabbar--dashboard { --tfe-tabbar-accent: #3b82f6; }
-body:has(.tfe-dv2[data-role='institution']) .tfe-tabbar--dashboard { --tfe-tabbar-accent: #0d9488; }
-.tfe-tabbar__item { position: relative; }
-.tfe-tabbar__item .tfe-activity-badge,
-.tfe-tabbar__item [class*='activity-badge'] { position: absolute; top: 6px; left: calc(50% + 6px); }
-
-/* The page's floating toolbar sits above the bar, not under it. */
-@media (max-width: 767.98px) {
-    .tfe-dv2-toolbar { bottom: calc(var(--tfe-tabbar-h, 0px) + 12px); }
-
-}
-
-/* With the menu sheet open the tab bar stays on top and usable — its Menu
-   tab reads Close, and any tab closes the sheet as it navigates — so the
-   sheet and its overlay stop where the bar begins. */
-@media (max-width: 767.98px) {
-    .tfe-tabbar.tfe-tabbar--dashboard { z-index: 1110; }
-    /* ...but never over a dialog (1080): it covered the dialog's buttons. */
-    body:has(> .tfe-modal-overlay) .tfe-tabbar.tfe-tabbar--dashboard { z-index: 1060; }
-    body:has(.tfe-tabbar--dashboard) .tfe-dv2 .fixed.inset-0 { bottom: var(--tfe-tabbar-h, 0px); }
-}
-
-/* A page's own pinned action bar (the booking page's Pay, MobileActionBar)
-   sits above the tab bar, not under it. */
-@media (max-width: 767.98px) {
-    body:has(.tfe-tabbar--dashboard) .tfe-mobile-actionbar {
-        bottom: var(--tfe-tabbar-h, 0px);
-        padding-bottom: 10px;
-    }
-    /* With an action bar showing, the page toolbar moves up above both. */
-    body:has(.tfe-mobile-actionbar) .tfe-dv2-toolbar { bottom: calc(var(--tfe-tabbar-h, 0px) + 84px); }
-}
-
-/* Page headings on a phone (UX plan, Nov 2026): the first screen is for the
-   page, not its title block. */
-@media (max-width: 767.98px) {
-    .tfe-dv2-hero__title { font-size: 1.4rem; }
-}
 
 /* Side panel: the fan's next step (UX plan, Nov 2026). */
 .tfe-dv2-panel__next {
@@ -343,29 +139,9 @@ body:has(.tfe-dv2[data-role='institution']) .tfe-tabbar--dashboard { --tfe-tabba
 .tfe-dv2-panel__next-title { margin: 0; color: #fff; font-weight: 600; font-size: 0.9rem; line-height: 1.35; }
 .tfe-dv2-panel__next-amount { margin: 0; color: var(--dv2-muted); font-size: 0.85rem; }
 
-/* Bottom clearance (UX plan, Nov 2026): the room the floating bars take
-   (the page toolbar, and on phones the tab bar under it), given to every
-   dashboard page in one place so the end of a page never sits under them. */
-.tfe-dv2 { --tfe-bottom-clearance: 104px; }
-@media (max-width: 767.98px) {
-    .tfe-dv2 { --tfe-bottom-clearance: calc(var(--tfe-tabbar-h, 84px) + 72px); }
-}
-/* The page ends above the footer (BaseLayout), so the room the floating
-   bars need now sits at the end of the footer, the last thing on every page. */
-.tfe-dv2 .tfe-dv2__page { padding-bottom: 0; }
 /* The footer's links and copyright end above the bars; its wordmark band is
    decoration and runs on underneath them to the bottom of the page. */
 .tfe-dv2 .tfe-footer > .container { padding-bottom: var(--tfe-bottom-clearance); }
-
-/* Narrow phones (UX plan, Nov 2026): the tournament collapses to its trophy,
-   so the header's bell, messages and avatar are not squeezed. The full name
-   is the badge's title and the switcher menu's first line. */
-@media (max-width: 479.98px) {
-    .tfe-dv2-header .fan-tournament-badge__name,
-    .tfe-dv2-header .tournament-switcher-label,
-    .tfe-dv2-header .tournament-switcher-status { display: none; }
-    .tfe-dv2-header .fan-tournament-badge .me-1 { margin-right: 0 !important; }
-}
 
 /* ── Card grids: no lone half-width card (Nov 2026) ──────────────
    A two-column grid with an odd number of cards left the last one at
@@ -374,12 +150,6 @@ body:has(.tfe-dv2[data-role='institution']) .tfe-tabbar--dashboard { --tfe-tabba
 
 /* Four stat tiles never leave one alone on a second row: four across when
    there is room, otherwise two by two. */
-@media (min-width: 576px) {
-    .tfe-dv2 .tfe-stat-grid:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (min-width: 1200px) {
-    .tfe-dv2 .tfe-stat-grid:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
 
 /* ---- Journey: the planned-journey panel (Nov 2026). Here, not in a page
    sheet: Journey imports none, and this file loads on every dashboard. ---- */

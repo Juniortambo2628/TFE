@@ -237,6 +237,8 @@ function TheirProfile({ profile, socialStats, isFollowing, userTribes = [], user
     );
 }
 
+const counted = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 function Identity({ name, team, sub, stats, portrait }) {
     return (
         <IdentityPreview
@@ -245,9 +247,9 @@ function Identity({ name, team, sub, stats, portrait }) {
             avatarSlot={portrait}
             badge={team || undefined}
             rows={[
-                { icon: 'fas fa-users', value: `${stats.followers} followers` },
-                { icon: 'fas fa-layer-group', value: `${stats.tribes} tribes` },
-                { icon: 'fas fa-comment-alt', value: `${stats.posts} posts` },
+                { icon: 'fas fa-users', value: counted(stats.followers, 'follower') },
+                { icon: 'fas fa-layer-group', value: counted(stats.tribes, 'tribe') },
+                { icon: 'fas fa-comment-alt', value: counted(stats.posts, 'post') },
             ]}
         />
     );

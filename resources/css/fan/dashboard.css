@@ -1,14 +1,5 @@
 /* Dashboard Dedicated Styles */
 
-/* Grid Layouts */
-/* Flex, not grid (Sprint 56). With `repeat(auto-fit, minmax(min(240px, 100%), 1fr))` a
-   row fits four tiles at dashboard width, so a five-tile page — the partner
-   dashboard, admin Ads, admin Media — dropped its fifth into a second row
-   240px wide with a screenful of void beside it. Wrapping flex items with a
-   grow factor makes the leftovers stretch across the row they land on, so an
-   orphan reads as a headline band instead of an accident, whatever the tile
-   count. */
-
 /* Card Styles */
 
 .card-icon {
@@ -33,20 +24,8 @@
 
 .suggested-matches-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1.5rem;
-}
-
-@media (max-width: 1200px) {
-    .suggested-matches-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-}
-
-@media (max-width: 768px) {
-    .suggested-matches-grid {
-        grid-template-columns: 1fr;
-    }
+    grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+    gap: 1rem;
 }
 
 .suggested-match-card {

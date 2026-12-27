@@ -79,6 +79,7 @@ export default function Tribes({ tribes, stats, activeScope = 'this_and_cross', 
                     { id: 'standing', label: 'You', width: '9rem', phone: true, render: (t) => <Standing tribe={t} /> },
                 ]}
                 card={(t) => ({
+                    href: route('fan.tribes.show', t.id),
                     title: t.name,
                     desc: t.description || 'A community for football fans.',
                     eyebrow: t.is_member ? 'Joined' : t.has_pending_request ? 'Request pending' : privacyOf(t).label,

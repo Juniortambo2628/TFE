@@ -40,7 +40,7 @@ export default function Itineraries({ itineraries = [] }) {
                     {
                         id: 'trip',
                         label: 'Trip',
-                        width: '13rem',
+                        width: '11rem',
                         render: (i) => (
                             <span className="dash-stack">
                                 {i.match_count} {Number(i.match_count) === 1 ? 'match' : 'matches'}
@@ -51,10 +51,10 @@ export default function Itineraries({ itineraries = [] }) {
                     ...(itineraries.some((i) => i.school_group) ? [{
                         id: 'group',
                         label: 'School group',
-                        width: '13rem',
+                        width: '12.5rem',
                         render: (i) => i.school_group && (
                             <span className="dash-stack">
-                                {i.school_group.party_summary}
+                                <span className="dash-wrap">{i.school_group.party_summary}</span>
                                 <MinorsBadge group={i.school_group} compact />
                             </span>
                         ),
@@ -62,7 +62,7 @@ export default function Itineraries({ itineraries = [] }) {
                     {
                         id: 'cost',
                         label: 'Cost',
-                        width: '10rem',
+                        width: '8.5rem',
                         align: 'right',
                         render: (i) => (
                             <span className="dash-stack dash-stack--end">
@@ -71,7 +71,7 @@ export default function Itineraries({ itineraries = [] }) {
                             </span>
                         ),
                     },
-                    { id: 'status', label: 'Status', width: '8rem', phone: true, render: (i) => <Pill tone={STATUS[i.status]?.tone || 'pending'}>{STATUS[i.status]?.label || 'Waiting'}</Pill> },
+                    { id: 'status', label: 'Status', width: '7.5rem', phone: true, render: (i) => <Pill tone={STATUS[i.status]?.tone || 'pending'}>{STATUS[i.status]?.label || 'Waiting'}</Pill> },
                 ]}
                 record={(i) => ({
                     label: i.name,

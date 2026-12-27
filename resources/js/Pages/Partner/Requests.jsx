@@ -73,18 +73,18 @@ export default function Requests({ requests = [], variant = 'travel', hasListing
                     !isFinance && {
                         id: 'party',
                         label: 'Trip size',
-                        width: '11rem',
+                        width: '12.5rem',
                         render: (r) => (
                             <span className="dash-stack">
                                 <span>{[r.nights && plural(r.nights, 'night'), r.match_count && plural(r.match_count, 'match')].filter(Boolean).join(' · ') || '—'}</span>
-                                {r.school_group && <small>{r.school_group.party_summary}</small>}
+                                {r.school_group && <small className="dash-wrap">{r.school_group.party_summary}</small>}
                                 <MinorsBadge group={r.school_group} compact />
                             </span>
                         ),
                     },
-                    { id: 'cost', label: isFinance ? 'Amount' : 'Estimate', width: '8.5rem', align: 'right', render: (r) => formatMoney(r.total_cost, r.currency) },
-                    { id: 'status', label: 'Status', width: '9rem', phone: true, render: (r) => <Pill tone={REQUEST_TONE[r.status]}>{STATUSES[r.status]?.label || statusLabel(r.status)}</Pill> },
-                    { id: 'created', label: 'Received', width: '7.5rem', render: (r) => r.received_on },
+                    { id: 'cost', label: isFinance ? 'Amount' : 'Estimate', width: '8rem', align: 'right', render: (r) => formatMoney(r.total_cost, r.currency) },
+                    { id: 'status', label: 'Status', width: '10rem', phone: true, render: (r) => <Pill tone={REQUEST_TONE[r.status]}>{STATUSES[r.status]?.label || statusLabel(r.status)}</Pill> },
+                    { id: 'created', label: 'Received', width: '8.5rem', render: (r) => r.received_on },
                 ].filter(Boolean)}
                 record={(r) => ({
                     label: r.reference_id,

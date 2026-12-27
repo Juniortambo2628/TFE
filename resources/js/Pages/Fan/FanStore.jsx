@@ -64,6 +64,8 @@ export default function FanStore({ products = [], categories = [] }) {
                     })),
                     activeId: category,
                     onChange: setCategory,
+                    contentLabel: 'Your basket',
+                    contentIcon: 'fa-shopping-basket',
                     content: picked.length > 0 && (
                         <DashboardSection title="Your basket">
                             <FactList facts={[...picked.map((p) => [`${basket[p.id]} × ${p.name}`, price(p.price * basket[p.id])]), ['Total', price(total)]]} />

@@ -8,10 +8,6 @@
 
 /* Stats and Settings */
 
-.stat-value {
-    color: #fff;
-}
-
 .setting-item {
     background-color: rgba(255, 255, 255, 0.03) !important;
     border: 1px solid rgba(255, 255, 255, 0.02);
@@ -33,27 +29,6 @@
 }
 
 /* Mobile Responsive Styles */
-
-/* Compact Tribes Grid */
-
-.compact-tribe-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    padding: 12px;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    border-radius: 12px;
-    text-decoration: none;
-    transition: all 0.3s ease;
-}
-
-.compact-tribe-item:hover {
-    background: rgba(220, 20, 60, 0.1);
-    border-color: rgba(255, 255, 255, 0.24);
-    transform: translateY(-2px);
-}
 
 /* Sprint 54 — the avatar editor row: framed preview beside its actions. */
 .profile-avatar-editor {

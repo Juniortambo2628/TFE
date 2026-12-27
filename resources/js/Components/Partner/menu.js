@@ -1,6 +1,5 @@
 // Sprint 23 — partner_type-aware label so a finance partner doesn't
-// see "Travel Partner" in the sidebar avatar block. Matches the header
-// resolver in Common/DashboardHeader.jsx.
+// see "Travel Partner". The header's badge reads it.
 export const PARTNER_ROLE_LABEL = {
     travel_agent: 'Travel Partner',
     finance_partner: 'Finance Partner',

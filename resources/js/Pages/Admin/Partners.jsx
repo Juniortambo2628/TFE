@@ -58,7 +58,7 @@ export default function Partners({ partners = [], partner_types: types = {} }) {
                 rows={shown}
                 columns={[
                     { id: 'name', label: 'Partner', primary: true, render: (p) => <NameCell name={nameOf(p)} sub={p.email} image={p.logo_url} icon="fa-handshake" /> },
-                    { id: 'type', label: 'Kind', width: '10rem', render: typeLabel },
+                    { id: 'type', label: 'Kind', width: '12.5rem', render: typeLabel },
                     { id: 'status', label: 'Status', width: '8.5rem', phone: true, render: (p) => <Pill tone={statusOf(p).tone}>{statusOf(p).label}</Pill> },
                     { id: 'listings', label: 'Listings', width: '6rem', align: 'right', render: (p) => formatNumber(p.listings_count) },
                     { id: 'joined', label: 'Joined', width: '8.5rem', render: (p) => p.created_at },

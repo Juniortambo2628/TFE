@@ -58,7 +58,7 @@ export default function Tournaments({ tournaments = [], activeTournament }) {
                     { id: 'name', label: 'Tournament', primary: true, render: (t) => <NameCell name={t.name} sub={t.tagline} image={t.trophy_image} icon="fa-trophy" /> },
                     { id: 'status', label: 'Status', width: '8rem', phone: true, render: (t) => <Pill tone={TONE[t.status] || 'info'}>{statusLabel(t.status)}</Pill> },
                     { id: 'starts', label: 'Starts', width: '8.5rem', render: (t) => formatDay(t.start_date) || '—' },
-                    { id: 'venues', label: 'Venues', width: '5.5rem', align: 'right', render: (t) => formatNumber(t.venue_count) },
+                    { id: 'venues', label: 'Venues', width: '6.5rem', align: 'right', render: (t) => formatNumber(t.venue_count) },
                     { id: 'changes', label: 'Edited', width: '6.5rem', align: 'right', render: (t) => (t.override_count ? `${t.override_count} set` : '—') },
                 ]}
                 record={(t) => ({

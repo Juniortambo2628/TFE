@@ -6,7 +6,7 @@ import { skeletonVariantFor } from '@/lib/pageSkeleton';
 /**
  * PageTransition — the global "page is changing" treatment (Sprint 53).
  *
- * Mounted once inside BaseLayout, between the persistent shell and the page,
+ * Mounted once inside KitShell, between the persistent shell and the page,
  * so every dashboard route gets the same behaviour with nothing to wire up per
  * page:
  *

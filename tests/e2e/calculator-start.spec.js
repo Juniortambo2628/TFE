@@ -9,8 +9,9 @@ test('nothing is priced until something is picked', async ({ page }) => {
     await signIn(page, 'fan@tfe.com');
     await page.goto('/fan/budget-calculator');
 
-    await expect(page.locator('.hero-stat-item .stat-value').first()).toHaveText('—');
-    await expect(page.locator('.calc-stats-hint')).toBeVisible();
+    await expect(page.locator('main').getByText('—', { exact: true }).first()).toBeVisible();
+    // The panel says what to do; a phone has no room for it beside the wizard.
+    if (test.info().project.name !== 'phone') await expect(page.locator('.calc-stats-hint')).toBeVisible();
     // A fan with saved plans goes straight to the wizard.
     await expect(page.locator('.calc-start')).toHaveCount(0);
     expect(errors).toEqual([]);

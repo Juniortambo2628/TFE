@@ -28,12 +28,6 @@
     align-items: flex-end;
 }
 
-.stat-value {
-    font-size: 1.5rem;
-    font-weight: 700;
-    color: #dc143c;
-}
-
 /* Matches Grid. Scoped to the calculator: this sheet stays loaded after a
    visit, and a bare .matches-grid/.match-card rule clipped the Match
    Schedule's day groups to a 400px scroll box everywhere else. */
@@ -260,27 +254,6 @@
     border-radius: 4px;
     font-size: 0.75rem;
     font-weight: 600;
-}
-
-/* Saved Budgets Dropdown */
-.saved-budgets-dropdown {
-    position: relative;
-    margin-top: 15px;
-}
-
-.dropdown-item {
-    padding: 15px;
-    border-bottom: 1px solid #222;
-    cursor: pointer;
-    transition: background 0.2s ease;
-}
-
-.dropdown-item:last-child {
-    border-bottom: none;
-}
-
-.dropdown-item:hover {
-    background: rgba(255, 255, 255, 0.05);
 }
 
 /* Donut Chart */

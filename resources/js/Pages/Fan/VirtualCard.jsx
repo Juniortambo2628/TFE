@@ -57,7 +57,7 @@ export default function VirtualCard({ card, partner }) {
             <DashboardPage
                 {...page}
                 sectionsTitle="Your card"
-                panel={{ content: face }}
+                panel={{ content: face, contentLabel: 'Your card', contentIcon: 'fa-credit-card' }}
                 sections={[
                     {
                         id: 'balances',

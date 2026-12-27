@@ -67,10 +67,10 @@ export default function ListingApprovals({ listings = [], filter_status: status 
                 rows={shown}
                 columns={[
                     { id: 'name', label: 'Listing', primary: true, render: (l) => <NameCell name={l.name} sub={live ? l.publisher_name : l.moderation_notes || l.publisher_name} image={l.hero_image} icon="fa-tag" /> },
-                    { id: 'type', label: 'Kind', width: '7rem', render: (l) => titleCase(l.type) },
-                    { id: 'tournament', label: 'Tournament', width: '9rem', render: (l) => l.tournament_name || 'Any' },
+                    { id: 'type', label: 'Kind', width: '6rem', render: (l) => titleCase(l.type) },
+                    { id: 'tournament', label: 'Tournament', width: '8.5rem', render: (l) => l.tournament_name || 'Any' },
                     { id: 'price', label: 'Price', width: '7.5rem', align: 'right', phone: true, render: price },
-                    { id: 'updated', label: 'Changed', width: '12rem', render: (l) => l.updated_at },
+                    { id: 'updated', label: 'Changed', width: '13rem', render: (l) => l.updated_at },
                 ]}
                 record={(l) => ({
                     label: l.name,

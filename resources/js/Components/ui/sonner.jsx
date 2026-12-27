@@ -4,7 +4,8 @@ const Toaster = ({ ...props }) => {
   return (
     <Sonner
       theme="dark"
-      position="bottom-center"
+      // Not at the bottom: the toolbar, the tab bar and a phone dialog's buttons are there.
+      position="top-center"
       className="toaster group"
       toastOptions={{
         style: {

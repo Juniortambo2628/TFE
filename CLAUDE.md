@@ -145,59 +145,48 @@ Public hubs to demo: `/partners/serengeti-sports-travel`,
 
 ## Architecture
 
-### Three roles, one layout stack
+### The dashboards: one frame, one page layout
 
-- `FanLayout` → `RoleLayout` → `BaseLayout` → shared `DashboardHeader` + `DashboardHero`.
-- `AdminLayout` and `PartnerLayout` do the same — same CSS stack loaded on all three
-  (`fan/_shared.css` + `fan/dashboard.css` + `fan/fan-dashboard-cards.css` +
-  `fan/fan-dashboard-header.css` + `fan/dashboard-header-extras.css` +
-  `fan/dashboard-hero.css`). Role differences ride on `data-role` CSS variables.
-- The landing template stylesheet only loads on public pages — the blade gate is
-  in `resources/views/app.blade.php`. Never lift that gate; dashboards inherit
-  weird body backgrounds if you do.
-- **No inline styles** on shared components (DashboardHero, DashboardHeader,
-  PoweredByBadge). Colour lives in CSS variables scoped by `data-role` or
-  `--partner-accent`.
+Every dashboard page of every role (fan, partner, institution, admin) is drawn
+by the OKJT kit (`@okjt/dashboard`), so a kit update reaches all of them.
+Details are in **The dashboards are on the OKJT kit** below; in short:
 
-### Persistent layouts (Sprint 53)
-
-**The role shell is mounted once and never remounts.** Pages still render
-their own `<AdminLayout title="…">` wrapper, but `app.jsx`'s `resolve()`
-attaches the layout as an Inertia **persistent layout** from the page-name
-prefix (`Admin/` → AdminLayout, `Fan/` → FanLayout, `Partner/` →
-PartnerLayout, imported lazily so public pages pay nothing). The role layouts
-then read `Layouts/ShellContext`: with a shell above them they render
-`<Head title>` + children only and let the mounted shell own the chrome.
-
-Before this, the layout lived *inside* the page component, so every Inertia
-visit unmounted the sidebar, header and providers and built new ones — a
-sidebar click looked and behaved exactly like a full browser reload.
-
-- **Add a page under `Pages/{Admin,Fan,Partner}/` and it is covered** — no
-  wiring. Opt out with `export const layout = null` (the check is
-  `=== undefined`, not falsy).
-- Never load a stylesheet in `app.blade.php` behind an `@if` on the page. The
-  blade runs once; an Inertia visit from a public page to a dashboard (every
-  sign-in) keeps the first page's `<head>`. Both sets are in `<head>` with
-  `data-shell`, and `lib/shellStyles.js` switches them (Dec 2026).
-- Never move the `<Head title>` into the shell: two live `<Head>` titles
-  fight over `document.title`. `BaseLayout` only renders one when the shell
-  itself was given a title, which the persistent wrapper never is.
+- **The frame** (sidebar, header, phone tab bar) is `Layouts/KitShell.jsx`,
+  through a ten-line `XKitShell` per role. `app.jsx`'s `SHELLS` attaches it as
+  an Inertia persistent layout from the page-name prefix, so it is mounted
+  once and moving between pages never rebuilds it (Sprint 53). A page wraps
+  itself in `<FanLayout title>` (all four are `RoleLayout`), which only sets
+  the title. Never move that `<Head title>` into the shell: two live titles
+  fight over `document.title`. Opt out with `export const layout = null`.
+- **The page** is `Components/Common/DashboardPage`, never the kit's layout
+  parts directly and never a layout of its own.
+- **The owner's two rules (Dec 2026)**: every dashboard page has the side
+  panel in its main area; and the page never outgrows the window: what a page
+  holds is in the one card, and only the card's body scrolls. (Below 1024px
+  the page flows down as one, and never sideways.) Guarded by
+  `tests/JS/dashboardPages.test.mjs` (every page uses the layout and none
+  leaves the panel or card out) and the measured check in
+  `tests/e2e/a11y.spec.js` (every page, desktop and phone).
+- The landing template stylesheet only loads on public pages. Both sheet sets
+  are in `<head>` with `data-shell`, and `lib/shellStyles.js` switches them:
+  never load one behind an `@if` on the page, since the blade runs once and an
+  Inertia visit keeps the first page's `<head>`.
+- **No inline styles** on shared components. Colour lives in CSS variables
+  scoped by `data-role` or `--partner-accent`.
 
 ### Skeletons + page transitions (Sprint 53)
 
-`PageTransition` is mounted once inside `BaseLayout`, between the shell and
+`PageTransition` is mounted once inside `KitShell`, between the shell and
 the page. It keys the page wrapper on the Inertia component name (so each
 route change replays a cross-fade) and, when a visit outlasts a **220ms
-grace period**, swaps in a skeleton shaped like the destination. Nothing is
+grace period**, swaps in a skeleton of the page layout (title, card, panel). Nothing is
 wired per page.
 
 - **`Components/Common/Skeleton.jsx`** is the ONE shimmer primitive
   (`.tfe-skeleton*` in primitives.css). Never hand-roll a shimmer gradient.
-  Layout shapes: `SkeletonHero / SkeletonTiles / SkeletonSlab /
-  SkeletonCards / SkeletonTable / SkeletonSplitEditor`.
+  Shapes: `SkeletonText / SkeletonSlab / SkeletonCards / SkeletonTable`.
 - **`resources/js/lib/pageSkeleton.js`** maps a URL → variant
-  (`split | table | cards | dashboard`). A visit only knows its destination
+  (`form | table | cards | dashboard`: what is in the card). A visit only knows its destination
   URL, not the component, so the match is on the path. Add a pattern there
   rather than a skeleton to a page. Kept JSX-free so `node --test` can load
   it; the renderer is `Components/Common/PageSkeleton.jsx`. Guarded by
@@ -310,7 +299,7 @@ Other things to know:
 - `Fan/TribePost` is the full thread page — the tribe page shows the first
   three replies and links here for the rest.
 - `TribeAlert` is the notification (database channel, queued). Its payload uses
-  the `title`/`body`/`icon`/`action_url` shape `DashboardHeader.jsx` reads; the
+  the `title`/`body`/`icon`/`action_url` shape `HeaderUserCluster.jsx` reads; the
   old one used a `message` key the bell never rendered.
 - Do NOT reintroduce a `getRepliesCountAttribute()` accessor on `TribePost` — an
   accessor of that name shadows the column `withCount('replies')` adds, so every
@@ -763,42 +752,33 @@ links to them were shared with testers.
 - The sections below that talk about "v2 beside v1", `/v2` twins or a
   per-person dashboard switch describe the comparison period (history).
 
-### One header, one footer (Nov 2026)
+### The headers and the footer
 
-`Components/Header.jsx` is THE header for public pages and every dashboard.
-`<Header />` on public shells; the dashboard shell renders it through
-`DashboardHeader` as `<Header variant="dashboard" role roleBadge back homeHref />`.
-One structure: `[Back slot #tfe-header-back] [logo] [site links | role badge] [actions]`.
-
-- **Public**: fixed full width, site links on desktop, Plan my trip, Sign In
-  for visitors, the phone menu, and the once-mounted planner / tab bar /
-  install prompt. **Dashboard**: the box is still `.tfe-dv2-header` (sticky
-  in the content column); logo on phones only (the sidebar has it), role
-  badge, the fan's tournament switcher, no site links or hamburger.
-- **Signed-in cluster** (`HeaderUserCluster`: bell, envelope, account) is in
-  both at every width, in the same `.dashboard-header.tfe-dv2-header__cluster`
-  wrapper, styled in `header.css`. On public phones the account part hides
-  (the menu panel has it). `.dashboard-header` is also the old fixed bar in
-  `fan-dashboard-header.css`, which stays loaded after a dashboard visit, so
-  `header.css` undoes it inside `.tfe-header`. Keep that.
+- **Public**: `Components/Header.jsx`: fixed full width, site links on desktop,
+  Plan my trip, Sign In for visitors, the phone menu, and the once-mounted
+  planner / tab bar / install prompt.
+- **Dashboards**: the kit's header. TFE puts in it Back and the role badge
+  (`shell.HeaderStart`), the fan's tournament switcher, and the bell, envelope
+  and account menu. On a phone the kit shows the page's title there once the
+  heading has scrolled away; the badge and the tournament's name stand down
+  for it (`kit-shell.css`).
+- **Signed-in cluster** (`HeaderUserCluster`: bell, envelope, account) is the
+  same component in both, at every width, in a
+  `.dashboard-header.tfe-dv2-header__cluster` wrapper styled in `header.css`.
+  On public phones the account part hides (the menu panel has it).
 - **Back** is `Components/Common/HeaderBack` (`goBack(parentHref)`: retrace
   the visit, else REPLACE-visit the parent). BackNav portals it into the
-  public header once the trail scrolls away; `DashboardHeader` renders it
-  on every page but the role home (`DASHBOARD_HOME_ROUTE`), parent = the
-  active sidebar item, or home from a top-level page. Arrow-only <480px.
+  public header once the trail scrolls away; `KitShell` renders it on every
+  page but the role's home, parent = the current menu item, or home from a
+  top-level page. Arrow-only <480px.
 - The public logo centres beside Back only for VISITORS; signed in, the bell
   and envelope are on the right too and a centred logo landed on them.
-- **Footer** (`Components/Footer`) ends every dashboard page as well
-  (BaseLayout, outside the page transition). Signed in, its last row is
-  Dashboard · Log out. On dashboards the bars' clearance is inside the
-  footer's container, so the links clear the bars and the decorative
-  wordmark band runs under them; `dashboard-v2.spec.js` checks
-  `.tfe-footer__meta`.
+- **Footer** (`Components/Footer`) ends every public page, and every dashboard
+  page below 1024px, where the page flows. Signed in, its last row is
+  Dashboard · Log out. `dashboard-v2.spec.js` checks it clears the bars.
 
 ### UX plan, PR C (Nov 2026)
 
-- **v2 page headings on phones**: `is-top` crumbs (only "Dashboard ›
-  page") are hidden, title 1.4rem, subtitle clamped then hidden <480px.
 - **Budget Calculator**: totals read "—" until something is priced
   (`hasPick`), with a hint; the subtitle says "instant", not "AI-powered".
   A FIRST plan (no saved plans, no `?match`, no planner carry-over) opens
@@ -844,23 +824,6 @@ One structure: `[Back slot #tfe-header-back] [logo] [site links | role badge] [a
 - **A size container cannot size its own padding/radius in `cqw`**: those
   resolve against an ancestor container. `VirtualCardFace` puts
   `container-type` on `.vcard-frame` around the face.
-- `ActiveLoanTile`'s stages are a `StepFlow`; the fan dashboard's old
-  `FanFooter` block is deleted (the site `Footer` ends every dashboard
-  page); a lone last card in `.content-cards-grid` spans the row; four
-  stat tiles go 4 across or 2×2, never 3+1; the package picker is its own
-  card in a panel-sized grid (it borrowed `.fan-card-premium`, whose
-  overlay sat over the text).
-- **Stat tiles follow their own width** (Nov 2026, `dashboard-v2.css`).
-  A tile under 240px wide (four across beside the side panel) puts its icon
-  ABOVE the figure (`@container`, the tile is the container), or
-  "$4,250.00" is cut to "$4,250…". On phones a tile is compact: icon and
-  label on the top line, the figure under them, a status pill beside the
-  subtext; the wrappers step aside with `display: contents`, but only an
-  UNNAMED wrapper (`div:not([class*="tfe-tile__"])`), since some pages put
-  value/label/subtext straight in the tile. An odd last tile spans the row.
-- **Quick actions on dashboards** are compact tiles (icon over label) on the
-  neutral card, accent on the icon only, with no extra grid padding inside
-  a slab body.
 - **The fan dashboard's Payment History is real** (`Payment` rows: booking
   and ticket payments, in the currency charged, linking to the booking or
   order). It was a hard-coded empty list. Activity rows say the booking's
@@ -905,18 +868,12 @@ One structure: `[Back slot #tfe-header-back] [logo] [site links | role badge] [a
   (all notifications read) and opening the envelope `messages.seen` (own
   messages + announcements; an admin's contact-form inbox is untouched),
   so a count means "not looked at yet" rather than "not opened one by one".
-- **No active-item dot** in the sidebar: red means "new" only; the light
-  pill marks the current page.
 - **Status pills** print through `statusLabel()` (`lib/utils`): sentence
   case, underscores as spaces. Never `toUpperCase()` a status.
 - **Next step everywhere**: `App\Support\NextStep::forFan()` is the ONE
   next-step rule (pay → accept → waiting → plan). The fan dashboard leads
   with it, and `HandleInertiaRequests` shares it as `nextStep` on `fan.*`
-  routes for the side panel, which opens by default from 1440px.
-- **Bottom clearance**: `--tfe-bottom-clearance` on `.tfe-dv2` (toolbar on
-  desktop; tab bar + toolbar on phones) pads `.tfe-dv2__page`; no page
-  pads for the bars itself. Guarded in `dashboard-v2.spec.js` (tests that
-  scroll wait for `tfeLoaderFinished` first).
+  routes for the side panel (`DashboardV2/PanelActivity`).
 
 ### UX plan, PRs H + I (Nov 2026)
 
@@ -1014,50 +971,11 @@ shares `v2Pages` copy, sends noindex); controllers name pages through
 - Reused v1 pieces are exported, not copied: `ListingDetails`,
   `LearnResourceBody`, `Highlights`, `TeamsGrid`, the hub helpers.
 
-**Dashboard v2** is the Naoa layout, a per-person switch (`users.dashboard_v2`,
-"Try the new dashboard" in the account menu, `account.dashboard-version`),
-NOT a second set of URLs. `BaseLayout`, `AppSidebar`, `DashboardHeader` and
-`DashboardHero` each branch into a V1 and a V2 component on
-`useDashboardV2()` (separate components so flipping never changes hook
-order). Page content is restyled by its shared classes in
-`css/dashboard-v2.css` under `.tfe-dv2` — so a new page gets it free; use
-the primitives (`.tfe-tile`, `.tfe-slab`, `DashboardHero action=`) and it
-will. Hero actions are portalled to the floating toolbar (`TOOLBAR_ID`).
-`dashboard_v2` is deliberately NOT fillable.
-- **Naoa's page toolbar and side panel** are in the shell, not per page.
-  `DashboardV2/PageToolbar` (bottom, every page): search, list/grid views,
-  the page's heading actions (`#TOOLBAR_ID`), "go to any page" (⌘K) and a
-  collapse. A component offers its search or view switch through
-  `useToolbarSlot('search' | 'views', value)` and hides its inline control
-  when that returns true — `AdminToolbar`, `ListingGrid` and
-  `Partner/Requests` do. With no registered search the toolbar offers
-  "find on this page", filtering table rows and the shared cards
-  (`lib/pageFind.js`). `DashboardV2/SidePanel` (≥1280px, folded to a rail
-  below 1536 unless the person opened it): the other pages in the current
-  sidebar group and the latest notifications.
-- **What goes in the toolbar** (`splitHeroChildren` in `DashboardHero`):
-  `action` / `actions` and any hero CHILD that is a button (`<button>`,
-  `Link`, or `.tfe-btn` / `.btn-admin`). Other children — status pills, a
-  partner strip, the calculator's running totals — are content and stay in
-  the heading (`.tfe-dv2-hero__extra`). Sending everything to the bar is
-  what overflowed it on the Budget Calculator.
-- **On a phone** (`hooks/useIsPhone`, <768px) the toolbar is a small icon
-  pill at the right above the tab bar: search is an icon that opens the
-  field across the bar, the page's actions stay in its heading
-  (`.tfe-dv2-hero__actions`), and "go to any page" is left to the tab
-  bar's Menu — so a page with no search and no views shows no toolbar.
-- An `ActivityBadge` inside `.tfe-dv2-nav` must stay `flex: none`; the
-  nav's label rule (`span { flex: 1 }`) stretched it into a bar.
 - **`form-baseline.css`'s text-field rule wraps its type filters in
   `:where()`.** Ten `:not([type=…])` filters weighed 0,10,1 and beat every
   field class, contradicting the "element-level floor" the file promises.
-- **Phones navigate like an app**: below 768px the dashboard has the bottom
-  tab bar (`Components/Common/TabBar`, the ONE tab bar — `PublicTabBar` renders
-  through it too). Each role sidebar passes `tabs` (route names, optional
-  `{ route, label, primary }`), picked from its own menu by
-  `lib/dashboardTabs.js` so a tab can never drift from its sidebar item; Menu
-  opens the sidebar sheet. The v2 header carries no hamburger or quick links
-  — navigation is the sidebar's and the bar's.
+- **The public tab bar** is `Components/Common/TabBar`, through `PublicTabBar`;
+  the dashboards have the kit's.
 - **The tab bar is liquid glass** (Nov 2026, after iOS 26 / Instagram): a
   floating pill inset from the edges, a lens behind the current tab that
   slides (`--tabbar-n` / `--tabbar-i` on the bar), icons-only while
@@ -1076,9 +994,6 @@ will. Hero actions are portalled to the floating toolbar (`TOOLBAR_ID`).
   the sticky "On this page" strip sticks to that, flush under it. Tests that scroll must first wait for
   `window.tfeLoaderFinished`: the first-visit intro splash holds the page
   fixed.
-- Never pass a layout an inline component (`header={(p) => …}`): it is a new
-  type per render and remounts — that closed the account menu a second after
-  it opened. `RoleLayout` memoises it now.
 
 **Dialogs have a fixed height** (`TfeModal`): the panel no longer grows and
 shrinks with its step or tab; header and footer stay put and only the pane
@@ -1199,21 +1114,14 @@ Three gated steps on `StepFlow`, cross-linked both ways with `/register`.
 **The group surfaces are their own role space** — `/institution/*` behind
 the `is_institution` middleware **on the whole prefix**, so a route added
 later cannot forget the check (which is exactly how the partner Convert
-queue stayed unscoped for six sprints). `InstitutionLayout` + `SHELLS`
-entry + `data-role="institution"` (teal, `#0d9488`) in `dashboard-hero.css`
-and `dashboard-header-extras.css`.
+queue stayed unscoped for six sprints). `InstitutionKitShell`, with
+`data-role="institution"` (teal, `#0d9488`).
 
-- **`ROLE_CONFIG` in `DashboardHeader.jsx` MUST have an entry for every role
-  a layout passes.** The lookup was unguarded, so a missing key took the
-  whole header down on `config.roleBadge`; it now falls back as well, but
-  add the entry.
-- **`FanSidebar` renders `INSTITUTION_MENU` for an institution account.** A
-  school still meets the shared planning surfaces (Budget Calculator,
-  Itineraries, Match Schedule) on fan routes, which mount the fan shell —
-  without this it found Store, Predict, Tribes and Virtual Card halfway
-  through planning a school trip. **One menu constant, exported from
-  `Components/Institution/Sidebar.jsx` and imported by the fan one**, so the
-  two cannot drift.
+- **The menu follows the account, not the page.** A school meets the shared
+  planning surfaces (Budget Calculator, Itineraries, Match Schedule) on fan
+  routes, and `Layouts/FanShell` gives it its own shell and menu
+  (`Components/Institution/menu.js`) there too; without that it found Store,
+  Predict, Tribes and Virtual Card halfway through planning a school trip.
 - `HandlesPostLogin::dashboardRouteFor()` lands an institution on
   `institution.dashboard`.
 - The dashboard leads on **`undeclared`** — plans a partner may already be
@@ -1708,14 +1616,11 @@ dashboard (Sprint 16).
 
 ### Partner-type labels (Sprint 23)
 
-The dashboard header badge, sidebar caption, and public-hub eyebrow all
-adapt to the logged-in partner's `partner_type`. The mapping lives in
-two places (keep them in sync):
+The dashboard header badge and public-hub eyebrow adapt to the logged-in
+partner's `partner_type`:
 
-- `resources/js/Components/Common/DashboardHeader.jsx` — `PARTNER_TYPE_LABEL`
-  map + `resolveRoleLabel(role, base, user)` helper.
-- `resources/js/Components/Partner/Sidebar.jsx` — same map, keyed by
-  `user.partner_type`.
+- `resources/js/Components/Partner/menu.js` — `PARTNER_ROLE_LABEL`, the
+  header badge.
 - `resources/js/Pages/PartnerHub.jsx` — `formatPartnerType()` strips a
   trailing `_partner` before title-casing so the eyebrow
   `Official {type} Partner` doesn't produce `Official Finance Partner Partner`
@@ -1798,7 +1703,7 @@ doesn't block the request on 200 sequential DB inserts.
   so the fan-out actually processes. See **Production queue worker** below
   for a supervisor recipe and its Windows equivalent.
 
-Shape read by `DashboardHeader.jsx`:
+Shape read by `HeaderUserCluster.jsx` (the bell):
 
 ```php
 [
@@ -1819,7 +1724,7 @@ Current notifications:
 - Legacy: `PaymentSuccessNotification`, `LoginAlertNotification`, etc.
 
 `HandleInertiaRequests` exposes `auth.notifications` (last 5) + `auth.unreadNotificationsCount`
-to every page as lazy Inertia props. The bell dropdown in `DashboardHeader.jsx`
+to every page as lazy Inertia props. The bell dropdown in `HeaderUserCluster.jsx`
 reads them directly.
 
 ## Passkey sign-in (WebAuthn)
@@ -2153,13 +2058,13 @@ Broadcast::channel('App.Models.User.{id}', fn ($user, $id) => (int) $user->id ==
 
 That's what Laravel's `Notifiable` trait broadcasts to when a
 notification lists `broadcast` in `via()`, and it's exactly what
-`DashboardHeader.jsx` subscribes to. Add channels here for anything
+`HeaderUserCluster.jsx` subscribes to. Add channels here for anything
 new (`Broadcast::channel('tribe.{id}', …)` for live tribe posts, etc.).
 
 ### Client side
 
 `resources/js/bootstrap.js` wires `window.Echo` lazily — only when
-`VITE_REVERB_APP_KEY` is set on the build. `DashboardHeader.jsx`
+`VITE_REVERB_APP_KEY` is set on the build. `HeaderUserCluster.jsx`
 subscribes on mount and pushes each `notification` payload onto the
 bell dropdown state; a sonner toast fires alongside the bell so the
 user sees the update even when the dropdown is closed.
@@ -2192,26 +2097,15 @@ Hand-written CSS classes live in `resources/css/primitives.css`, tokens
 in `resources/css/design-tokens.css`. Reach for these before writing
 new card / table / list CSS:
 
-- **`.tfe-tile`** — the stat tile with gradient wash + optional icon.
-  Variants: `--red / --rose / --blue / --cyan / --teal / --amber /
-  --violet / --graph`. Layout children: `.tfe-tile__head`,
-  `.tfe-tile__icon`, `.tfe-tile__value`, `.tfe-tile__label`,
-  `.tfe-tile__subtext`. Grid wrapper: `.tfe-stat-grid`.
-- **`.tfe-slab`** — glass content card. Layout: `.tfe-slab__header`,
+- **`.tfe-slab`** — glass content card (public pages; a dashboard page's card
+  is the kit's). Layout: `.tfe-slab__header`,
   `.tfe-slab__title`, `.tfe-slab__title-sub`, `.tfe-slab__body`
   (add `--flush` for zero padding).
 - **`.tfe-pill`** — chip / badge. Variants: `--live / --upcoming /
   --concluded / --pending / --approved / --rejected / --info`.
   Use `a.tfe-pill` when it's a link.
-- **`.tfe-sidebar-nav-item`** — sidebar link (used by AppSidebar). Heading
-  buckets in `menuItems` (`{ heading: 'Content' }`) render as **collapsible
-  groups** (`.tfe-sidebar-group*`, Sprint 50); open state persists per role in
-  localStorage and the active group auto-opens. Items before the first heading
-  stay ungrouped and always visible, so heading-less sidebars (fan/partner)
-  render flat as before.
-- **`.tfe-quick-action`** — Quick Actions grid tile (used by
-  QuickActionsGrid). Wrapper: `.tfe-quick-actions-grid`.
-- **`.tfe-table`** (Sprint 39) — the shared table treatment. Wrap
+- **`.tfe-table`** (Sprint 39) — the table treatment for a table that is not a
+  list of records (those are `RecordsPage`). Wrap
   in `.table-responsive` on mobile. Add `--compact` for
   dashboard-embedded tables.
 - **`.tfe-empty`** (Sprint 39) — empty-state block: circular
@@ -2238,7 +2132,7 @@ new card / table / list CSS:
   from painting login-ish fields white over the dark fill.
 - **`assetPath()`** (Sprint 49, `resources/js/lib/assets.js`) — normalises any
   stored image reference to a root-relative URL. `AccentCard`, `PageHero`,
-  `LandingCard` and `DashboardHero` all run their `src` through it, so a
+  and `LandingCard` all run their `src` through it, so a
   relative path is corrected whoever passes it. See **Image paths** below.
 - **`SettingField`** (Sprint 49, `Components/Admin/SettingField.jsx`) — the ONE
   self-saving SiteSetting editor (text / textarea / url / color / **image**).
@@ -2246,27 +2140,15 @@ new card / table / list CSS:
   declare a setting-input closure inside a page body again — a component
   defined there is a new type every render, so React remounts it and the field
   loses its cursor mid-typing.
-- **`SplitEditorLayout`** (Sprint 51, `Components/Common/SplitEditorLayout.jsx`) —
-  the shared edit-page layout: form on the left, a sticky **live preview** on the
-  right, using the full width (`.tfe-split-grid` 2fr/1fr, `.tfe-split-preview`
-  sticky pane, `.tfe-editor-stack` for the left column). Reach for it on any
-  "edit one thing and watch it update" surface. **Sprint 53 moved that CSS out
-  of the admin-only sheets into primitives**, which is what let the fan +
-  partner account pages adopt it; `.partner-edit-grid` / `.admin-split-preview`
-  / `.admin-editor-stack` remain valid aliases. Passing no `preview` renders a
-  single column rather than a 2/3-width form beside empty space.
-  Tournament edit and the Content CMS (Page Heroes → live `PageHero`, Section
-  Cards → live `LandingCard`) both render through it. For a live-as-you-type
-  preview, pass `SettingField` an `onChange` and resolve
-  `draft ?? saved ?? default` in the preview (image fields update on save).
-  The admin Profile + Settings (Site Identity) forms also use it, with
-  **`IdentityPreview`** (Sprint 52, `Components/Common/IdentityPreview.jsx`,
-  `.tfe-identity*`) — an avatar/name/contact card for the preview pane.
-  **Sprint 53 finished the job**: fan + partner Profile and all three Security
-  pages render through it too, so every account surface on the platform is the
-  same form-left / preview-right shape. (Sprint 52 had left them as-is on the
-  grounds that they were already grids or modal editors — the modal was
-  exactly the problem: you could not see your changes land.)
+- **An editor** is a `DashboardPage` whose form is in the card (or in
+  `sections`) and whose **live preview** is `panel.content`, so what is typed
+  shows beside it: tournament and partner edit, the Content CMS, settings and
+  every profile. For a live-as-you-type preview, pass `SettingField` an
+  `onChange` and resolve `draft ?? saved ?? default`. `IdentityPreview`
+  (avatar, name, contact) is the profiles' preview.
+- **`FormFields`** (`Components/Common/FormFields.jsx`): `FieldGrid` draws a
+  form from a list of fields, `SaveBar` is the card footer's Save with whether
+  anything is unsaved.
 - **`AccountSecurity`** (Sprint 53, `Components/Common/AccountSecurity.jsx`) —
   the ONE account-security surface. `Pages/{Fan,Partner,Admin}/Security.jsx`
   are ten-line wrappers that hand it their role's route names; passkeys use
@@ -2303,17 +2185,6 @@ new card / table / list CSS:
   pushed that page's only Save button into the middle of the layout. A
   `<select>` would not do — the flag is what frames the fan's avatar, so
   picking one has to show the artwork.
-- **`.summary-cards-grid`** — the dashboard tile row, defined ONCE in
-  `fan/dashboard.css` as a wrapping flex row (`flex: 1 1 200px`). It was also
-  redeclared in `fan-dashboard-cards.css` as `repeat(4, 1fr)` plus five
-  breakpoint overrides, and since that sheet loads later it was the rule that
-  actually applied — so a five-tile page dropped its fifth tile into a 240px
-  box beside a screenful of void. Flex needs no breakpoints and lets a
-  leftover tile stretch across the row it lands on (Sprint 56).
-- **`.tfe-card-grid`** (Sprint 56) — equal content columns, `--2` / `--3`,
-  stacking below 992px. `.tfe-split-grid` is the 2fr/1fr editor shape; this
-  is for panels of equal weight (the admin dashboard's charts and activity
-  tables, the fan profile's tribes + activity).
 - **`.tfe-form-grid`** (Sprint 56) — multi-column field rows, `--2` / `--3`,
   collapsing to one column below 768px, with `.tfe-form-field--wide` for a
   field that spans. Prefer it over Bootstrap's `row` / `col-md-*`: those DO
@@ -2326,19 +2197,11 @@ new card / table / list CSS:
   `compact` is NOT that: it shrinks the empty-state control but makes the
   preview *larger* (320px, for the feed composer), which is why the partner
   profile's default silhouette filled half the form.
-- **`.tfe-form-actions--sticky`** (Sprint 56) — the save bar variant that
-  sticks to the bottom of the viewport while a long form scrolls, with a
-  `.tfe-form-actions__note` saying whether anything is unsaved. Reach for it
-  on any form long enough that its submit scrolls out of sight.
 - **`HubPreview`** (moved to `Components/Common/` in Sprint 53) — the live
   partner-hub preview. Used by `/admin/partners/{user}` AND the partner's own
   `/partner/profile`. It imports its own stylesheet, so it looks right
   wherever it is mounted. Accepts `service_tags`/`stats_text` as newline text
   (the admin form) or as arrays (the partner form).
-- **`ListingGrid`** (Sprint 45) — grid is the default view; pass `tableView`
-  to get the Grid/Table toggle. Adopted by Partners, Listing safety, Tickets,
-  Users, Events, Prizes, Announcements, Tribes, Tournaments and Content→Posts.
-  Reach for it instead of hand-rolling a `<table>` or a bespoke card grid.
 - **`.tfe-rank`** (Sprint 48) — circular position chip for standings rows.
   `data-medal="1|2|3"` paints gold / silver / bronze; anything else stays
   neutral glass. Used by the Predict leaderboard and the feed's Trending list.
@@ -2424,7 +2287,7 @@ Every upload platform-wide funnels through **`App\Services\MediaLibraryService`*
   callers persist.
 
 **Admin → Media** (`Admin/MediaController`, `Admin/Media.jsx`) is the gallery:
-multi-upload, ListingGrid of assets, delete. The **`MediaPicker`**
+multi-upload, card view, delete. The **`MediaPicker`**
 (`Components/Common/MediaPicker.jsx`) is the shared "choose from library"
 dialog, wired into `ImageUpload` behind a `gallery` prop and enabled on every
 CMS image field via `SettingField`. Picking an asset saves its URL as a plain
@@ -2486,17 +2349,33 @@ looks different from Tailwind 3. Details and the before/after comparison:
 
 ### The dashboards are on the OKJT kit (kit migration phase 4, Nov 2026)
 
-The institution, partner and admin roles run on the kit's dashboard shell
-(`@okjt/dashboard` `DashboardShell`, through `@okjt/inertia`'s
-`InertiaRouter`). Fans follow. Scope and order: `okjt-kit-migration.md` §8.
+All four roles run on the kit's dashboard shell (`@okjt/dashboard`
+`DashboardShell`, through `@okjt/inertia`'s `InertiaRouter`), and every page is
+on its page layout. What is left: `okjt-kit-migration.md` §8.
 
 **A dashboard page is `Components/Common/DashboardPage`** (Dec 2026), the same
 layout as Najenga's: a short top with the figures beside the title, one card
-that fits the screen (only its body scrolls), filters in the panel beside it,
-and every action on the floating toolbar, including the picked row's.
-`Pages/Admin/Users.jsx` is the list to copy, `Pages/Admin/Dashboard.jsx` the
-overview (`DashboardBlocks`: `DashboardSection`, `QuickActionTiles`,
-`RecordList`). List the page in `KIT_PAGE_PREFIXES`.
+that fits the screen (only its body scrolls), the side panel beside it, and
+every action on the floating toolbar, including the picked row's.
+- **The panel** holds the page's filters or sections (chips on a phone), or a
+  live preview (`panel.content`). A page with none of these gets the shell's
+  (`useDefaultPanel`): its menu group's other pages and the latest activity.
+- **A list of records is `Components/Common/RecordsPage`** on top of it: table,
+  optional card view, filters, search, paging, and the picked record's
+  actions. `Pages/Admin/Users.jsx` is the one to copy.
+- **An overview** is built from `DashboardBlocks` (`DashboardSection`,
+  `QuickActionTiles`, `RecordList`, `FactList`, `Meter`):
+  `Pages/Admin/Dashboard.jsx`. Styles for what goes in the card:
+  `dashboard-blocks.css`.
+- **On a small screen a panel's `content` is a toolbar button** that opens it
+  in a dialog (`contentLabel`, `contentIcon`). The kit opened a sheet over the
+  section just picked. Kit candidate.
+- An editor's edit goes as a POST with `_method: put` (`RecordFormDialog`),
+  since it may carry a file: a plain POST to a PUT route answers 405.
+- Lists search, filter and page on the server; a search over one page of the
+  rows finds nothing on the others.
+- Toasts are at the top: at the bottom they covered the toolbar, the tab bar
+  and a phone dialog's buttons.
 - It shows `flash.success` / `flash.error` as a toast; do not add another.
 - **Bootstrap must stand down in the kit's parts**: the two share 76 class
   names and Bootstrap's are `!important`. `node scripts/scope-bootstrap.mjs`
@@ -2520,16 +2399,13 @@ overview (`DashboardBlocks`: `DashboardSection`, `QuickActionTiles`,
   role = a ten-line `XKitShell` like `InstitutionKitShell`.
 - **The shell follows the ACCOUNT, not the page.** `Layouts/FanShell` is the
   persistent layout of every `Fan/` and `Institution/` page: an institution
-  (`auth.user.account_type`) gets the kit shell on both, so it stays mounted
-  when a school moves from its dashboard to the Budget Calculator; a fan gets
-  `FanLayout`. The kit is lazy-loaded inside it, so a fan never downloads it
-  (`tests/e2e/institution-kit-shell.spec.js` checks).
-- **Still TFE's, inside the kit's frame**: the pages, `PageToolbar` (hero
-  actions portal into it), `PageTransition` (the skeleton during an Inertia
-  visit; the kit's `pageSkeleton` only covers lazy routes), the bell /
-  envelope / account menu (`shell.Notifications`), Back + the role badge
-  (`shell.HeaderStart`), the footer. They move to the kit's page parts page
-  by page.
+  (`auth.user.account_type`) gets its own shell on both, so it stays mounted
+  when a school moves from its dashboard to the Budget Calculator. The kit is
+  lazy-loaded with the shell, so a public page never downloads it.
+- **Still TFE's, inside the kit's frame**: `PageTransition` (the skeleton
+  during an Inertia visit; the kit's `pageSkeleton` only covers lazy routes),
+  the bell / envelope / account menu (`shell.Notifications`), Back + the role
+  badge (`shell.HeaderStart`), the phone footer.
 - **Off**: the kit's collaboration (no `api`), Share, Version history, the
   tour (`headerActions: []`, `ShareModal`/`HistoryDrawer` as `() => null`).
 - **Theme**: `okjt.config.js` → `resources/css/okjt-theme.css`
@@ -2542,19 +2418,18 @@ overview (`DashboardBlocks`: `DashboardSection`, `QuickActionTiles`,
   TFE red.
 - The kit's classes are scanned with `@source` in `app.css`, not the
   config's `content` list (Tailwind skips `node_modules` there).
-- `resources/css/kit-shell.css` fits TFE's pieces into the frame: the page
-  toolbar and `MobileActionBar` above the kit's tab bar (`--okjt-tabbar-h`),
-  the toolbar centred on the kit's sidebar width (`--okjt-sidebar-w`), Back
-  arrow-only and the badge hidden on phones. It also hides the kit's
+- `resources/css/kit-shell.css` fits TFE's pieces into the frame:
+  `MobileActionBar` above the kit's tab bar (`--okjt-tabbar-h`) with the
+  toolbar above it, Back arrow-only and the badge hidden on phones. It also hides the kit's
   current-item dot (red means "new" only on TFE). **Kit candidates**: a shell
   option to leave that dot out; `badge` on a nav item (TFE's activity
   counts; the Messages row has no count in the kit sidebar yet); a
   `pageSkeleton` for router waits (an Inertia visit), not only Suspense.
 
 - **Partners** (`Layouts/PartnerKitShell`, `SHELLS.Partner`): the menu is
-  `partnerMenu(user)` from `Components/Partner/Sidebar.jsx`, the ONE list
+  `partnerMenu(user)` from `Components/Partner/menu.js`, the ONE list
   (a ticketing partner gets Tickets / Sales), and the header badge reads
-  `PARTNER_ROLE_LABEL`. The pages themselves are unchanged so far.
+  `PARTNER_ROLE_LABEL`.
 - **Role accents** are the kit's accent tokens, set per role in
   `kit-shell.css` on `html:has(.tfe-kit-shell[data-role=…])` (amber for
   partners, teal for institutions): on `<html>`, because the kit portals its
@@ -2562,15 +2437,12 @@ overview (`DashboardBlocks`: `DashboardSection`, `QuickActionTiles`,
 - **Kit versions** (Dec 2026): ui 0.16.0, dashboard 0.34.0, laravel-kit 0.51.0.
   Text on a role accent is the kit's `--color-on-accent`, near-black for
   partners and institutions (`kit-shell.css`). Still missing in the kit: the
-  three candidates above.
-- **The institution's own pages use the kit's page parts directly** (move them to `DashboardPage`):
-  `AdminPageLayout` + `AdminPageHero` (+ `AdminSummaryCards` on the
-  dashboard), in the kit's `bold` look for dark dashboards, set once in
-  `KitShell`'s `componentDefaults`. A page passes Font Awesome classes
-  wherever the kit takes an icon (`iconFor`). Pages on the kit layout are
-  listed in `KIT_PAGE_PREFIXES` and do not get TFE's floating toolbar (their
-  actions are in the kit hero). A breadcrumb link is a PATH
-  (`route(name, undefined, false)`): the kit's links go through react-router.
+  candidates above.
+- The kit's `bold` look for dark dashboards is set once, in `KitShell`'s
+  `componentDefaults`. A page passes Font Awesome classes wherever the kit
+  takes an icon (`iconFor`). A breadcrumb link or a toolbar action's `href` is
+  a PATH (`route(name, undefined, false)`): the kit's links go through
+  react-router.
 - The dashboard tone ramp's text steps (`tone-400` up) are at least 58%
   white: the kit draws hints in `tone-400`, and axe fails anything fainter.
 
@@ -2725,17 +2597,14 @@ resources/
     partner/  # partner-only overrides on top of fan CSS
   js/
     Components/
-      Common/  # role-agnostic primitives (StatCard, DashboardHero,
-               #   PoweredByBadge, CapacityBar, TournamentPill,
-               #   TournamentSwitcher, DashboardHeader, HeaderDropdown)
+      Common/  # role-agnostic pieces (DashboardPage, RecordsPage,
+               #   DashboardBlocks, FormFields, TfeModal, StepFlow, …)
       Fan/     # fan-only pieces (PackagePicker, FinanceThisTrip,
                #   ActiveLoanTile, ItineraryMap, MatchCard, …)
-      Admin/   # admin sidebar, toolbar, category card
-      Partner/ # partner sidebar, LoanReviewPanel
+      Admin/ Partner/ Institution/   # each with its menu.js
     Layouts/
-      BaseLayout.jsx     # SidebarProvider + Toaster + CommandMenu
-      RoleLayout.jsx     # factory used by FanLayout/AdminLayout/PartnerLayout
-      FanLayout.jsx AdminLayout.jsx PartnerLayout.jsx InstitutionLayout.jsx
+      KitShell.jsx       # the frame, on the OKJT kit; one XKitShell per role
+      RoleLayout.jsx     # a page's title (FanLayout, AdminLayout, … are it)
     Pages/     # Inertia components, named to match controller returns
               #   ('Fan/Dashboard', 'Admin/Settings', 'Partner/Listings', …)
 
@@ -2786,8 +2655,7 @@ tests/
   `tests/JS/currency.test.mjs` guard fails loudly if the default drifts.
 - Never hard-code a partner label — a `finance_partner` account seeing
   "TRAVEL PARTNER" in the header is embarrassing on demo day. Read from
-  `PARTNER_TYPE_LABEL` in both `DashboardHeader.jsx` and
-  `Partner/Sidebar.jsx` (Sprint 23).
+  `PARTNER_ROLE_LABEL` in `Components/Partner/menu.js` (Sprint 23).
 - Never put stadium images under `public/storage/` — it's gitignored, so they
   look fine locally and 404 on prod. They belong in `public/stadiums/<SET>/`,
   committed (Sprint 44).
@@ -2863,9 +2731,6 @@ tests/
   the dashboard surfaces; text takes `--dv2-muted` (58%). Faint is for
   hairlines and decorative icons. The side panel's labels and times used it
   and failed axe on every admin and fan page at ≥1280px (Nov 2026).
-- Never pass a React element as `DashboardHero`'s `action`. It takes
-  `{ label, icon, onClick }`; an element rendered an empty, unlabelled button
-  in the toolbar. A button passed as a hero CHILD goes to the toolbar as is.
 - Never answer an Inertia POST with `noContent()`/204 — the client has nothing
   to navigate to and silently stays put (Sprint 48, passkey login).
 - Never pin the CSRF token once at module load. Logging in regenerates the
@@ -2877,10 +2742,13 @@ tests/
   landed in 6.1 and render as blank squares.
 - Never maintain `tribes.member_count` / `posts_count` by hand — go through
   `Tribe::syncCounts()` (Sprint 48).
-- Never render a role layout *inside* a page as the only layout. The page's
-  own `<AdminLayout>` wrapper is fine — it stands down to a passthrough — but
-  the mounted shell comes from `app.jsx`'s persistent-layout assignment. Break
-  that and every sidebar click remounts the whole shell again (Sprint 53).
+- Never lay a dashboard page out by hand, or with the kit's
+  `AdminPageLayout` directly. It goes through `DashboardPage`, always with the
+  side panel and its content in the card; two of 65 pages did, before Dec 2026,
+  and a kit update reached those two.
+- Never let anything on a dashboard page be wider than its card, or put a
+  second scroll area in it: a wide table goes in the kit's table or a
+  `.table-responsive`, a grid column is `minmax(min(…,100%),1fr)`.
 - Never fork the security page per role, or hand-roll a shimmer placeholder.
   Use `Components/Common/AccountSecurity` and `Components/Common/Skeleton`.
 - **Never give `.tfe-page` (or any ancestor of page content) `animation-fill-mode:
@@ -2949,8 +2817,7 @@ tests/
   `clip` unless it is genuinely the scroll container. A scroll container that
   never scrolls is what `position: sticky` inside it measures against, so
   every sticky descendant stops sticking — that is how the shell's `<main>`
-  silently disabled the sticky live-preview pane on every SplitEditorLayout
-  page. `overflow-x-clip` + `min-w-0` contains a wide child without becoming
+  once silently disabled every sticky preview pane. `overflow-x-clip` + `min-w-0` contains a wide child without becoming
   one (Sprint 56).
 - Never feed `tournament.teams` to a picker unfiltered. That array is every
   wikilink in Wikipedia's "Qualified teams" **table**, so it carries previous
@@ -2966,9 +2833,9 @@ tests/
   `team_flag_codes` resolved to nothing and silently vanished from the fan's
   team list. Fall back to `Data/countries.js`, which has an ISO code for all
   235 (Sprint 56).
-- Never assume a missing image announces itself. `DashboardHero` lands its
-  `bgImage` as a CSS `background-image`, so a 404 draws no broken-image icon
-  — the hero just loses its backdrop, which is invisible without devtools.
+- Never assume a missing image announces itself. A CSS
+  `background-image` that 404s draws no broken-image icon: the backdrop is
+  just gone, which is invisible without devtools.
   `payments_hero.png` was referenced by the Wallet and Savings Goals heroes
   and had **never been committed**. Both now use `finance_hero.png`, the
   money-themed backdrop the Budget Calculator already uses, and
@@ -3025,9 +2892,6 @@ tests/
   column (Sprint 62).
 - Never let a sign-up form write its own `verification_status`. Self-
   declared verification is not verification (Sprint 62).
-- Never add a `role` a layout can pass without adding its `ROLE_CONFIG`
-  entry in `DashboardHeader.jsx`. The lookup was unguarded and a missing
-  key took the whole header down (Sprint 62).
 - Never import a component's stylesheet only from a role layout. `fan/_shared.css`
   is loaded by the fan/admin/partner shells and by nothing else, so
   `PoweredByBadge` on a PUBLIC page rendered with no flex and no gap —
@@ -3075,8 +2939,8 @@ tests/
   starts_at ASC` puts every undated row FIRST, so the listings with no
   schedule lead a list meant to show what is coming up. `starts_at IS NULL,
   starts_at ASC` (Sprint 60).
-- Never add a `partner_type` without adding its label to BOTH
-  `DashboardHeader.jsx`'s and `Partner/Sidebar.jsx`'s maps AND
+- Never add a `partner_type` without adding its label to
+  `PARTNER_ROLE_LABEL` (`Components/Partner/menu.js`) AND
   `PartnerController::partnerTypes()`. A missing entry falls back to a
   generic "Partner" in the chrome while the directory shows the real name
   (Sprint 59).
@@ -3196,9 +3060,6 @@ tests/
   darkens the scrim for cover cards that carry meta / a CTA, and shows
   their CTA without hover (a phone never hovers). `thumb` is left for the
   admin partner list's logos, with the title kept clear of it (Nov 2026).
-- Never size a stat figure in fixed rem alone. `.tfe-tile` is a size
-  container and its value is `min(2rem, 12cqw)`, so "KES 20,000.00" fits a
-  half-width phone tile (Nov 2026).
 - Never write `repeat(auto-fill|auto-fit, minmax(320px, 1fr))` with a bare
   fixed minimum. A column can never be narrower than its minimum, so on a
   phone (a 288px panel inside page + panel padding) the cards ran off the

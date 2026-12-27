@@ -230,24 +230,12 @@
    ADDITIONAL UTILITIES
    ================================ */
 
-/* Matches Grid */
+/* As many columns as the card has room for (its width depends on the sidebar
+   and the side panel, so a window-width breakpoint cannot tell). */
 .matches-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1.5rem;
-}
-
-/* Response Grid for Matches */
-@media (max-width: 1200px) {
-    .matches-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-}
-
-@media (max-width: 768px) {
-    .matches-grid {
-        grid-template-columns: 1fr;
-    }
+    grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+    gap: 1.25rem;
 }
 
 .match-footer {
@@ -440,9 +428,6 @@
         flex-shrink: 0;
     }
     
-    .matches-grid {
-        grid-template-columns: 1fr;
-    }
     
     /* Tabs Navigation */
     .tab-nav {

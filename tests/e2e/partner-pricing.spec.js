@@ -19,7 +19,7 @@ test.describe('partner seat pricing', () => {
         await expect(save).toBeDisabled();
 
         await cell.fill('275');
-        await expect(page.locator('.tfe-form-actions__note')).toContainText('Unsaved changes');
+        await expect(page.locator('main').getByText('Unsaved changes')).toBeVisible();
         await save.click();
         await expect(page.locator('[data-sonner-toast]')).toContainText('Prices saved.');
         await expect(cell).toHaveValue('275');

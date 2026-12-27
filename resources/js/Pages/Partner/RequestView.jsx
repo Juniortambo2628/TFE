@@ -82,6 +82,8 @@ function TripQuote({ budget }) {
             ] }}
             sectionsTitle="Request"
             panel={{
+                contentLabel: 'The trip',
+                contentIcon: 'fa-suitcase-rolling',
                 content: (
                     <FactList
                         facts={[

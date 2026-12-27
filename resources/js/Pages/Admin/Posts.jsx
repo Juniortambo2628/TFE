@@ -40,7 +40,7 @@ export default function Posts({ posts, counts = {}, filters }) {
                 columns={[
                     { id: 'content', label: 'Post', primary: true, render: (p) => <NameCell name={p.content || 'A picture'} sub={p.author} icon="fa-comment" /> },
                     { id: 'visibility', label: 'Seen by', width: '8rem', render: seenBy },
-                    { id: 'posted', label: 'Posted', width: '12rem', phone: true, render: (p) => formatDateTime(p.created_at) },
+                    { id: 'posted', label: 'Posted', width: '13rem', phone: true, render: (p) => formatDateTime(p.created_at) },
                 ]}
                 record={(p) => ({
                     label: `${p.author}’s post`,

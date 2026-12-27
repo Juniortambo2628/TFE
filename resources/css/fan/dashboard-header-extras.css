@@ -1,6 +1,6 @@
 /**
  * Extends fan-dashboard-header.css with the .dash-* classes the shared
- * DashboardHeader component now uses (they used to be styled inline).
+ * HeaderUserCluster component now uses (they used to be styled inline).
  *
  * Role accent is exposed as --dash-accent on the .dashboard-header
  * element via `data-role`. Every accented surface reads from that var

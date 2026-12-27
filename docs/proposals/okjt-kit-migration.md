@@ -375,28 +375,29 @@ toolbar with every action, including those of the row that is picked. TFE
 keeps its colours, logo and photo. The layout lives in one place
 (`Components/Common/DashboardPage`), so a kit update reaches every page on it.
 
-### Dashboard pages
+### Dashboard pages: done (Dec 2026)
 
-| Step | Pages | Notes |
-|---|---|---|
-| 1. Sample | Admin frame, Dashboard, Users | done, for approval |
-| 2. Admin lists | Partners, Tournaments, Tribes, News, Events, Announcements, Ads, Stories, Media, Listing safety, Messages (11) | the Users pattern; `ListingGrid` pages keep a card view through the toolbar |
-| 3. Admin the rest | Analytics, Content, Settings, Partner edit, Tournament edit, Tribe detail, Profile, Security (8) | editors keep the form / live preview split inside the card |
-| 4. Partners | 12 pages | the seat map and pricing grid keep their content |
-| 5. Schools | 2 pages | on the kit layout already; move their cards into it |
-| 6. Fans | frame + 30 pages | last and largest: the calculator, seat map and feed keep their content; the tournament switcher moves into the kit header |
+Every page of every role is on `DashboardPage`, 66 in all, with the owner's
+two rules: a side panel in the main area on every page, and content that stays
+in its card with only the card scrolling. Lists share `RecordsPage`. The fans'
+frame is the kit's too, so TFE's own is deleted: `BaseLayout`, `AppSidebar`,
+`DashboardHeader`, `DashboardHero`, `PageToolbar`, `SidePanel`, `ListingGrid`,
+`SplitEditorLayout`, and the stylesheets that were theirs. Bootstrap's grid and
+utilities still load on dashboards for what is inside the cards.
 
-Then TFE's old frame goes: `BaseLayout`, `AppSidebar`, `DashboardHeader`'s v2
-half, `PageToolbar`, `SidePanel`, `CommandMenu`, and Bootstrap with them.
+What the kit lacks and TFE works round (kit candidates): the panel's content
+opens over the section just picked on a phone; the theme class arrives after
+the first paint; the current-item dot cannot be left out; no page skeleton for
+router waits.
 
 ### Kit functions
 
 | Function | State |
 |---|---|
-| Header search (⌘K) over pages and records | admin: done. Partners and schools: pages only, records with their step |
+| Header search (⌘K) over pages and records | admin: done. The other roles: pages only |
 | "New" counts in the sidebar | done, from TFE's own `ActivityBadges` |
-| Folding sidebar, phone tabs, toolbar, row actions, filters, paging | come with each page |
-| Bell and account menu | TFE's own inside the kit header; the kit's when the fan role moves, so all roles change once |
+| Folding sidebar, phone tabs, toolbar, row actions, filters, paging | done |
+| Bell and account menu | TFE's own inside the kit header; the kit's once its data can come from TFE's notifications |
 | Who is online, comments, Share, version history | need `okjt/laravel-kit`'s collaboration routes and tables on TFE's server (migrations 1 to 3). A step of its own after the admin pages |
 
 ### Public pages: not on the kit yet

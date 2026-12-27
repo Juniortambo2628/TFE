@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from '@inertiajs/react';
 import { AdminPagination, AdminRecordTable, AdminSummaryCards, useRowSelection } from '@okjt/dashboard';
 import AccentCard from '@/Components/Common/AccentCard';
 import DashboardPage from '@/Components/Common/DashboardPage';
@@ -32,7 +33,7 @@ export function EmptyRecords({ icon = 'fa-inbox', title, body, children }) {
  * @param {string}    label       names the list
  * @param {Array}     rows, {Array} columns   (AdminRecordTable's)
  * @param {Function}  [record]    (row) => { label, actions } for the picked row; an action's href is a PATH
- * @param {Function}  [card]      (row) => AccentCard props; adds the card view
+ * @param {Function}  [card]      (row) => AccentCard props; adds the card view. With an `href` the card is a link instead of a pick
  * @param {'table'|'cards'} [view] the view it opens in
  * @param {object}    [extraView] one more view: { value, icon, label, render }
  * @param {Array}     [figures], {object} [search], {Array} [filters], {Array} [actions]
@@ -83,13 +84,16 @@ export default function RecordsPage({
                     <div className="dash-cards dash-pad">
                         {rows.map((row) => {
                             const id = pick.table.rowId(row);
+                            const shown = card(row);
+                            // A card with an address opens it; the rest are picked.
+                            if (shown.href) return <AccentCard key={id} LinkComponent={Link} {...shown} />;
                             const picked = pick.table.selectedId === id;
                             const toggle = () => pick.table.onSelect(picked ? null : id);
                             return (
                                 <AccentCard
                                     key={id}
                                     LinkComponent="div"
-                                    {...card(row)}
+                                    {...shown}
                                     {...(record && {
                                         role: 'button',
                                         tabIndex: 0,

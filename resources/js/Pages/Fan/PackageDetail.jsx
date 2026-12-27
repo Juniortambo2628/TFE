@@ -24,6 +24,8 @@ export default function PackageDetail({ package: pkg, tournamentSummary, include
                 ] }}
                 sectionsTitle="Package"
                 panel={{
+                    contentLabel: 'Price',
+                    contentIcon: 'fa-tag',
                     content: (
                         <div className="dash-price">
                             <strong>{formatMoney(pkg.base_price, currency)}</strong>

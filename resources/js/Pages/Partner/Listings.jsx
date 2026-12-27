@@ -111,8 +111,8 @@ export default function Listings({ listings = [], tournaments = [], partner_type
                     { id: 'name', label: 'Listing', primary: true, render: (l) => <NameCell name={l.name} sub={details(l)} image={l.hero_image ? assetPath(l.hero_image) : undefined} icon="fa-tags" /> },
                     { id: 'price', label: 'Price', width: '8rem', align: 'right', render: (l) => formatMoney(l.base_price, l.currency) },
                     { id: 'capacity', label: 'Sold', width: '12rem', render: (l) => (l.capacity ? <CapacityBar sold={l.sold_count} capacity={l.capacity} pct={l.availability_pct} /> : 'No limit') },
-                    { id: 'state', label: 'Status', width: '7rem', phone: true, render: (l) => <Pill tone={l.is_active ? 'approved' : 'pending'}>{l.is_active ? 'Published' : 'Hidden'}</Pill> },
-                    { id: 'updated', label: 'Changed', width: '9rem', render: (l) => l.updated_at },
+                    { id: 'state', label: 'Status', width: '8rem', phone: true, render: (l) => <Pill tone={l.is_active ? 'approved' : 'pending'}>{l.is_active ? 'Published' : 'Hidden'}</Pill> },
+                    { id: 'updated', label: 'Changed', width: '8.5rem', render: (l) => l.updated_at },
                 ]}
                 record={(l) => ({
                     label: l.name,

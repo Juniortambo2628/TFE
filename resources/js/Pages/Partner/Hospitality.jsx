@@ -81,7 +81,7 @@ export default function Hospitality({
                     { id: 'name', label: 'Box', primary: true, render: (b) => <NameCell name={b.name} sub={b.order ? `${b.order.buyer} · ${b.order.reference}` : undefined} icon="fa-glass-cheers" /> },
                     { id: 'seats', label: 'Seats', width: '6rem', align: 'right', render: (b) => b.seats },
                     { id: 'price', label: 'Price', width: '9rem', align: 'right', render: (b) => formatMoney(b.price, currency) },
-                    { id: 'status', label: 'Status', width: '10rem', phone: true, render: (b) => <Pill tone={STATUS[b.status].tone}>{STATUS[b.status].label}</Pill> },
+                    { id: 'status', label: 'Status', width: '11rem', phone: true, render: (b) => <Pill tone={STATUS[b.status].tone}>{STATUS[b.status].label}</Pill> },
                 ]}
                 record={(b) => ({
                     label: b.status === 'sold_here' ? `${b.name}: a fan’s order, so it stays as it is` : b.name,

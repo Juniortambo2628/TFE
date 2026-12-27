@@ -189,7 +189,7 @@
     --pill-info-fg:      #60a5fa;
 
     /* Sidebar (Sprint 33 restyle) — pill-shaped items, gradient chip
-       on active. Consumed by AppSidebar. */
+       on active. Consumed by the dashboards' menu. */
     --sidebar-item-radius: 12px;
     --sidebar-item-padding: 10px 14px;
     --sidebar-item-active-bg: linear-gradient(135deg, rgba(220, 20, 60, 0.28), rgba(220, 20, 60, 0.08));

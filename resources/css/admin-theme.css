@@ -165,10 +165,7 @@
     height: 44px;
 }
 
-/* ── Admin → Tournaments (Sprint 49) ────────────────────────────────────
-   The index toolbar and the edit page's sticky preview column. The edit
-   page itself reuses .partner-edit-grid, so the two management surfaces
-   share one layout. */
+/* Admin → Tournaments: what a refresh printed. */
 
 .admin-refresh-output {
     margin: 16px 0 0;

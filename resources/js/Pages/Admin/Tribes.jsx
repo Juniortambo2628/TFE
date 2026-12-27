@@ -13,7 +13,7 @@ const COLUMNS = [
     { id: 'name', label: 'Tribe', primary: true, render: (t) => <NameCell name={t.name} sub={`Started by ${t.creator_name}`} icon="fa-users" /> },
     { id: 'tournament', label: 'Tournament', width: '10rem', render: scope },
     { id: 'privacy', label: 'Joining', width: '7.5rem', render: (t) => privacyLabel(t.privacy) },
-    { id: 'members', label: 'Members', width: '6rem', align: 'right', phone: true, render: (t) => formatNumber(t.member_count) },
+    { id: 'members', label: 'Members', width: '7rem', align: 'right', phone: true, render: (t) => formatNumber(t.member_count) },
     { id: 'created', label: 'Started', width: '8.5rem', render: (t) => t.created_at },
 ];
 

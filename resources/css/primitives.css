@@ -6,59 +6,6 @@
    .tfe-tile / .tfe-slab / .tfe-pill instead of writing new card CSS.
    ========================================================================== */
 
-/* ── Stat tile ────────────────────────────────────────────────────────── */
-
-.tfe-tile {
-    /* Matches the landing tournament card (.tfe-acard): dark glass with a
-       per-variant accent wash instead of a full gradient fill, so summary
-       cards read consistently across the whole platform. */
-    --tile-accent: #e31b23;
-    position: relative;
-    /* The value is sized against the tile (cqw), so a long amount
-       ("KES 20,000.00") shrinks to fit a half-width phone tile. */
-    container-type: inline-size;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    min-height: 132px;
-    padding: var(--tile-padding);
-    border-radius: var(--tile-radius);
-    background: linear-gradient(155deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015));
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: var(--tile-shadow);
-    color: var(--text-primary);
-    overflow: hidden;
-    isolation: isolate;
-    transition: transform var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
-}
-
-/* Accent wash keyed off the variant — same treatment as .tfe-acard::before. */
-.tfe-tile::before {
-    content: '';
-    position: absolute;
-    top: -30%;
-    right: -20%;
-    width: 70%;
-    height: 90%;
-    background: radial-gradient(closest-side, var(--tile-accent), transparent 72%);
-    opacity: 0.22;
-    z-index: -1;
-    pointer-events: none;
-    transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out);
-}
-
-.tfe-tile:hover {
-    transform: translateY(var(--lift-y));
-    box-shadow: var(--tile-shadow-hover);
-    border-color: rgba(255, 255, 255, 0.16);
-}
-
-.tfe-tile:hover::before {
-    opacity: 0.34;
-    transform: scale(1.08);
-}
-
 /* ── Content slab ─────────────────────────────────────────────────────── */
 
 .tfe-slab {
@@ -305,15 +252,6 @@ a.tfe-pill:hover {
 }
 
 /* Grid the tiles live in — auto-fit so anywhere from 2 to 6 works. */
-
-/* ── Stat grid ────────────────────────────────────────────────────────── */
-
-.tfe-stat-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
-    gap: 18px;
-    margin-bottom: 24px;
-}
 
 /* ── Table ───────────────────────────────────────────────────────────── */
 
@@ -899,14 +837,12 @@ select.tfe-select optgroup {
 /* ── Motion respect ──────────────────────────────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
-    .tfe-tile,
     .tfe-btn,
     .tfe-input,
     .tfe-select,
     .tfe-textarea {
         transition: none;
     }
-    .tfe-tile:hover,
     .tfe-btn:hover:not(:disabled) {
         transform: none;
     }
@@ -1677,6 +1613,7 @@ label.tfe-modal-row__title { cursor: pointer; }
    silhouette filled half the form. */
 .tfe-image-upload--avatar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 16px;
 }
@@ -1990,56 +1927,7 @@ label.tfe-modal-row__title { cursor: pointer; }
     border-color: rgba(255, 255, 255, 0.55);
 }
 
-/* ══════════════════════════════════════════════════════════════════════
-   Split editor layout — Sprint 53
-   ══════════════════════════════════════════════════════════════════════
-   Form on the left, sticky live preview on the right. This started life in
-   admin-hub-preview.css / admin-theme.css as `.partner-edit-grid` +
-   `.admin-split-preview`, which meant only the admin surface could use it —
-   those stylesheets are loaded by AdminLayout alone. It lives here now so the
-   fan and partner account pages render through the same SplitEditorLayout
-   component and the same CSS.
-
-   The `.partner-edit-grid` / `.admin-*` names stay valid (they are selector
-   aliases below and still defined in the admin sheets) so nothing that
-   already used them has to change. New code should use `.tfe-split-*`. */
-
-.tfe-split-grid,
-.partner-edit-grid {
-    display: grid;
-    gap: 1.5rem;
-    /* minmax(0, …), not a bare 1fr: a 1fr track never shrinks below its
-       content's min width, so one wide child (a <select> whose longest
-       option is long) pushed the whole page past a phone's screen. */
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-}
-
-@media (min-width: 1100px) {
-    .tfe-split-grid,
-    .partner-edit-grid {
-        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    }
-}
-
-/* `.tfe-split-grid` is `align-items: start`, which makes each column as tall
-   as its own content. A sticky pane then exactly fills its containing block
-   and can never move within it, so the preview scrolled away like any other
-   element. The preview column stretches to the row height instead; the form
-   column keeps start alignment. */
-
-.tfe-split-preview {
-    position: sticky;
-    top: 88px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-}
-
-/* Equal content columns (Sprint 56) — two or three cards abreast, stacking
-   below 992px. `.tfe-split-grid` is the 2fr/1fr editor shape; this is for
-   panels of equal weight, like the admin dashboard's two activity tables or
-   the fan profile's tribes + activity. */
+/* Two equal content columns, stacking below 992px. */
 .tfe-card-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -2051,13 +1939,6 @@ label.tfe-modal-row__title { cursor: pointer; }
     .tfe-card-grid--2 {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-}
-
-/* Left-column slabs stack with breathing room. */
-.tfe-editor-stack {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
 }
 
 /* ══════════════════════════════════════════════════════════════════════
@@ -2098,31 +1979,36 @@ label.tfe-modal-row__title { cursor: pointer; }
     gap: 10px;
 }
 
-/* Hero band — mirrors DashboardHero's proportions so the real hero lands
-   in the same place the placeholder sat. */
-.tfe-skeleton-hero {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding: 28px 30px;
-    margin-bottom: 24px;
-    min-height: 150px;
-    justify-content: center;
-    background: rgb(255 255 255 / 2.5%);
-    border: 1px solid rgb(255 255 255 / 6%);
-    border-radius: 20px;
+/* A dashboard page (DashboardPage's shape): title, one card, side panel. */
+.tfe-skeleton-page {
+    display: grid;
+    gap: 20px;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 24px;
 }
 
-/* Stat tile — sits inside the real .tfe-stat-grid. */
-.tfe-skeleton-tile {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 20px;
-    min-height: 132px;
+.tfe-skeleton-page__top { display: grid; gap: 12px; }
+
+.tfe-skeleton-page__card,
+.tfe-skeleton-page__panel {
+    overflow: hidden;
+    padding: 24px;
     background: rgb(255 255 255 / 2.5%);
     border: 1px solid rgb(255 255 255 / 6%);
     border-radius: 18px;
+}
+
+.tfe-skeleton-page__card { display: grid; align-content: start; gap: 24px; }
+.tfe-skeleton-page__panel { display: none; }
+.tfe-skeleton-form { display: grid; gap: 20px; }
+.tfe-skeleton-form > div { display: grid; gap: 10px; }
+
+@media (min-width: 1024px) {
+    .tfe-skeleton-page { grid-template-columns: minmax(0, 1fr) 280px; }
+    .tfe-skeleton-page__top { grid-column: 1 / -1; }
+    /* The page never outgrows the window, while loading either. */
+    .tfe-skeleton-page__card { height: calc(100dvh - 240px); }
+    .tfe-skeleton-page__panel { display: grid; align-content: start; gap: 24px; }
 }
 
 /* Content card. */
@@ -2141,20 +2027,7 @@ label.tfe-modal-row__title { cursor: pointer; }
     margin-bottom: 20px;
 }
 
-.tfe-skeleton-columns {
-    display: grid;
-    gap: 20px;
-    margin-top: 24px;
-    grid-template-columns: 1fr;
-}
-
-@media (min-width: 992px) {
-    .tfe-skeleton-columns {
-        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    }
-}
-
-/* Card grid — matches the ListingGrid default view. */
+/* Card grid — a list's card view. */
 .tfe-skeleton-cards {
     display: grid;
     gap: 20px;
@@ -2196,7 +2069,7 @@ label.tfe-modal-row__title { cursor: pointer; }
 /* ══════════════════════════════════════════════════════════════════════
    Page transitions — Sprint 53
    ══════════════════════════════════════════════════════════════════════
-   PageTransition (mounted once inside BaseLayout) keys this wrapper on the
+   PageTransition (mounted once inside KitShell) keys this wrapper on the
    Inertia component name, so each route change replays the enter animation
    while the shell around it stays put. */
 
@@ -2264,7 +2137,7 @@ label.tfe-modal-row__title { cursor: pointer; }
    below 768px. */
 .tfe-form-grid {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
 }
 

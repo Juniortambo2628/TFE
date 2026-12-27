@@ -46,9 +46,9 @@ export default function TicketSales({ sales = [] }) {
                 rows={rows}
                 columns={[
                     { id: 'item', label: 'Order', primary: true, render: (s) => <NameCell name={s.match || 'A match'} sub={`${s.item || 'Seats'} · ${s.quantity} ${s.quantity === 1 ? 'seat' : 'seats'}`} icon="fa-ticket-alt" /> },
-                    { id: 'fan', label: 'Fan', width: '10rem', render: (s) => <NameCell name={s.user?.name || '—'} sub={s.user?.email} /> },
+                    { id: 'fan', label: 'Fan', width: '9.5rem', render: (s) => <NameCell name={s.user?.name || '—'} sub={s.user?.email} /> },
                     { id: 'placed', label: 'Placed', width: '8.5rem', render: (s) => <NameCell name={formatDate(s.created_at)} sub={s.reference} /> },
-                    { id: 'total', label: 'Total', width: '8.5rem', align: 'right', render: (s) => <NameCell name={formatMoney(s.total, s.currency)} sub={METHOD_LABELS[s.paid_with] || METHOD_LABELS.card} /> },
+                    { id: 'total', label: 'Total', width: '9.5rem', align: 'right', render: (s) => <NameCell name={formatMoney(s.total, s.currency)} sub={METHOD_LABELS[s.paid_with] || METHOD_LABELS.card} /> },
                     { id: 'status', label: 'Status', width: '9.5rem', phone: true, render: (s) => <Pill tone={REQUEST_TONE[s.status]}>{STATUSES[s.status]?.label || statusLabel(s.status)}</Pill> },
                 ]}
                 empty={{ icon: 'fa-cash-register', title: sales.length ? 'Nothing matches' : 'No orders yet', body: sales.length ? 'Pick “All orders”, or clear the search.' : 'Orders for your matches appear here as fans buy them.' }}

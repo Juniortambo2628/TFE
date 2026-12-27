@@ -9,7 +9,7 @@ import { skeletonVariantFor, DEFAULT_SKELETON_VARIANT } from '../../resources/js
 // route that resolves to the wrong shape makes the real content visibly jump
 // when it lands, which is the whole thing the skeleton exists to avoid.
 
-test('account + edit surfaces get the split-editor shape', () => {
+test('account + edit surfaces get the form shape', () => {
     for (const path of [
         '/fan/profile',
         '/partner/profile',
@@ -21,7 +21,7 @@ test('account + edit surfaces get the split-editor shape', () => {
         '/admin/tournaments/afcon_2027',
         '/admin/partners/12',
     ]) {
-        assert.equal(skeletonVariantFor(path), 'split', path);
+        assert.equal(skeletonVariantFor(path), 'form', path);
     }
 });
 
@@ -61,7 +61,7 @@ test('a full href resolves the same as its path', () => {
 });
 
 test('a query string does not change the match', () => {
-    assert.equal(skeletonVariantFor('/fan/profile?tab=bio'), 'split');
+    assert.equal(skeletonVariantFor('/fan/profile?tab=bio'), 'form');
 });
 
 test('a URL object is accepted', () => {
@@ -75,8 +75,8 @@ test('a missing url is safe', () => {
 });
 
 test('an item route and the list it sits under get different shapes', () => {
-    // /admin/partners is the ListingGrid directory; /admin/partners/7 is the
-    // split editor. The item pattern is listed first, so it wins.
+    // /admin/partners is the directory; /admin/partners/7 is the
+    // form. The item pattern is listed first, so it wins.
     assert.equal(skeletonVariantFor('/admin/partners'), 'cards');
-    assert.equal(skeletonVariantFor('/admin/partners/7'), 'split');
+    assert.equal(skeletonVariantFor('/admin/partners/7'), 'form');
 });

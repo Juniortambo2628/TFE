@@ -43,7 +43,7 @@ export default function CapacityBar({
 
     return (
         <div className={className}>
-            <div className="d-flex justify-content-between text-white-50 small mb-1">
+            <div className="d-flex justify-content-between gap-2 whitespace-normal text-white-50 small mb-1">
                 <span>{formatNumber(sold)} of {formatNumber(capacity)} booked</span>
                 <span className={textClass}>{value}%</span>
             </div>

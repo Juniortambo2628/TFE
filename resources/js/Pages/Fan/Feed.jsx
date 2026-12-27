@@ -53,6 +53,8 @@ export default function Feed({ posts: allPosts, stats, trendingHashtags, feedAds
                         { id: 'trending', label: 'Trending', icon: 'fa-fire' },
                         { id: 'following', label: 'Following', icon: 'fa-user-group' },
                     ],
+                    contentLabel: 'Who to follow',
+                    contentIcon: 'fa-user-plus',
                     content: <Aside people={suggestedUsers} tags={trendingHashtags} />,
                 }}
                 card={{ flush: true }}

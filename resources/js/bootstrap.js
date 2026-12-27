@@ -68,7 +68,7 @@ window.axios.interceptors.response.use(
  *
  * Whichever key is present on the build gets wired. If neither is set
  * (dev, tests, hosts that can't run WebSockets) the whole block short-
- * circuits and window.Echo stays undefined — DashboardHeader guards on
+ * circuits and window.Echo stays undefined — HeaderUserCluster guards on
  * that so live-bell just becomes "fills on page navigation", nothing
  * throws.
  */

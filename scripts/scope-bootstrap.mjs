@@ -21,7 +21,7 @@ const KIT = ['node_modules/@okjt/ui/dist', 'node_modules/@okjt/dashboard/dist'];
 
 /** What the kit draws: pages on its layout, its frame, and what it puts on <body>. */
 const AREAS = [
-    '.tfe-kit-page--kit',
+    '.tfe-kit-page',
     '.admin-sidebar',
     '#header',
     "[aria-label='Tools for this page']",

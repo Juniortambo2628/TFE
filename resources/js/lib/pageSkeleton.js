@@ -3,12 +3,9 @@
  * destination while its Inertia visit is in flight (Sprint 53).
  *
  * A navigation only knows the URL it is heading to, not the component that
- * will answer it, so the variant is matched on the path. The point is that the
- * placeholder has the SAME SHAPE as the page that lands: a hero band, then
- * tiles / cards / a table / a split editor. Getting the shape roughly right is
- * what stops content "jumping" into place; getting it exactly right is not
- * required, and an unmatched path falls through to the generic dashboard
- * shape, which reads fine anywhere.
+ * will answer it, so the variant is matched on the path. Every page has the
+ * same frame (title, one card, side panel); the variant is what is in the
+ * card: a table, cards, a form, or an overview, which is also the fallback.
  *
  * Add a pattern here rather than wiring a skeleton into a page — every
  * dashboard route is covered from this one table.
@@ -19,12 +16,12 @@
 
 /** Ordered: the first pattern whose regex matches the path wins. */
 export const SKELETON_VARIANTS = [
-    // Account / edit surfaces — these render through SplitEditorLayout.
-    [/\/(profile|security|settings|account)(\/|$)/, 'split'],
-    [/\/(edit|create)(\/|$)/, 'split'],
-    [/\/(tournaments|partners)\/[^/]+$/, 'split'],
+    // Account / edit surfaces — a form.
+    [/\/(profile|security|settings|account)(\/|$)/, 'form'],
+    [/\/(edit|create)(\/|$)/, 'form'],
+    [/\/(tournaments|partners)\/[^/]+$/, 'form'],
 
-    // Directory + moderation surfaces — ListingGrid table view / .tfe-table.
+    // Directory + moderation surfaces — a table.
     [/\/(users|messages|communication|approvals|listing-approvals|requests|loans|loan-applications|bookings|tickets|orders)(\/|$)/, 'table'],
 
     // Browse surfaces — card grids.

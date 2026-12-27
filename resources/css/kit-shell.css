@@ -46,23 +46,17 @@
 }
 
 /* Below lg the kit's tab bar is on screen (it publishes its height as
-   --okjt-tabbar-h). TFE's pieces that sit above a tab bar read
-   --tfe-tabbar-h: the page toolbar and a page's own pinned action bar. */
+   --okjt-tabbar-h) and the page ends with the site footer. A page's own
+   pinned action bar (MobileActionBar) sits on the tab bar, and the kit's
+   toolbar on that. */
 @media (max-width: 1023.98px) {
     body:has(.tfe-kit-shell) { --tfe-tabbar-h: var(--okjt-tabbar-h, 0px); }
-    .tfe-kit-shell .tfe-dv2-toolbar {
-        left: auto;
-        right: 12px;
-        width: auto;
-        max-width: calc(100vw - 24px);
-        transform: none;
-        bottom: calc(var(--tfe-tabbar-h, 0px) + 12px);
-    }
-    body:has(.tfe-kit-shell) .tfe-mobile-actionbar { bottom: var(--tfe-tabbar-h, 0px); }
-    body:has(.tfe-kit-shell .tfe-mobile-actionbar) .tfe-dv2-toolbar { bottom: calc(var(--tfe-tabbar-h, 0px) + 84px); }
-    /* The kit leaves room for its tab bar after the page; the footer only
-       needs to clear the toolbar. */
-    .tfe-kit-page { --tfe-bottom-clearance: 72px; }
+    body:has(.tfe-kit-shell) .tfe-mobile-actionbar { bottom: var(--okjt-tabbar-h, 0px); padding-bottom: 10px; }
+    body:has(.tfe-kit-shell):has(.tfe-mobile-actionbar) [aria-label='Tools for this page'] { bottom: calc(var(--okjt-tabbar-h, 0px) + 84px); }
+    /* The kit leaves room for its tab bar after the page; the footer clears
+       the toolbar, which takes two rows on a page with a search, two views
+       and an action. */
+    .tfe-dv2 { --tfe-bottom-clearance: 120px; }
 }
 
 /* The kit marks the current sidebar item with a dot in the accent colour.
@@ -73,19 +67,20 @@
     display: none;
 }
 
-/* Phones: Back, the role badge and the bell do not all fit. On inner pages
-   Back wins (it is arrow-only below 480px, header.css); the badge returns on
-   the dashboard home, where there is no Back. */
+/* Phones: Back, the page title (in the header once it scrolls away), the role
+   badge and the bell do not all fit. The badge shows only on the dashboard
+   home, where there is no Back (arrow-only below 480px, header.css), until
+   the title joins the header. */
 @media (max-width: 639.98px) {
-    .tfe-kit-header-start:has(.tfe-backnav-header) .tfe-kit-badge { display: none; }
-}
-
-/* The page toolbar centres itself on the content column from
-   --sidebar-width; the kit publishes its sidebar's width as --okjt-sidebar-w
-   (on screen from lg; a drawer below it). */
-.tfe-kit-page { --sidebar-width: 0px; }
-@media (min-width: 1024px) {
-    .tfe-kit-page { --sidebar-width: var(--okjt-sidebar-w, 272px); }
+    .tfe-kit-header-start:has(.tfe-backnav-header) .tfe-kit-badge,
+    #header :not(:empty) + .tfe-kit-header-start .tfe-kit-badge { display: none; }
+    /* The tournament is its trophy (the name is the badge's title and the
+       menu's first line). Once the page title joined the header on scroll,
+       the name pushed the account button off the screen. */
+    .tfe-kit-shell #header .fan-tournament-badge__name,
+    .tfe-kit-shell #header .tournament-switcher-label,
+    .tfe-kit-shell #header .tournament-switcher-status { display: none; }
+    .tfe-kit-shell #header .fan-tournament-badge .me-1 { margin-right: 0 !important; }
 }
 
 /* Bootstrap's text colours on TFE's own pages in the shell: its dark body text
@@ -95,10 +90,6 @@
     --bs-body-color-rgb: 242, 242, 243;
     --bs-secondary-color: rgb(255 255 255 / 0.58);
 }
-
-/* Pages already on the kit's page layout have no use for TFE's floating
-   toolbar (it only offered "find" and page navigation there, and sat on
-   the profile's save bar). KitPage leaves it out for them. */
 
 /* Each role's accent (TFE's role colours, as in dashboard-v2.css): the
    kit's accent tokens, so its tab bar, summary-card icons and buttons take

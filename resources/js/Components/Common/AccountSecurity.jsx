@@ -34,7 +34,6 @@ export default function AccountSecurity({
 }) {
     const passwordForm = useForm({ current_password: '', password: '', password_confirmation: '' });
 
-    const [successMessage, setSuccessMessage] = useState('');
     const [errorMessage, setErrorMessage] = useState('');
     const [show2FAModal, setShow2FAModal] = useState(false);
     // Kept here, not read from the flash: a mistyped code answers with an
@@ -71,7 +70,6 @@ export default function AccountSecurity({
             login_notifications: !securitySettings.login_notifications,
         }, {
             preserveScroll: true,
-            onSuccess: () => setSuccessMessage('Preference updated'),
         });
     };
 
@@ -99,7 +97,6 @@ export default function AccountSecurity({
             preserveScroll: true,
             onSuccess: () => {
                 setConfirmDisable2FA(false);
-                setSuccessMessage('Two-factor authentication disabled');
             },
             onError: (errs) => setDisableError(errs.disable_code || errs.code || 'That did not work. Please try again.'),
         });
@@ -166,7 +163,6 @@ export default function AccountSecurity({
                 preserveScroll: true,
                 onSuccess: () => {
                     setIsRegisteringPasskey(false);
-                    setSuccessMessage('Passkey registered successfully! You can now use it to sign in.');
                 },
                 onError: () => {
                     setIsRegisteringPasskey(false);
@@ -194,7 +190,6 @@ export default function AccountSecurity({
             preserveScroll: true,
             onSuccess: () => {
                 setPasskeyToDelete(null);
-                setSuccessMessage('Passkey removed successfully');
             },
         });
     };
@@ -445,13 +440,13 @@ export default function AccountSecurity({
                 )}
             </TfeModal>
 
+            {/* Failures only: what worked is the server's flash, shown as a toast. */}
             <StatusDialog
-                open={!!successMessage || !!errorMessage}
-                onOpenChange={(open) => { if (!open) { setSuccessMessage(''); setErrorMessage(''); } }}
-                type={successMessage ? 'success' : 'error'}
-                title={successMessage ? 'Everything Set!' : 'Oops!'}
-                message={successMessage || errorMessage}
-                onButtonClick={() => { setSuccessMessage(''); setErrorMessage(''); }}
+                open={!!errorMessage}
+                onOpenChange={(open) => !open && setErrorMessage('')}
+                type="error"
+                title="Oops!"
+                message={errorMessage}
             />
 
             {/* Turning it off asks for a code, so an open session is not

@@ -35,7 +35,7 @@ test('the kit pages fit the screen, and Bootstrap leaves their spacing alone', a
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight), { message: path }).toBeLessThanOrEqual(0);
     }
     // The kit's px-5 is 1.25rem; Bootstrap's is 3rem and used to win.
-    const padding = await page.locator('.tfe-kit-page--kit .px-5').first().evaluate((el) => getComputedStyle(el).paddingLeft);
+    const padding = await page.locator('.tfe-kit-page .px-5').first().evaluate((el) => getComputedStyle(el).paddingLeft);
     expect(padding).toBe('20px');
 });
 
