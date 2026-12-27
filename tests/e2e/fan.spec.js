@@ -21,6 +21,8 @@ test.describe('signed-in fan', () => {
         await signIn(page);
         await page.goto('/fan/match-schedule');
         const card = page.locator('.match-card').filter({ has: page.locator('.match-card__plan') }).first();
+        // allInnerTexts does not wait, and the page draws a moment after load.
+        await expect(card).toBeVisible();
         const teams = await card.locator('.team-name').allInnerTexts();
         await card.locator('.match-card__plan').click();
 

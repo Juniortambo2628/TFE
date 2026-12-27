@@ -22,6 +22,7 @@ test('a fan page: the menu, the toolbar, search and the side panel', async ({ pa
     const tools = page.locator(TOOLS);
     await expect(tools.getByRole('link', { name: 'My tickets' })).toBeVisible();
     const cards = page.locator('.ticket-card');
+    await expect(cards.first()).toBeVisible();
     const total = await cards.count();
     expect(total).toBeGreaterThan(0);
     const find = tools.getByPlaceholder('Team, ground or city…');

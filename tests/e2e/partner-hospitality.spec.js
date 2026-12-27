@@ -14,6 +14,7 @@ test.describe('partner hospitality boxes', () => {
         await page.goto('/partner/hospitality');
 
         const rows = page.locator('main tbody tr');
+        await expect(rows.first()).toBeVisible();
         const before = await rows.count();
         const name = `E2E Lounge ${Date.now() % 100000}`;
 
