@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
-import { usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { InertiaRouter } from '@okjt/inertia';
 import { DashboardProvider, DashboardShell } from '@okjt/dashboard';
 import { Toaster } from '@/Components/ui/sonner';
@@ -7,9 +7,9 @@ import Footer from '@/Components/Footer';
 import HeaderBack from '@/Components/Common/HeaderBack';
 import HeaderUserCluster from '@/Components/Common/HeaderUserCluster';
 import PageTransition from '@/Components/Common/PageTransition';
+import PanelActivity from '@/Components/Common/DashboardV2/PanelActivity';
 import PageToolbar from '@/Components/Common/DashboardV2/PageToolbar';
 import { ActiveNavProvider, ToolbarProvider, useActiveNav } from './DashboardV2';
-import { ShellProvider } from './ShellContext';
 import { activeMenuItem, dashboardTabs } from '@/lib/dashboardTabs';
 import { sectionCounts } from '@/lib/activityCounts';
 import { assetPath } from '@/lib/assets';
@@ -92,6 +92,38 @@ function MenuIcon() {
     return <i className="fas fa-bars tfe-kit-fa text-xl text-white/80" aria-hidden="true" />;
 }
 
+/** The part of the menu an item is in: { heading, items }. */
+function menuGroup(menu, item) {
+    let group = { heading: null, items: [] };
+    for (const entry of menu) {
+        if (entry.heading) {
+            if (group.items.includes(item)) break;
+            group = { heading: entry.heading, items: [] };
+        } else group.items.push(entry);
+    }
+    return group;
+}
+
+/**
+ * The side panel of a page that has no filters or sections of its own: the
+ * other pages of its menu group (where the menu has groups), then the next step and the latest activity.
+ * Desktop only; a phone has the tab bar and the bell for these.
+ */
+function useDefaultPanel() {
+    const { item } = useActiveNav();
+    const group = item?.group;
+    return {
+        id: 'tfe-page',
+        title: group?.heading || 'What’s new',
+        icon: group?.heading ? item?.icon : 'fa-bell',
+        desktopOnly: true,
+        items: (group?.heading ? group.items : []).map((it) => ({ id: it.route, label: it.label, icon: it.icon })),
+        activeId: item?.route,
+        onChange: (name) => router.visit(route(name)),
+        content: <PanelActivity />,
+    };
+}
+
 /** A route name as the path the kit matches against (no host). */
 function pathFor(name) {
     try {
@@ -141,7 +173,10 @@ export function tabsFromMenu(menu, tabs) {
 function ActiveNavSync({ menu }) {
     const { url } = usePage();
     const { setItem } = useActiveNav();
-    const active = useMemo(() => activeMenuItem(menu, url), [menu, url]);
+    const active = useMemo(() => {
+        const found = activeMenuItem(menu, url);
+        return found && { ...found, group: menuGroup(menu, found) };
+    }, [menu, url]);
     useEffect(() => { setItem(active || null); }, [active, setItem]);
     return null;
 }
@@ -160,7 +195,7 @@ function RoleBadge({ icon, label }) {
  * get TFE's floating PageToolbar: their actions are in the kit's hero. The
  * other pages in the shell still portal their hero actions into it.
  */
-const KIT_PAGE_PREFIXES = ['Institution/', 'Admin/Dashboard', 'Admin/Users'];
+const KIT_PAGE_PREFIXES = ['Institution/', 'Admin/', 'Partner/', 'Fan/Security'];
 
 /** The page under the kit's frame, with TFE's page styles around it. */
 function KitPage({ role, children }) {
@@ -169,9 +204,7 @@ function KitPage({ role, children }) {
     return (
         <div className={`tfe-dv2 tfe-kit-page${onKitPage ? ' tfe-kit-page--kit' : ''}`} data-dashboard="v2" data-role={role}>
             <div className="tfe-dv2__page">
-                <ShellProvider>
-                    <PageTransition role={role}>{children}</PageTransition>
-                </ShellProvider>
+                <PageTransition role={role}>{children}</PageTransition>
             </div>
             <Footer />
             {!onKitPage && <PageToolbar />}
@@ -185,11 +218,12 @@ function KitPage({ role, children }) {
  * @param {Array}  props.menu        the role's menu constant (INSTITUTION_MENU, …)
  * @param {Array}  props.tabs        the role's tab picks (INSTITUTION_TABS, …)
  * @param {string} props.homeRoute   the role's dashboard route
- * @param {{icon: string, label: string}} props.badge  the header's role badge
+ * @param {{icon: string, label: string}} [props.badge]  the header's role badge
+ * @param {Function} [props.headerTools]  a component before the bell (the fan's tournament)
  * @param {object} [props.search]    the header search's own records ({ find, placeholder }; see the
  *                                   kit's DashboardSearch). Without it: this role's pages.
  */
-export default function KitShell({ role, menu, tabs, homeRoute, badge, search, children }) {
+export default function KitShell({ role, menu, tabs, homeRoute, badge, headerTools: HeaderTools, search, children }) {
     const { auth } = usePage().props;
     const user = auth?.user;
     const homePath = pathFor(homeRoute) || '/';
@@ -199,11 +233,12 @@ export default function KitShell({ role, menu, tabs, homeRoute, badge, search, c
             return <KitHeaderStart homeRoute={homeRoute} badge={badge} />;
         }
         function Notifications() {
-            return <KitHeaderCluster role={role} />;
+            return <KitHeaderCluster role={role} Tools={HeaderTools} />;
         }
         return {
             home: { label: 'Dashboard', path: homePath },
             iconFor,
+            useDefaultPanel,
             // The kit's look for dark dashboards (Najenga's): pages that use
             // AdminPageLayout / AdminPageHero / AdminSummaryCards get it.
             componentDefaults: {
@@ -256,7 +291,7 @@ export default function KitShell({ role, menu, tabs, homeRoute, badge, search, c
                 HistoryDrawer: () => null,
             },
         };
-    }, [role, menu, tabs, homeRoute, homePath, badge, search]);
+    }, [role, menu, tabs, homeRoute, homePath, badge, HeaderTools, search]);
 
     // The sidebar's "new" counts (lib/activityCounts), in the shape of the
     // kit's heartbeat: it asks its `api` on every page change. No request is
@@ -311,12 +346,13 @@ function KitHeaderStart({ homeRoute, badge }) {
 }
 
 /** The bell, envelope and account menu, styled as in TFE's own header. */
-function KitHeaderCluster({ role }) {
+function KitHeaderCluster({ role, Tools }) {
     const { auth } = usePage().props;
     return (
         <div className="tfe-header tfe-header--dashboard tfe-kit-cluster">
             <div className="dashboard-header tfe-dv2-header__cluster" data-role={role}>
                 <div className="dashboard-header-actions">
+                    {Tools && <Tools variant="dashboard" />}
                     <HeaderUserCluster user={auth?.user} role={role} />
                 </div>
             </div>

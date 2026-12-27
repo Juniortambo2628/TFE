@@ -1,320 +1,186 @@
-import React, { useState, useRef } from 'react';
+import React from 'react';
+import { useForm } from '@inertiajs/react';
 import PartnerLayout from '@/Layouts/PartnerLayout';
-import { useForm, Link, router } from '@inertiajs/react';
-import DashboardHero from '@/Components/Common/DashboardHero';
-import { formatMoney } from '@/lib/utils';
-import LoanReviewPanel from '@/Components/Partner/LoanReviewPanel';
+import DashboardPage from '@/Components/Common/DashboardPage';
+import { FactList } from '@/Components/Common/DashboardBlocks';
+import { FieldGrid } from '@/Components/Common/FormFields';
 import MinorsBadge, { SchoolDeclarationPanel } from '@/Components/Common/MinorsBadge';
+import { Figures } from '@/Components/Common/RecordsPage';
+import LoanReviewPanel from '@/Components/Partner/LoanReviewPanel';
+import { formatMoney, statusLabel } from '@/lib/utils';
 
-/**
- * Partner request review — adjust a fan's travel package and approve / modify /
- * reject the quote. Rebuilt on the shared primitives (`DashboardHero` /
- * `tfe-slab` / `tfe-table` / `tfe-pill` / `tfe-btn`) so it matches the Profile
- * and the rest of the partner surfaces, instead of the bespoke
- * `partner-hero-dynamic` / `partner-content-card` / `partner-btn-*` chrome.
- */
-const STATUS_PILL = {
-    approved: 'tfe-pill--approved',
-    modified: 'tfe-pill--pending',
-    rejected: 'tfe-pill--rejected',
-    pending: 'tfe-pill--info',
+const ICONS = {
+    flights: 'fa-plane',
+    hotel: 'fa-hotel',
+    accommodation: 'fa-bed',
+    tickets: 'fa-ticket-alt',
+    transport: 'fa-car',
+    meals: 'fa-utensils',
 };
+const label = (category) => statusLabel(category);
 
+/** One request: a fan's trip to quote, or (a finance partner) a loan to decide. */
 export default function RequestView({ budget, variant = 'travel', loan = null }) {
-    // Sprint 14 — finance-partner variant renders a completely different
-    // panel (approve/reject/disburse a loan), reusing PartnerLayout so
-    // header/sidebar stay consistent.
-    if (variant === 'finance' && loan) {
-        return (
-            <PartnerLayout title="Loan application">
-                <LoanReviewPanel loan={loan} />
-            </PartnerLayout>
-        );
-    }
+    const finance = variant === 'finance' && loan;
+    return (
+        <PartnerLayout title={finance ? loan.reference_id : budget.reference_id}>
+            {finance ? <LoanReviewPanel loan={loan} /> : <TripQuote budget={budget} />}
+        </PartnerLayout>
+    );
+}
 
-    const fileInputRef = useRef(null);
-    const [attachedFile, setAttachedFile] = useState(null);
-
-    const initialBreakdown = budget.partner_breakdown || budget.original_breakdown || {};
-    const breakdownArray = Object.entries(initialBreakdown).map(([category, cost]) => ({
-        category,
-        cost: parseFloat(cost) || 0,
-    }));
-
-    const { data, setData, processing } = useForm({
-        partner_cost: budget.partner_cost || budget.original_cost,
-        partner_breakdown: initialBreakdown,
+function TripQuote({ budget }) {
+    const currency = budget.currency || 'USD';
+    const original = budget.original_breakdown || {};
+    const form = useForm({
+        partner_breakdown: Object.fromEntries(Object.entries(budget.partner_breakdown || original).map(([k, v]) => [k, String(v ?? 0)])),
         partner_notes: budget.partner_notes || '',
-        status: budget.partner_status || 'pending',
         document: null,
     });
+    const { data, setData } = form;
+    const lines = Object.entries(data.partner_breakdown);
+    // A plan with no breakdown keeps its one figure.
+    const total = lines.length
+        ? lines.reduce((sum, [, cost]) => sum + (parseFloat(cost) || 0), 0)
+        : Number(budget.partner_cost || budget.original_cost) || 0;
 
-    const [breakdown, setBreakdown] = useState(breakdownArray);
-
-    const calculateTotal = (items) => items.reduce((sum, item) => sum + (parseFloat(item.cost) || 0), 0);
-
-    const updateBreakdownItem = (index, newCost) => {
-        const updatedBreakdown = [...breakdown];
-        updatedBreakdown[index].cost = parseFloat(newCost) || 0;
-        setBreakdown(updatedBreakdown);
-
-        const breakdownObj = {};
-        updatedBreakdown.forEach((item) => {
-            breakdownObj[item.category] = item.cost;
-        });
-
-        setData({
-            ...data,
-            partner_breakdown: breakdownObj,
-            partner_cost: calculateTotal(updatedBreakdown),
-        });
-    };
-
-    const handleFileChange = (e) => {
-        const file = e.target.files[0];
-        if (file) {
-            setAttachedFile(file);
-            setData('document', file);
-        }
-    };
-
-    const handleSubmit = (status) => {
-        setData('status', status);
-
-        router.post(route('partner.requests.update', budget.id), {
-            ...data,
+    const send = (status) => {
+        form.transform((d) => ({
+            partner_breakdown: Object.fromEntries(Object.entries(d.partner_breakdown).map(([k, v]) => [k, parseFloat(v) || 0])),
+            partner_notes: d.partner_notes,
+            partner_cost: total,
             status,
-            _method: 'PUT',
-        }, {
+            _method: 'put',
+            ...(d.document && { document: d.document }),
+        }));
+        form.post(route('partner.requests.update', budget.id), {
             forceFormData: true,
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => setData('document', null),
         });
     };
 
-    const categoryIcons = {
-        flights: { icon: 'fa-plane', color: '#3b82f6', bg: 'rgba(59, 130, 246, 0.15)' },
-        hotel: { icon: 'fa-hotel', color: '#8b5cf6', bg: 'rgba(139, 92, 246, 0.15)' },
-        accommodation: { icon: 'fa-bed', color: '#8b5cf6', bg: 'rgba(139, 92, 246, 0.15)' },
-        tickets: { icon: 'fa-ticket-alt', color: '#10b981', bg: 'rgba(16, 185, 129, 0.15)' },
-        transport: { icon: 'fa-car', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.15)' },
-        meals: { icon: 'fa-utensils', color: '#ef4444', bg: 'rgba(239, 68, 68, 0.15)' },
-        misc: { icon: 'fa-ellipsis-h', color: '#6b7280', bg: 'rgba(107, 114, 128, 0.15)' },
-        default: { icon: 'fa-tag', color: '#d97706', bg: 'rgba(217, 119, 6, 0.15)' },
-    };
-
-    const getCategoryStyle = (category) => categoryIcons[category.toLowerCase()] || categoryIcons.default;
-
-    const costDiffClass = (diff) =>
-        diff < 0 ? 'cost-diff-negative' : diff > 0 ? 'cost-diff-positive' : 'cost-diff-zero';
-
+    const group = budget.school_group;
     const status = budget.partner_status || 'pending';
 
     return (
-        <PartnerLayout title={`Request ${budget.reference_id}`}>
-            <DashboardHero
-                role="partner"
-                title={budget.reference_id}
-                subtitle="Review and adjust the travel package details."
-                breadcrumbs={[
-                    { label: 'Partner', icon: 'fas fa-home', href: route('partner.dashboard') },
-                    { label: 'Requests', href: route('partner.requests') },
-                    { label: budget.reference_id },
-                ]}
-            >
-                <span className={`tfe-pill tfe-pill--standalone ${STATUS_PILL[status]}`}>
-                    {status === 'pending' ? 'Needs Review' : status}
-                </span>
-                {budget.school_group?.involves_minors && (
-                    <MinorsBadge group={budget.school_group} />
-                )}
-            </DashboardHero>
-
-            {/* The full declaration sits ABOVE the numbers: who warranted the
-                trip and how to reach them matters before what it costs. */}
-            <SchoolDeclarationPanel group={budget.school_group} />
-
-            {/* Summary Cards — Sprint 36 tile primitive */}
-            <div className="tfe-stat-grid">
-                {[
-                    { icon: 'fa-futbol', value: budget.match_ids?.length || 0, label: 'Matches',       variant: 'blue' },
-                    { icon: 'fa-bed',    value: budget.nights || 0,           label: 'Nights',        variant: 'violet' },
-                    { icon: 'fa-star',   value: budget.accommodation_level,   label: 'Accommodation', variant: 'teal', capitalize: true },
-                    { icon: 'fa-plane',  value: budget.flight_class,          label: 'Flight Class',  variant: 'amber', capitalize: true },
-                ].map((t, i) => (
-                    <div key={i} className={`tfe-tile tfe-tile--${t.variant}`}>
-                        <div className="tfe-tile__head">
-                            <div className="tfe-tile__icon"><i className={`fas ${t.icon}`} /></div>
+        <DashboardPage
+            hero={{
+                title: budget.reference_id,
+                subtitle: status === 'pending' ? 'Waiting for your quote.' : `${statusLabel(status)}. You can still change it.`,
+                breadcrumbs: [{ label: 'Requests', href: route('partner.requests', undefined, false) }, { label: budget.reference_id }],
+            }}
+            summary={<Figures items={[
+                { label: 'Their estimate', value: formatMoney(budget.original_cost, currency) },
+                { label: 'Your quote', value: formatMoney(total, currency) },
+            ]} />}
+            toolbar={{ actions: [
+                { id: 'approve', label: 'Approve quote', icon: 'fa-check', variant: 'primary', disabled: form.processing, onClick: () => send('approved') },
+                { id: 'save', label: 'Send changed quote', icon: 'fa-pen', disabled: form.processing, onClick: () => send('modified') },
+                { id: 'reject', label: 'Decline', icon: 'fa-ban', variant: 'danger', disabled: form.processing, onClick: () => send('rejected') },
+            ] }}
+            sectionsTitle="Request"
+            panel={{
+                content: (
+                    <FactList
+                        facts={[
+                            ['Matches', budget.match_ids?.length || 0],
+                            ['Nights', budget.nights || 0],
+                            ['Stay', budget.accommodation_level && statusLabel(budget.accommodation_level)],
+                            ['Flights', budget.flight_class && statusLabel(budget.flight_class)],
+                        ]}
+                    />
+                ),
+            }}
+            sections={[
+                {
+                    id: 'quote',
+                    label: 'Quote',
+                    icon: 'fa-calculator',
+                    description: 'Change a price and the total follows.',
+                    flush: true,
+                    render: () => (
+                        <div className="table-responsive" tabIndex={0} role="region" aria-label="Quote">
+                            <table className="tfe-table">
+                                <thead>
+                                    <tr><th scope="col">Item</th><th scope="col">Estimate</th><th scope="col">Your price ({currency})</th><th scope="col">Difference</th></tr>
+                                </thead>
+                                <tbody>
+                                    {lines.map(([category, cost]) => {
+                                        const diff = (parseFloat(cost) || 0) - (Number(original[category]) || 0);
+                                        return (
+                                            <tr key={category}>
+                                                <th scope="row"><i className={`fas ${ICONS[category.toLowerCase()] || 'fa-tag'} me-2`} aria-hidden="true" />{label(category)}</th>
+                                                <td>{formatMoney(original[category] || 0, currency)}</td>
+                                                <td>
+                                                    <input
+                                                        type="number"
+                                                        min="0"
+                                                        step="0.01"
+                                                        className="tfe-input tfe-input--sm"
+                                                        aria-label={`Your price for ${label(category)}`}
+                                                        value={cost}
+                                                        onChange={(e) => setData('partner_breakdown', { ...data.partner_breakdown, [category]: e.target.value })}
+                                                    />
+                                                </td>
+                                                <td>{diff === 0 ? '—' : `${diff > 0 ? '+' : ''}${formatMoney(diff, currency)}`}</td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <th scope="row">Total</th>
+                                        <td>{formatMoney(budget.original_cost, currency)}</td>
+                                        <td colSpan={2}><strong>{formatMoney(total, currency)}</strong></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
                         </div>
-                        <div
-                            className="tfe-tile__value"
-                            style={t.capitalize ? { textTransform: 'capitalize' } : undefined}
-                        >
-                            {t.value}
-                        </div>
-                        <div className="tfe-tile__label">{t.label}</div>
-                    </div>
-                ))}
-            </div>
-
-            {/* Cost Breakdown */}
-            <section className="tfe-slab mt-4">
-                <div className="tfe-slab__header">
-                    <h3 className="tfe-slab__title"><i className="fas fa-calculator me-2" /> Cost Breakdown</h3>
-                    <span className="tfe-slab__title-sub">
-                        Original Estimate: {formatMoney(budget.original_cost)}
-                    </span>
-                </div>
-                <div className="tfe-slab__body tfe-slab__body--flush">
-                    <div className="table-responsive" tabIndex={0} role="region" aria-label="Cost breakdown">
-                        <table className="tfe-table cost-breakdown-table">
-                            <thead>
-                                <tr>
-                                    <th>Category</th>
-                                    <th>Original Cost</th>
-                                    <th>Your Quote</th>
-                                    <th>Difference</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {breakdown.map((item, index) => {
-                                    const style = getCategoryStyle(item.category);
-                                    const originalCost = budget.original_breakdown?.[item.category] || 0;
-                                    const difference = item.cost - originalCost;
-
-                                    return (
-                                        <tr key={index}>
-                                            <td>
-                                                <div className="category-name">
-                                                    <div className="category-icon" style={{ background: style.bg, color: style.color }}>
-                                                        <i className={`fas ${style.icon}`}></i>
-                                                    </div>
-                                                    <span className="category-label">{item.category.replace(/_/g, ' ')}</span>
-                                                </div>
-                                            </td>
-                                            <td className="dash-text-muted">{formatMoney(originalCost)}</td>
-                                            <td>
-                                                <input
-                                                    type="number"
-                                                    aria-label={`Your quote for ${item.category.replace(/_/g, ' ')}`}
-                                                    className="tfe-input tfe-input--sm cost-input"
-                                                    value={item.cost}
-                                                    onChange={(e) => updateBreakdownItem(index, e.target.value)}
-                                                />
-                                            </td>
-                                            <td className={costDiffClass(difference)}>
-                                                {difference === 0 ? '—' : (difference > 0 ? '+' : '') + formatMoney(difference)}
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
-                            </tbody>
-                        </table>
-                    </div>
-                    <div className="cost-total-row">
-                        <span className="total-label">
-                            <i className="fas fa-coins"></i>
-                            Total Partner Quote
-                        </span>
-                        <span className="total-value">{formatMoney(calculateTotal(breakdown))}</span>
-                    </div>
-                </div>
-            </section>
-
-            {/* Notes & Documents */}
-            <div className="dash-form-grid mt-4">
-                <section className="tfe-slab">
-                    <div className="tfe-slab__header">
-                        <h3 className="tfe-slab__title"><i className="fas fa-sticky-note me-2" /> Notes &amp; Comments</h3>
-                    </div>
-                    <div className="tfe-slab__body">
-                        <textarea
-                            className="tfe-textarea"
-                            aria-label="Notes and comments"
-                            rows={5}
-                            placeholder="Add notes for the fan about pricing, inclusions, special offers, or any important details…"
-                            value={data.partner_notes}
-                            onChange={(e) => setData('partner_notes', e.target.value)}
-                        ></textarea>
-                    </div>
-                </section>
-
-                <section className="tfe-slab">
-                    <div className="tfe-slab__header">
-                        <h3 className="tfe-slab__title"><i className="fas fa-paperclip me-2" /> Attach Document</h3>
-                    </div>
-                    <div className="tfe-slab__body">
-                        {budget.document_url && (
-                            <p className="mb-3">
-                                <a href={budget.document_url} className="tfe-btn tfe-btn--sm" download>
-                                    <i className="fas fa-file-arrow-down me-2" aria-hidden="true"></i>
-                                    Current document
+                    ),
+                },
+                {
+                    id: 'notes',
+                    label: 'Note and document',
+                    icon: 'fa-paperclip',
+                    description: 'Sent to the fan with the quote.',
+                    render: () => (
+                        <>
+                            <FieldGrid
+                                form={form}
+                                prefix="quote"
+                                fields={[
+                                    { name: 'partner_notes', label: 'Note for the fan', type: 'textarea', rows: 6, wide: true, placeholder: 'What is included, special offers, anything they should know.' },
+                                    {
+                                        name: 'document',
+                                        label: 'Document',
+                                        type: 'file',
+                                        wide: true,
+                                        accept: '.pdf,.doc,.docx,.jpg,.jpeg,.png',
+                                        help: data.document ? `${data.document.name} goes with the quote.` : 'PDF, Word or a picture, up to 5MB.',
+                                    },
+                                ]}
+                            />
+                            {budget.document_url && (
+                                <a href={budget.document_url} className="tfe-btn mt-3" download>
+                                    <i className="fas fa-file-arrow-down" aria-hidden="true" /> Open the current document
                                 </a>
-                            </p>
-                        )}
-                        <input
-                            type="file"
-                            ref={fileInputRef}
-                            onChange={handleFileChange}
-                            className="hidden-file-input"
-                            aria-label="Document to attach"
-                            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                        />
-                        <div
-                            className="document-upload-zone"
-                            role="button"
-                            tabIndex={0}
-                            onClick={() => fileInputRef.current?.click()}
-                            onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                    e.preventDefault();
-                                    fileInputRef.current?.click();
-                                }
-                            }}
-                        >
-                            {attachedFile ? (
-                                <>
-                                    <i className="fas fa-file-alt accent-success"></i>
-                                    <p className="dash-text-primary dash-fw-medium">{attachedFile.name}</p>
-                                    <p className="dash-text-muted dash-text-sm">Click to change file</p>
-                                </>
-                            ) : (
-                                <>
-                                    <i className="fas fa-cloud-upload-alt"></i>
-                                    <p>Drag and drop or click to upload</p>
-                                    <p className="dash-text-sm">PDF, DOC, DOCX, JPG, PNG</p>
-                                </>
                             )}
-                        </div>
-                    </div>
-                </section>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="tfe-form-actions mt-4">
-                <button
-                    className="tfe-btn tfe-btn--filled"
-                    disabled={processing}
-                    onClick={() => handleSubmit('approved')}
-                >
-                    <i className="fas fa-check-circle me-2"></i>
-                    Approve Quote
-                </button>
-                <button
-                    className="tfe-btn"
-                    disabled={processing}
-                    onClick={() => handleSubmit('modified')}
-                >
-                    <i className="fas fa-save me-2"></i>
-                    Save Changes
-                </button>
-                <button
-                    className="tfe-btn"
-                    disabled={processing}
-                    onClick={() => handleSubmit('rejected')}
-                >
-                    <i className="fas fa-times-circle me-2"></i>
-                    Reject Request
-                </button>
-            </div>
-        </PartnerLayout>
+                        </>
+                    ),
+                },
+                group && {
+                    id: 'group',
+                    label: 'School group',
+                    icon: 'fa-school',
+                    description: 'Who declared this group, and who is travelling.',
+                    render: () => <SchoolDeclarationPanel group={group} />,
+                },
+            ].filter(Boolean)}
+        >
+            {/* On every section: minors on a trip must never be a click away. */}
+            {group?.involves_minors && <MinorsBadge group={group} />}
+        </DashboardPage>
     );
 }

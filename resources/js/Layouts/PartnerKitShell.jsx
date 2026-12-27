@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { usePage } from '@inertiajs/react';
 import KitShell from './KitShell';
-import { PARTNER_ROLE_LABEL, PARTNER_TABS, partnerMenu } from '@/Components/Partner/Sidebar';
+import { PARTNER_ROLE_LABEL, PARTNER_TABS, partnerMenu } from '@/Components/Partner/menu';
 import '../../css/partner/dashboard.css';
 
 /**

@@ -1,265 +1,115 @@
 import React, { useState } from 'react';
-import { Link, router } from '@inertiajs/react';
 import InstitutionLayout from '@/Layouts/InstitutionLayout';
-import { AdminPageHero, AdminPageLayout, AdminSummaryCards } from '@okjt/dashboard';
-import ContentCard from '@/Components/Common/ContentCard';
 import ConfirmationDialog from '@/Components/ConfirmationDialog';
 import MinorsBadge from '@/Components/Common/MinorsBadge';
+import RecordsPage, { NameCell, Pill } from '@/Components/Common/RecordsPage';
 import SchoolGroupWizard from '@/Components/Fan/SchoolGroupWizard';
-import { formatMoney } from '@/lib/utils';
+import { router } from '@inertiajs/react';
+import { formatMoney, formatNumber } from '@/lib/utils';
+
+const BOXES = {
+    all: () => true,
+    undeclared: (t) => !t.school_group,
+    declared: (t) => !!t.school_group,
+};
 
 /**
- * The group dashboard (Sprint 62).
- *
- * A school's questions are not a fan's. It does not want a Predict streak
- * and a shopping basket; it wants to know how many young people it is
- * accountable for on this platform, and which of its trips a partner is
- * looking at without a declaration behind it.
- *
- * The undeclared count leads for that reason. A plan already sitting in a
- * partner's queue with no declaration is the exact window the declaration
- * model exists to close, so it is a called-out panel rather than a number
- * somebody has to go and derive.
+ * The group dashboard (Sprint 62): how many young people the institution
+ * answers for on TFE, and which of its trips a partner is looking at with no
+ * declaration behind them. Those come first: it is the gap the declaration
+ * exists to close.
  */
 export default function InstitutionDashboard({ institution, trips = [], stats }) {
+    const [box, setBox] = useState(stats.undeclared > 0 ? 'undeclared' : 'all');
     const [declareFor, setDeclareFor] = useState(null);
     const [withdrawFrom, setWithdrawFrom] = useState(null);
-
-    const undeclared = trips.filter((t) => !t.school_group);
-    const declared = trips.filter((t) => t.school_group);
-
-    const handleWithdraw = () => {
-        if (!withdrawFrom) return;
-        router.delete(route('fan.budgets.school-group.destroy', withdrawFrom), {
-            preserveScroll: true,
-            onSuccess: () => setWithdrawFrom(null),
-        });
-    };
+    const plan = () => router.visit(route('fan.budget-calculator'));
 
     return (
         <InstitutionLayout title="Group Dashboard">
-            <AdminPageLayout
-                hero={
-                    <AdminPageHero
-                        title={institution?.institution_name || 'Your institution'}
-                        subtitle={[institution?.type_label, institution?.location].filter(Boolean).join(' · ')
-                            || 'Plan and declare group trips in one place.'}
-                        breadcrumbs={[{ label: 'Group Dashboard' }]}
-                        actions={
-                            <Link href={route('fan.budget-calculator')} className="tfe-btn tfe-btn--filled tfe-btn--sm">
-                                <i className="fas fa-plus"></i> Plan a trip
-                            </Link>
-                        }
-                    />
-                }
-                summary={
-                    <AdminSummaryCards columns={5} stackOnPhones cards={summaryCards(stats)} />
-                }
+            <RecordsPage
+                hero={{
+                    title: institution?.institution_name || 'Your institution',
+                    subtitle: [institution?.type_label, institution?.location].filter(Boolean).join(' · ')
+                        || 'Plan and declare group trips in one place.',
+                    breadcrumbs: [{ label: 'Group Dashboard' }],
+                }}
+                label="Group trips"
+                figures={[
+                    { label: 'Awaiting declaration', value: stats.undeclared, hint: stats.undeclared > 0 ? 'A partner may be quoting' : undefined },
+                    { label: 'Travellers under 18', value: formatNumber(stats.minors), hint: `${formatNumber(stats.adults)} adults` },
+                    { label: 'Awaiting partner', value: stats.awaiting_partner },
+                ]}
+                panel={{
+                    id: 'trips',
+                    title: 'Group trips',
+                    icon: 'fa-route',
+                    items: [
+                        { id: 'undeclared', label: 'Need a declaration', icon: 'fa-triangle-exclamation', count: stats.undeclared },
+                        { id: 'declared', label: 'Declared', icon: 'fa-file-signature', count: stats.declared },
+                        { id: 'all', label: 'All trips', icon: 'fa-route', count: stats.trips },
+                    ],
+                    activeId: box,
+                    onChange: setBox,
+                    // Stated, never assumed: an account that could call
+                    // itself verified would make the word mean nothing.
+                    footer: institution && !institution.is_verified
+                        ? 'You can plan and declare now. TFE verifies your institution before a group booking is confirmed; a registration number on your institution page speeds that up.'
+                        : undefined,
+                }}
+                cardDescription={box === 'undeclared'
+                    ? 'A partner sees a trip as soon as it is saved. Until you declare, it says nothing about the group or its minors.'
+                    : undefined}
+                actions={[{ id: 'plan', label: 'Plan a trip', icon: 'fa-plus', variant: 'primary', onClick: plan }]}
+                rows={trips.filter(BOXES[box])}
+                columns={[
+                    { id: 'trip', label: 'Trip', primary: true, render: (t) => <NameCell name={t.name} sub={`${t.reference_id} · ${formatMoney(t.total_cost, t.currency)}`} icon="fa-route" /> },
+                    {
+                        id: 'party',
+                        label: 'Travelling party',
+                        width: '13rem',
+                        phone: true,
+                        render: (t) => (t.school_group ? (
+                            <span className="dash-stack">
+                                <span>{t.school_group.party_summary}</span>
+                                <MinorsBadge group={t.school_group} compact />
+                                {!t.school_group.is_complete && <span className="tfe-form-error">Incomplete</span>}
+                            </span>
+                        ) : <Pill tone="pending">Not declared</Pill>),
+                    },
+                    { id: 'official', label: 'Declared by', width: '11rem', render: (t) => (t.school_group ? <NameCell name={t.school_group.official_name} sub={t.school_group.declared_at} /> : '—') },
+                    { id: 'partner', label: 'Partner', width: '7rem', render: (t) => <Pill tone={t.status === 'approved' ? 'approved' : 'pending'}>{t.status === 'approved' ? 'Quoted' : 'Waiting'}</Pill> },
+                ]}
+                record={(t) => ({
+                    label: t.name,
+                    actions: [
+                        { id: 'declare', label: t.school_group ? 'Amend declaration' : 'Declare group', icon: 'fa-file-signature', variant: 'primary', onClick: () => setDeclareFor(t) },
+                        { id: 'withdraw', label: 'Withdraw declaration', icon: 'fa-trash', variant: 'danger', hidden: !t.school_group, onClick: () => setWithdrawFrom(t) },
+                    ],
+                })}
+                empty={{
+                    icon: 'fa-school',
+                    title: box === 'undeclared' && trips.length ? 'Every trip is declared' : 'No trips here',
+                    body: 'Plan a trip from the toolbar, then declare who is travelling.',
+                }}
             >
-                {/* Verification is stated, never assumed. An account that
-                    could present itself as verified on self-declaration is an
-                    account whose verification means nothing. */}
-                {institution && !institution.is_verified && (
-                    <div className="tfe-slab mt-4">
-                        <div className="tfe-slab__body d-flex flex-wrap align-items-center gap-3">
-                            <span className="tfe-pill tfe-pill--pending">
-                                <i className="fas fa-clock"></i> Verification {institution.verification_status}
-                            </span>
-                            <span className="text-white-50">
-                                You can plan and declare trips now. TFE verifies your institution before a
-                                group booking is confirmed — add a registration number on your{' '}
-                                <Link href={route('institution.profile')} className="text-white">institution page</Link>{' '}
-                                to speed that up.
-                            </span>
-                        </div>
-                    </div>
-                )}
-
-                {undeclared.length > 0 && (
-                    <div className="mt-4">
-                        <ContentCard
-                            title="These trips need a declaration"
-                            subtitle="A partner sees the request as soon as it is saved. Until you declare, it carries no group details and no minors flag."
-                        >
-                            <div className="d-flex flex-column gap-2">
-                                {undeclared.map((trip) => (
-                                    <div key={trip.id} className="inst-row">
-                                        <div>
-                                            <div className="inst-row__ref">{trip.reference_id}</div>
-                                            <strong className="text-white">{trip.name}</strong>
-                                            <div className="text-white-50 small">
-                                                {formatMoney(trip.total_cost, trip.currency)} · saved {trip.created_at}
-                                            </div>
-                                        </div>
-                                        <button
-                                            type="button"
-                                            className="tfe-btn tfe-btn--filled tfe-btn--sm"
-                                            onClick={() => setDeclareFor(trip)}
-                                        >
-                                            <i className="fas fa-file-signature"></i> Declare group
-                                        </button>
-                                    </div>
-                                ))}
-                            </div>
-                        </ContentCard>
-                    </div>
-                )}
-
-                <div className="mt-4">
-                    <ContentCard
-                        title="Declared group trips"
-                        subtitle="What each travel partner sees on your request."
-                        action={
-                            <Link href={route('fan.budget-calculator')} className="tfe-btn tfe-btn--sm">
-                                <i className="fas fa-plus"></i> Plan a trip
-                            </Link>
-                        }
-                    >
-                        {declared.length === 0 ? (
-                            <div className="tfe-empty tfe-empty--inline">
-                                <div className="tfe-empty__icon"><i className="fas fa-school"></i></div>
-                                <div className="tfe-empty__title">No declarations yet</div>
-                                <div className="tfe-empty__body">
-                                    Plan a trip in the calculator, then declare your travelling party against it.
-                                </div>
-                                <Link href={route('fan.budget-calculator')} className="tfe-btn tfe-btn--filled tfe-empty__action">
-                                    Open the trip planner
-                                </Link>
-                            </div>
-                        ) : (
-                            <div className="table-responsive" tabIndex={0} role="region" aria-label="Declared group trips">
-                                <table className="tfe-table tfe-table--compact">
-                                    <thead>
-                                        <tr>
-                                            <th>Trip</th>
-                                            <th>Travelling party</th>
-                                            <th>Declared by</th>
-                                            <th>Partner</th>
-                                            <th></th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {declared.map((trip) => (
-                                            <tr key={trip.id}>
-                                                <td>
-                                                    <div className="inst-row__ref">{trip.reference_id}</div>
-                                                    <strong className="text-white">{trip.name}</strong>
-                                                    <div className="text-white-50 small">
-                                                        {formatMoney(trip.total_cost, trip.currency)}
-                                                    </div>
-                                                </td>
-                                                <td>
-                                                    <div className="d-flex flex-column gap-2 align-items-start">
-                                                        <span className="text-white">{trip.school_group.party_summary}</span>
-                                                        <MinorsBadge group={trip.school_group} compact />
-                                                        {!trip.school_group.is_complete && (
-                                                            <span className="tfe-form-error">Incomplete declaration</span>
-                                                        )}
-                                                    </div>
-                                                </td>
-                                                <td>
-                                                    <span className="text-white">{trip.school_group.official_name}</span>
-                                                    <div className="text-white-50 small">{trip.school_group.official_role}</div>
-                                                    <div className="text-white-50 small">{trip.school_group.declared_at}</div>
-                                                </td>
-                                                <td>
-                                                    <span className={`tfe-pill tfe-pill--${trip.status === 'approved' ? 'approved' : 'pending'}`}>
-                                                        {trip.status === 'approved' ? 'Quoted' : 'Pending'}
-                                                    </span>
-                                                </td>
-                                                <td>
-                                                    <div className="d-flex gap-2 justify-content-end">
-                                                        <button
-                                                            type="button"
-                                                            className="tfe-btn tfe-btn--sm"
-                                                            onClick={() => setDeclareFor(trip)}
-                                                        >
-                                                            Amend
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            className="tfe-btn tfe-btn--sm tfe-btn--icon"
-                                                            title="Withdraw the declaration"
-                                                            aria-label="Withdraw the declaration"
-                                                            onClick={() => setWithdrawFrom(trip.id)}
-                                                        >
-                                                            <i className="fas fa-trash"></i>
-                                                        </button>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        )}
-                    </ContentCard>
-                </div>
-
-                {/* Mounted conditionally and keyed: useForm reads its initial
-                    values on FIRST mount only (Sprint 57). */}
+                {/* Keyed: useForm reads its values on first mount only (Sprint 57). */}
                 {declareFor && (
-                    <SchoolGroupWizard
-                        key={declareFor.id}
-                        open
-                        itinerary={declareFor}
-                        institution={institution}
-                        onClose={() => setDeclareFor(null)}
-                    />
+                    <SchoolGroupWizard key={declareFor.id} open itinerary={declareFor} institution={institution} onClose={() => setDeclareFor(null)} />
                 )}
-
                 <ConfirmationDialog
                     open={!!withdrawFrom}
                     onOpenChange={(open) => !open && setWithdrawFrom(null)}
                     title="Withdraw this declaration?"
                     description="The travel partner will stop seeing that this is a group trip, including the minors flag. Withdraw it only if the declaration was made on the wrong plan."
-                    onConfirm={handleWithdraw}
                     confirmText="Withdraw declaration"
+                    onConfirm={() => router.delete(route('fan.budgets.school-group.destroy', withdrawFrom.id), {
+                        preserveScroll: true,
+                        preserveState: true,
+                        onSuccess: () => setWithdrawFrom(null),
+                    })}
                 />
-            </AdminPageLayout>
-
-            <style>{`
-                .inst-row {
-                    display: flex;
-                    flex-wrap: wrap;
-                    justify-content: space-between;
-                    align-items: center;
-                    gap: 12px;
-                    padding: 14px 16px;
-                    border: 1px solid rgba(255, 255, 255, 0.08);
-                    border-radius: 12px;
-                    background: rgba(255, 255, 255, 0.03);
-                }
-                .inst-row__ref {
-                    color: rgba(255, 255, 255, 0.5);
-                    font-size: 0.68rem;
-                    letter-spacing: 0.08em;
-                    text-transform: uppercase;
-                    font-weight: 600;
-                }
-            `}</style>
+            </RecordsPage>
         </InstitutionLayout>
     );
-}
-
-/**
- * The summary row (the kit's AdminSummaryCards). "Awaiting declaration"
- * leads the attention: a partner may already be quoting those plans.
- * "All trips declared" is only said when there are trips; for an
- * institution with none it would be a claim about nothing, the same small
- * untruth as an "0 minors" chip on a solo trip.
- */
-function summaryCards(stats) {
-    return [
-        { label: 'Group trips', value: stats.trips, icon: 'fas fa-route' },
-        { label: 'Declared', value: stats.declared, icon: 'fas fa-file-signature' },
-        {
-            label: 'Awaiting declaration',
-            value: stats.undeclared,
-            icon: 'fas fa-triangle-exclamation',
-            hint: stats.undeclared > 0 ? 'A partner may already be quoting these' : (stats.trips > 0 ? 'All trips declared' : undefined),
-        },
-        { label: 'Travellers under 18', value: stats.minors, icon: 'fas fa-child', hint: `${stats.adults} accompanying adults` },
-        { label: 'Awaiting partner', value: stats.awaiting_partner, icon: 'fas fa-hourglass-half' },
-    ];
 }

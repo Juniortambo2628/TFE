@@ -10,11 +10,21 @@ use Inertia\Inertia;
 
 class TribeController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'privacy' => ['nullable', 'in:public,private,invite_only'],
+            'tournament' => ['nullable', 'string', 'max:64'],
+        ]);
+
         $tribes = Tribe::with('creator')
+            ->when($filters['search'] ?? null, fn ($q, $s) => $q->where('name', 'like', "%{$s}%"))
+            ->when($filters['privacy'] ?? null, fn ($q, $privacy) => $q->where('privacy', $privacy))
+            ->when($filters['tournament'] ?? null, fn ($q, $id) => $q->where('tournament_id', $id))
             ->orderByDesc('created_at')
-            ->paginate(15)
+            ->paginate(20)
+            ->withQueryString()
             ->through(function ($tribe) {
                 $tCfg = $tribe->tournament_id
                     ? config("tournaments.tournaments.{$tribe->tournament_id}")
@@ -24,6 +34,8 @@ class TribeController extends Controller
                     'id' => $tribe->id,
                     'name' => $tribe->name,
                     'slug' => $tribe->slug,
+                    'description' => $tribe->description,
+                    'forum_enabled' => (bool) $tribe->forum_enabled,
                     'creator_name' => $tribe->creator->name ?? 'Unknown',
                     'member_count' => $tribe->member_count,
                     'privacy' => $tribe->privacy,
@@ -36,6 +48,9 @@ class TribeController extends Controller
         return Inertia::render('Admin/Tribes', [
             'tribes' => $tribes,
             'tournaments' => app(TournamentService::class)->all(),
+            'counts' => ['all' => Tribe::count()] + Tribe::pluck('privacy')->countBy()->all(),
+            'members' => (int) Tribe::sum('member_count'),
+            'filters' => $filters,
         ]);
     }
 
@@ -73,7 +88,8 @@ class TribeController extends Controller
 
         $tribe->update(array_filter(
             $validated,
-            fn ($v, $k) => $v !== null || $k === 'tournament_id',
+            // These two may be emptied; the others keep what they had.
+            fn ($v, $k) => $v !== null || in_array($k, ['tournament_id', 'description'], true),
             ARRAY_FILTER_USE_BOTH,
         ));
 

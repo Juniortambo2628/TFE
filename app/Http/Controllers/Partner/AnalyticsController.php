@@ -29,16 +29,18 @@ class AnalyticsController extends Controller
             return $this->indexFinance($user);
         }
 
+        if ($user->partner_type === 'ticketing_partner') {
+            return $this->indexTicketing($user);
+        }
+
         $listings = Listing::query()
             ->publishedBy(User::class, $user->id)
             ->get();
 
         $listingIds = $listings->pluck('id')->all();
 
-        // Budgets whose fan picked one of this partner's listings.
-        $budgets = ! empty($listingIds)
-            ? Budget::whereIn('listing_id', $listingIds)->get()
-            : collect();
+        // The same queue as Partner → Requests, so the two agree.
+        $budgets = Budget::query()->inPartnerQueue($user->id)->get();
 
         $approved = $budgets->where('partner_status', 'approved');
         $pending = $budgets->whereIn('partner_status', ['pending', 'modified']);
@@ -51,55 +53,50 @@ class AnalyticsController extends Controller
             ->filter()
             ->avg();
 
-        // Revenue by currency (matches admin analytics shape). Partner
-        // rows are all in the tournament's currency, so this collapses
-        // to one entry in practice but the map keeps future-proofness.
-        $revenueByCurrency = [];
-        foreach ($approved as $b) {
-            $currency = 'USD'; // Budgets don't carry currency yet — assume USD.
-            $revenueByCurrency[$currency] = ($revenueByCurrency[$currency] ?? 0) + (float) $b->partner_cost;
-        }
+        $revenue = collect(Budget::quotedByCurrency($approved))
+            ->map(fn ($sum, $currency) => ($currency === 'USD' ? '$' : $currency.' ').number_format($sum))
+            ->implode(' + ') ?: '$0';
 
         $tiles = [
             [
-                'label' => 'Listings Published',
+                'label' => 'Listings published',
                 'value' => $listings->where('moderation_status', 'approved')->count(),
-                'sub' => $listings->count().' total (drafts + pending)',
+                'sub' => $listings->where('is_active', true)->count().' showing to fans',
                 'accent' => 'blue',
                 'icon' => 'fa-tags',
             ],
             [
-                'label' => 'Budgets in Queue',
+                'label' => 'Waiting for you',
                 'value' => $pending->count(),
-                'sub' => $approved->count().' approved • '.$budgets->where('partner_status', 'rejected')->count().' rejected',
+                'sub' => $approved->count().' approved · '.$budgets->where('partner_status', 'rejected')->count().' declined',
                 'accent' => 'amber',
                 'icon' => 'fa-inbox',
             ],
             [
-                'label' => 'Total Revenue',
-                'value' => empty($revenueByCurrency) ? '$0' : '$'.number_format((int) array_sum($revenueByCurrency)),
-                'sub' => 'From approved quotes',
+                'label' => 'Approved quotes',
+                'value' => $revenue,
+                'sub' => 'What fans agreed to pay you',
                 'accent' => 'green',
                 'icon' => 'fa-coins',
             ],
             [
-                'label' => 'Avg Turnaround',
+                'label' => 'Time to quote',
                 'value' => $turnaroundHours ? round($turnaroundHours).'h' : '—',
-                'sub' => 'From brief to quote',
+                'sub' => 'On average',
                 'accent' => 'purple',
                 'icon' => 'fa-stopwatch',
             ],
             [
-                'label' => 'Seats Sold',
+                'label' => 'Places sold',
                 'value' => (int) $listings->sum('sold_count'),
                 'sub' => 'Across all listings',
                 'accent' => 'blue',
                 'icon' => 'fa-chair',
             ],
             [
-                'label' => 'Sell-through %',
+                'label' => 'Sold of capacity',
                 'value' => $this->sellThrough($listings).'%',
-                'sub' => 'Sold / capacity',
+                'sub' => 'Listings with a limit',
                 'accent' => 'green',
                 'icon' => 'fa-chart-line',
             ],
@@ -136,37 +133,37 @@ class AnalyticsController extends Controller
                 'icon' => 'fa-file-invoice-dollar',
             ],
             [
-                'label' => 'Total Disbursed',
+                'label' => 'Lent',
                 'value' => '$'.number_format((float) $disbursed),
                 'sub' => 'Across approved loans',
                 'accent' => 'green',
                 'icon' => 'fa-coins',
             ],
             [
-                'label' => 'Approval Rate',
+                'label' => 'Approval rate',
                 'value' => $approvalPct.'%',
-                'sub' => 'Approved / total',
+                'sub' => 'Of all applications',
                 'accent' => 'amber',
                 'icon' => 'fa-check-circle',
             ],
             [
-                'label' => 'Avg Loan Size',
+                'label' => 'Average loan',
                 'value' => $avgAmount ? '$'.number_format((float) $avgAmount) : '—',
                 'sub' => 'Per approved application',
                 'accent' => 'purple',
                 'icon' => 'fa-hand-holding-usd',
             ],
             [
-                'label' => 'Avg Interest',
+                'label' => 'Average interest',
                 'value' => $avgRate ? number_format((float) $avgRate, 2).'%' : '—',
-                'sub' => 'Weighted across loans',
+                'sub' => 'Approved loans',
                 'accent' => 'blue',
                 'icon' => 'fa-percent',
             ],
             [
-                'label' => 'Pending Queue',
+                'label' => 'Waiting for you',
                 'value' => (clone $base)->where('status', 'PENDING')->count(),
-                'sub' => 'Awaiting decision',
+                'sub' => 'No decision yet',
                 'accent' => 'amber',
                 'icon' => 'fa-inbox',
             ],
@@ -176,6 +173,27 @@ class AnalyticsController extends Controller
             'tiles' => $tiles,
             'has_listings' => $total > 0,
             'variant' => 'finance',
+        ]);
+    }
+
+    /**
+     * A ticketing partner's sales, from the same figures as their Tickets
+     * page. They publish fixtures, not listings, so the default tiles were
+     * all zero and told them to publish a listing.
+     */
+    private function indexTicketing(User $user): Response
+    {
+        $stats = app(TicketController::class)->statsFor($user->id);
+
+        return Inertia::render('Partner/Analytics', [
+            'tiles' => [
+                ['label' => 'Seats sold', 'value' => number_format($stats['seats_sold']), 'sub' => 'Bought through TFE', 'icon' => 'fa-ticket-alt'],
+                ['label' => 'Orders', 'value' => number_format($stats['orders']), 'sub' => 'Paid orders', 'icon' => 'fa-receipt'],
+                ['label' => 'Revenue', 'value' => '$'.number_format((float) $stats['revenue'], 2), 'sub' => 'From paid orders', 'icon' => 'fa-coins'],
+                ['label' => 'Sell-through', 'value' => $stats['sellthrough'].'%', 'sub' => 'Of all seats, however sold', 'icon' => 'fa-chart-line'],
+            ],
+            'has_listings' => $stats['listings'] > 0,
+            'variant' => 'ticketing',
         ]);
     }
 

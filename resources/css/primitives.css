@@ -411,6 +411,7 @@ a.tfe-sidebar-nav-item.is-active {
 
 .tfe-identity__row {
     display: flex;
+    text-align: left;
     align-items: center;
     gap: 10px;
     font-size: 0.85rem;

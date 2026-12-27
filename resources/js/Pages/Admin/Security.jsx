@@ -13,11 +13,7 @@ export default function Security(props) {
         <AdminLayout title="Security">
             <AccountSecurity
                 {...props}
-                role="admin"
-                breadcrumbs={[
-                    { label: 'Admin', icon: 'fas fa-home', href: route('admin.dashboard') },
-                    { label: 'Security' },
-                ]}
+                breadcrumbs={[{ label: 'Security' }]}
                 routes={{
                     password: 'admin.security.password',
                     twoFactor: 'admin.security.two-factor',

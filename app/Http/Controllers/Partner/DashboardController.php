@@ -43,6 +43,7 @@ class DashboardController extends Controller
             'modified' => (clone $scoped)->where('partner_status', 'modified')->count(),
             'rejected' => (clone $scoped)->where('partner_status', 'rejected')->count(),
             'total_revenue' => (clone $scoped)->where('partner_status', 'approved')->sum('partner_cost') ?: 0,
+            'revenue_by_currency' => Budget::quotedByCurrency((clone $scoped)->where('partner_status', 'approved')->get()),
         ];
 
         $requests = $this->getRequestsData($request);
@@ -70,6 +71,7 @@ class DashboardController extends Controller
             'modified' => 0, // shape-parity with travel partner stats
             'rejected' => (clone $base)->where('status', 'REJECTED')->count(),
             'total_revenue' => (clone $base)->where('status', 'APPROVED')->sum('amount') ?: 0,
+            'revenue_by_currency' => ['USD' => (float) (clone $base)->whereIn('status', ['APPROVED', 'DISBURSED'])->sum('amount')],
         ];
 
         $requests = $this->loanRequestsData($partnerId);
@@ -138,6 +140,7 @@ class DashboardController extends Controller
                     'id' => $l->id,
                     'reference_id' => 'LOAN-'.str_pad($l->id, 6, '0', STR_PAD_LEFT),
                     'created_at' => $l->created_at->format('M j, Y, g:i A'),
+                    'received_on' => $l->created_at->format('M j, Y'),
                     'total_cost' => (float) $l->amount,
                     'partner_cost' => (float) $l->amount,
                     'status' => strtolower($l->status),
@@ -160,8 +163,9 @@ class DashboardController extends Controller
         return Inertia::render('Partner/RequestView', [
             'budget' => [
                 'id' => $budget->id,
-                'reference_id' => 'REQ-'.str_pad($budget->id, 6, '0', STR_PAD_LEFT),
+                'reference_id' => $budget->reference_id,
                 'created_at' => $budget->created_at->format('Y-m-d H:i:s'),
+                'currency' => $budget->currency ?: 'USD',
                 'original_cost' => $budget->total_cost,
                 'original_breakdown' => $budget->breakdown,
                 'accommodation_level' => $budget->accommodation_level,
@@ -213,7 +217,7 @@ class DashboardController extends Controller
         // Sprint 17 — notify the fan a partner responded to their brief.
         $budget->refresh()->user?->notify(new BudgetResponseNotification($budget));
 
-        return back()->with('success', 'Request updated successfully.');
+        return back()->with('success', 'Sent to the fan.');
     }
 
     public function requests(Request $request)
@@ -297,6 +301,7 @@ class DashboardController extends Controller
                     'name' => $budget->name,
                     'fan' => ['name' => $budget->user?->name],
                     'created_at' => $budget->created_at->format('M j, Y, g:i A'),
+                    'received_on' => $budget->created_at->format('M j, Y'),
                     'total_cost' => $budget->total_cost,
                     'currency' => $budget->currency ?: 'USD',
                     'status' => $budget->partner_status,

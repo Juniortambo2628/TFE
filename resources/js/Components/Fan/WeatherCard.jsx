@@ -155,7 +155,7 @@ function packingIcon(icon) {
         case 'jacket': return 'fas fa-mitten';
         case 'layers': return 'fas fa-layer-group';
         case 'umbrella': return 'fas fa-umbrella';
-        case 'sunscreen': return 'fas fa-shield-heart';
+        case 'sunscreen': return 'fas fa-heart';
         case 'wind': return 'fas fa-wind';
         case 'shoes': return 'fas fa-shoe-prints';
         case 'passport': return 'fas fa-passport';

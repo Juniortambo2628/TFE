@@ -67,3 +67,17 @@ export function RecordList({ rows, empty, emptyIcon = 'fa-inbox' }) {
         </ul>
     );
 }
+
+/** Facts about one record: [[label, value], …]; an empty value is left out. */
+export function FactList({ facts }) {
+    return (
+        <dl className="dash-facts">
+            {facts.filter(([, value]) => value !== null && value !== undefined && value !== '').map(([label, value]) => (
+                <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                </div>
+            ))}
+        </dl>
+    );
+}

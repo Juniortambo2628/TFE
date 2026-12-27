@@ -115,6 +115,22 @@ class Budget extends Model
         return is_array($this->match_ids) ? count($this->match_ids) : 0;
     }
 
+    /**
+     * What a set of quotes adds up to, per currency: dollars and shillings
+     * are never added together.
+     *
+     * @param  iterable<Budget>  $budgets
+     * @return array<string, float>
+     */
+    public static function quotedByCurrency(iterable $budgets): array
+    {
+        return collect($budgets)
+            ->groupBy(fn (Budget $b) => $b->currency ?: 'USD')
+            ->map(fn ($group) => (float) $group->sum('partner_cost'))
+            ->sortDesc()
+            ->all();
+    }
+
     public function getReferenceIdAttribute(): string
     {
         return 'REQ-'.str_pad($this->id, 6, '0', STR_PAD_LEFT);

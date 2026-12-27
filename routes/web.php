@@ -427,6 +427,7 @@ Route::middleware(['auth', 'verified', 'is_admin'])->prefix('admin')->name('admi
 
     // Content Management
     Route::get('/content', [ContentController::class, 'index'])->name('content');
+    Route::get('/posts', [ContentController::class, 'posts'])->name('posts.index');
     Route::post('/content/settings', [ContentController::class, 'updateSettings'])->name('content.settings.update');
     Route::delete('/content/posts/{post}', [ContentController::class, 'deletePost'])->name('content.posts.delete');
     Route::post('/content/stadium-images/reset', [ContentController::class, 'resetStadiumImage'])->name('content.stadium-images.reset');

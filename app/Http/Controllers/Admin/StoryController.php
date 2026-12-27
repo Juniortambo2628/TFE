@@ -4,16 +4,27 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Story;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class StoryController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'status' => ['nullable', 'in:live,ended'],
+        ]);
+
         $stories = Story::with('user')
             ->withCount(['views', 'replies'])
+            ->when($filters['search'] ?? null, fn ($q, $s) => $q->where(fn ($w) => $w
+                ->where('caption', 'like', "%{$s}%")
+                ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$s}%"))))
+            ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('expires_at', $status === 'live' ? '>' : '<=', now()))
             ->orderByDesc('created_at')
             ->paginate(20)
+            ->withQueryString()
             ->through(fn ($story) => [
                 'id' => $story->id,
                 'user_name' => $story->user->name ?? 'Unknown',
@@ -30,6 +41,12 @@ class StoryController extends Controller
 
         return Inertia::render('Admin/Stories', [
             'stories' => $stories,
+            'counts' => [
+                'all' => Story::count(),
+                'live' => Story::where('expires_at', '>', now())->count(),
+                'ended' => Story::where('expires_at', '<=', now())->count(),
+            ],
+            'filters' => $filters,
         ]);
     }
 

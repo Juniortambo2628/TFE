@@ -99,3 +99,9 @@ export function paidLine(count, total) {
     if (n > 0) return n === 1 ? '1 payment' : `${n} payments`;
     return Number(total) > 0 ? 'Paid to the partner' : 'Nothing paid yet';
 }
+
+/** Totals per currency, never added together: { USD: 11200, KES: 6900 } → "$11,200.00 + KES 6,900.00". */
+export function moneyList(byCurrency) {
+    const parts = Object.entries(byCurrency || {}).filter(([, sum]) => sum > 0);
+    return parts.length ? parts.map(([currency, sum]) => formatMoney(sum, currency)).join(' + ') : formatMoney(0);
+}

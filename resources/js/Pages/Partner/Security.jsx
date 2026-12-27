@@ -13,11 +13,7 @@ export default function Security(props) {
         <PartnerLayout title="Security">
             <AccountSecurity
                 {...props}
-                role="partner"
-                breadcrumbs={[
-                    { label: 'Partner', icon: 'fas fa-home', href: route('partner.dashboard') },
-                    { label: 'Security' },
-                ]}
+                breadcrumbs={[{ label: 'Security' }]}
                 routes={{
                     password: 'partner.security.password',
                     twoFactor: 'partner.security.two-factor',

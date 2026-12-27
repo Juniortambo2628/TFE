@@ -1,147 +1,133 @@
-import { assetPath } from '@/lib/assets';
-import React, { useState } from 'react';
-import { Head, router } from '@inertiajs/react';
+import React, { useMemo, useState } from 'react';
+import { router } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import DashboardHero from '@/Components/Common/DashboardHero';
+import RecordsPage, { NameCell } from '@/Components/Common/RecordsPage';
 import TfeModal from '@/Components/Common/TfeModal';
 import ConfirmationDialog from '@/Components/ConfirmationDialog';
-import ListingGrid from '@/Components/Common/ListingGrid';
-import { formatMoney } from '@/lib/utils';
+import { formatMoney, titleCase } from '@/lib/utils';
+
+const price = (l) => (Number(l.base_price) > 0 ? formatMoney(l.base_price, l.currency) : 'Free');
 
 /**
- * Listing safety surface — reports + takedowns.
- *
- * Partners self-publish (Sprint 42). This page shows what's currently
- * live and lets admin take a listing down for policy violations, with
- * mandatory notes. Taken-down listings sit under a second filter so
- * they can be re-published once the partner has addressed the issue.
+ * What partners have on offer now. Partners publish for themselves (Sprint
+ * 42), so this is where a listing that breaks policy is taken down, with a
+ * note the partner reads, and put back once it is fixed.
  */
-export default function ListingApprovals({ listings = [], filter_status = 'live', counts = {} }) {
+export default function ListingApprovals({ listings = [], filter_status: status = 'live', counts = {} }) {
+    const [text, setText] = useState('');
+    const [type, setType] = useState('all');
     const [takingDown, setTakingDown] = useState(null);
     const [notes, setNotes] = useState('');
-
-    const switchFilter = (status) => {
-        router.get(route('admin.listing-approvals.index', { status }), {}, { preserveScroll: true });
-    };
-
     const [restoring, setRestoring] = useState(null);
     const [busy, setBusy] = useState(false);
+    const live = status === 'live';
+    const shown = useMemo(() => {
+        const find = text.trim().toLowerCase();
+        return listings.filter((l) => (type === 'all' || l.type === type)
+            && `${l.name} ${l.publisher_name || ''}`.toLowerCase().includes(find));
+    }, [listings, type, text]);
 
-    const restore = () => router.post(route('admin.listing-approvals.approve', restoring.id), {}, {
+    const close = () => { setTakingDown(null); setNotes(''); };
+    const send = (name, listing, data, done) => router.post(route(name, listing.id), data, {
         preserveScroll: true,
+        preserveState: true,
         onStart: () => setBusy(true),
-        onFinish: () => { setBusy(false); setRestoring(null); },
+        onSuccess: done,
+        onFinish: () => setBusy(false),
     });
-
-    const submitTakedown = () => {
-        if (!notes.trim() || !takingDown) return;
-        router.post(
-            route('admin.listing-approvals.reject', takingDown.id),
-            { notes },
-            {
-                preserveScroll: true,
-                onSuccess: () => { setTakingDown(null); setNotes(''); },
-            },
-        );
-    };
 
     return (
         <AdminLayout title="Listing safety">
-            <Head title="Listing safety" />
-            <DashboardHero
-                role="admin"
-                title="Listing safety"
-                subtitle="Every live partner listing. Take one down when it breaks policy; restore it once resolved."
-                breadcrumbs={[{ label: 'Admin', href: route('admin.dashboard') }, { label: 'Listing safety' }]}
-            />
-
-            <div className="d-flex gap-2 mb-4">
-                <FilterChip active={filter_status === 'live'} onClick={() => switchFilter('live')} label="Live" count={counts.live} />
-                <FilterChip active={filter_status === 'taken_down'} onClick={() => switchFilter('taken_down')} label="Taken down" count={counts.taken_down} />
-            </div>
-
-            <ListingGrid
-                items={listings}
-                emptyIcon="fas fa-shield-alt"
-                emptyTitle={filter_status === 'taken_down' ? 'Nothing taken down' : 'No listings to review'}
-                render={(l) => (
-                    <div className="tfe-acard" onClick={() => filter_status === 'live' ? setTakingDown(l) : setRestoring(l)} style={{ cursor: 'pointer', '--acard-accent': '#3b82f6' }}>
-                        {l.hero_image && <img src={assetPath(l.hero_image)} alt="" className="tfe-acard__bg" loading="lazy" onError={(e) => e.currentTarget.style.display = 'none'} />}
-                        <div className="tfe-acard__body">
-                            <div className="tfe-acard__eyebrow">{l.type} · {l.tournament_name}</div>
-                            <div className="tfe-acard__title">{l.name}</div>
-                            <div className="tfe-acard__desc">
-                                By <strong>{l.publisher_name}</strong>
-                                {l.publisher_verified && <i className="fas fa-check-circle ms-1" style={{ color: '#22c55e' }} />}
-                            </div>
-                            <div className="tfe-acard__meta">
-                                <div><span>Price</span><strong>{formatMoney(l.base_price, l.currency)}</strong></div>
-                                <div><span>Updated</span><strong>{l.updated_at}</strong></div>
-                            </div>
-                            {l.moderation_notes && (
-                                <p style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.6)', marginTop: 8 }}>
-                                    <i className="fas fa-comment-alt"></i> {l.moderation_notes}
-                                </p>
-                            )}
-                            {filter_status === 'live' ? (
-                                <button className="tfe-btn tfe-btn--sm" style={{ marginTop: 8 }}>
-                                    <i className="fas fa-ban"></i> Take down
-                                </button>
-                            ) : (
-                                <button className="tfe-btn tfe-btn--sm tfe-btn--filled" style={{ marginTop: 8 }}>
-                                    <i className="fas fa-redo"></i> Restore
-                                </button>
-                            )}
+            <RecordsPage
+                hero={{ title: 'Listing safety', subtitle: 'What partners have on offer. Take down what breaks policy.', breadcrumbs: [{ label: 'Listing safety' }] }}
+                label="Listings"
+                figures={[
+                    { label: 'Live', value: counts.live ?? 0 },
+                    { label: 'Taken down', value: counts.taken_down ?? 0 },
+                ]}
+                panel={{
+                    id: 'listing-safety',
+                    title: 'Status',
+                    icon: 'fa-shield-alt',
+                    items: [
+                        { id: 'live', label: 'Live', icon: 'fa-circle-check', count: counts.live ?? 0 },
+                        { id: 'taken_down', label: 'Taken down', icon: 'fa-ban', count: counts.taken_down ?? 0 },
+                    ],
+                    activeId: status,
+                    onChange: (id) => router.get(route('admin.listing-approvals.index', { status: id }), {}, { preserveScroll: true, preserveState: true, replace: true }),
+                }}
+                search={{ value: text, onChange: setText, placeholder: 'Search listings or partners' }}
+                filters={[{
+                    name: 'type',
+                    title: 'Kind of listing',
+                    value: type,
+                    onChange: setType,
+                    options: [{ value: 'all', label: 'Any kind' }, ...[...new Set(listings.map((l) => l.type))].map((t) => ({ value: t, label: titleCase(t) }))],
+                }]}
+                rows={shown}
+                columns={[
+                    { id: 'name', label: 'Listing', primary: true, render: (l) => <NameCell name={l.name} sub={live ? l.publisher_name : l.moderation_notes || l.publisher_name} image={l.hero_image} icon="fa-tag" /> },
+                    { id: 'type', label: 'Kind', width: '7rem', render: (l) => titleCase(l.type) },
+                    { id: 'tournament', label: 'Tournament', width: '9rem', render: (l) => l.tournament_name || 'Any' },
+                    { id: 'price', label: 'Price', width: '7.5rem', align: 'right', phone: true, render: price },
+                    { id: 'updated', label: 'Changed', width: '12rem', render: (l) => l.updated_at },
+                ]}
+                record={(l) => ({
+                    label: l.name,
+                    actions: [
+                        { id: 'view', label: 'See it', icon: 'fa-eye', hidden: !live, href: route('listings.show', l.id, false) },
+                        live
+                            ? { id: 'down', label: 'Take down', icon: 'fa-ban', variant: 'danger', onClick: () => setTakingDown(l) }
+                            : { id: 'up', label: 'Put back', icon: 'fa-rotate-left', variant: 'primary', onClick: () => setRestoring(l) },
+                    ],
+                })}
+                card={(l) => ({
+                    title: l.name,
+                    eyebrow: [titleCase(l.type), l.tournament_name].filter(Boolean).join(' · '),
+                    desc: `By ${l.publisher_name}`,
+                    accent: '#3b82f6',
+                    cover: l.hero_image || undefined,
+                    artwork: l.hero_image ? undefined : { icon: 'fas fa-tag' },
+                    meta: [
+                        { label: 'Price', value: price(l) },
+                        { label: 'Changed', value: l.updated_at },
+                    ],
+                })}
+                empty={{ icon: 'fa-shield-alt', title: live ? 'No listings here' : 'Nothing taken down', body: 'Clear the search or filters to see more.' }}
+            >
+                <TfeModal
+                    open={!!takingDown}
+                    title={takingDown?.name || ''}
+                    label="Take down"
+                    onClose={close}
+                    closeOnBackdrop={false}
+                    footer={(
+                        <>
+                            <button type="button" className="tfe-btn" onClick={close} disabled={busy}>Cancel</button>
+                            <button type="submit" form="take-down" className="tfe-btn tfe-btn--filled" disabled={busy || !notes.trim()}>
+                                {busy ? 'Taking down…' : 'Take down'}
+                            </button>
+                        </>
+                    )}
+                >
+                    <form id="take-down" onSubmit={(e) => { e.preventDefault(); send('admin.listing-approvals.reject', takingDown, { notes }, close); }}>
+                        <div className="tfe-form-field">
+                            <label className="tfe-form-label" htmlFor="td-notes">Why it breaks policy</label>
+                            <textarea id="td-notes" className="tfe-textarea" rows={6} required value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Name the rule and what needs to change." />
+                            <p className="tfe-form-help">The partner reads this note as you write it.</p>
                         </div>
-                    </div>
-                )}
-            />
-
-            <TfeModal open={!!takingDown} title={`Take down "${takingDown?.name || ''}"`} onClose={() => { setTakingDown(null); setNotes(''); }}>
-                <div className="tfe-form-field">
-                    <label className="tfe-form-label" htmlFor="td-notes">Why this listing breaks policy (partner will see this)</label>
-                    <textarea
-                        id="td-notes"
-                        className="tfe-textarea"
-                        rows={5}
-                        value={notes}
-                        onChange={(e) => setNotes(e.target.value)}
-                        placeholder="Cite the rule and what needs to change."
-                    />
-                    <p className="tfe-form-help">Required. The partner receives this note verbatim and can re-publish once resolved.</p>
-                </div>
-                <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 16 }}>
-                    <button className="tfe-btn" onClick={() => { setTakingDown(null); setNotes(''); }}>Cancel</button>
-                    <button className="tfe-btn tfe-btn--filled" onClick={submitTakedown} disabled={!notes.trim()}>
-                        <i className="fas fa-ban"></i> Take down
-                    </button>
-                </div>
-            </TfeModal>
-
-            <ConfirmationDialog
-                open={!!restoring}
-                onOpenChange={(open) => { if (!open) setRestoring(null); }}
-                title={`Restore "${restoring?.name || ''}"?`}
-                description="It goes live again straight away."
-                confirmText="Restore"
-                onConfirm={restore}
-                isLoading={busy}
-            />
+                    </form>
+                </TfeModal>
+                <ConfirmationDialog
+                    open={!!restoring}
+                    onOpenChange={(open) => !open && setRestoring(null)}
+                    title={`Put “${restoring?.name || ''}” back?`}
+                    description="Fans can see and book it again straight away."
+                    confirmText="Put back"
+                    isLoading={busy}
+                    onConfirm={() => send('admin.listing-approvals.approve', restoring, {}, () => setRestoring(null))}
+                />
+            </RecordsPage>
         </AdminLayout>
-    );
-}
-
-function FilterChip({ active, onClick, label, count }) {
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            className={`tfe-btn tfe-btn--sm${active ? ' is-active' : ''}`}
-        >
-            {label}
-            {typeof count === 'number' && (
-                <span style={{ marginLeft: 6, opacity: 0.7 }}>· {count}</span>
-            )}
-        </button>
     );
 }

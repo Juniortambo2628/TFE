@@ -1,14 +1,13 @@
 import React, { useState } from 'react';
 import { router, useForm } from '@inertiajs/react';
 import PartnerLayout from '@/Layouts/PartnerLayout';
-import DashboardHero from '@/Components/Common/DashboardHero';
-import TournamentPill from '@/Components/Common/TournamentPill';
 import CapacityBar from '@/Components/Common/CapacityBar';
-import ModalRow from '@/Components/Common/ModalRow';
+import { FieldGrid } from '@/Components/Common/FormFields';
+import RecordsPage, { NameCell, Pill } from '@/Components/Common/RecordsPage';
 import TfeModal from '@/Components/Common/TfeModal';
 import ConfirmationDialog from '@/Components/ConfirmationDialog';
-import ImageUpload from '@/Components/Common/ImageUpload';
-import { formatMoney } from '@/lib/utils';
+import { assetPath } from '@/lib/assets';
+import { formatMoney, formatNumber } from '@/lib/utils';
 import { toLocalInput } from '@/lib/schedule';
 
 /**
@@ -41,179 +40,118 @@ const DEFAULT_TYPE = {
 const showsNights = (type) => type === 'package' || type === 'tour';
 const showsTravel = (type) => type === 'package';
 
-export default function Listings({ listings = [], tournaments = [], status_counts, partner_type }) {
+const TYPES = [
+    { value: 'package', label: 'Package (a whole trip)', short: 'Package' },
+    { value: 'offer', label: 'Offer (one product)', short: 'Offer' },
+    { value: 'event', label: 'Event', short: 'Event' },
+    { value: 'tour', label: 'Tour', short: 'Tour' },
+    { value: 'program', label: 'Program (schools and communities)', short: 'Program' },
+];
+const typeLabel = (type) => TYPES.find((t) => t.value === type)?.short || type;
+const details = (l) => [
+    typeLabel(l.type),
+    showsNights(l.type) && l.nights && `${l.nights} nights`,
+    l.tournament_name,
+].filter(Boolean).join(' · ');
+
+const STATES = {
+    all: () => true,
+    published: (l) => l.is_active,
+    hidden: (l) => !l.is_active,
+    sold_out: (l) => l.is_sold_out,
+};
+
+export default function Listings({ listings = [], tournaments = [], partner_type }) {
     const [editing, setEditing] = useState(null); // null | 'new' | listing.id
-    const [filter, setFilter] = useState('all');
+    const [state, setState] = useState('all');
+    const [search, setSearch] = useState('');
     const [deleting, setDeleting] = useState(null); // the listing being asked about
     const [busy, setBusy] = useState(false);
 
     const destroy = () => router.delete(route('partner.listings.destroy', deleting.id), {
         preserveScroll: true,
+        preserveState: true,
         onStart: () => setBusy(true),
         onFinish: () => { setBusy(false); setDeleting(null); },
     });
+    const toggle = (l) => router.post(route('partner.listings.toggle', l.id), {}, { preserveScroll: true, preserveState: true });
 
-    const filtered = filter === 'all'
-        ? listings
-        : filter === 'published'
-            ? listings.filter((l) => l.is_active)
-            : listings.filter((l) => !l.is_active);
-
-    const stateChip = (l) => {
-        const s = l.is_active
-            ? { bg: 'rgba(16,185,129,0.15)', color: '#10b981', label: 'Published' }
-            : { bg: 'rgba(148,163,184,0.15)', color: '#94a3b8', label: 'Hidden' };
-        return (
-            <span className="px-2 py-1 small fw-semibold" style={{ background: s.bg, color: s.color, borderRadius: 999 }}>
-                {s.label}
-            </span>
-        );
-    };
+    const q = search.trim().toLowerCase();
+    const rows = listings.filter((l) => STATES[state](l) && (!q || `${l.name} ${l.tournament_name}`.toLowerCase().includes(q)));
+    const count = (id) => listings.filter(STATES[id]).length;
 
     return (
-        <PartnerLayout title="Publish — Listings">
-            <DashboardHero
-                role="partner"
-                title="Publish"
-                subtitle="Author your own listings. They go live the moment you publish — no review needed."
-            />
-
-            <div className="tfe-stat-grid mt-4">
-                {[
-                    { key: 'total',     label: 'Total',     variant: 'blue',   icon: 'fas fa-tags' },
-                    { key: 'published', label: 'Published', variant: 'teal',   icon: 'fas fa-circle-check' },
-                    { key: 'hidden',    label: 'Hidden',    variant: 'amber',  icon: 'fas fa-eye-slash' },
-                    { key: 'sold_out',  label: 'Sold out',  variant: 'rose',   icon: 'fas fa-ban' },
-                ].map(({ key, label, variant, icon }) => (
-                    <div key={key} className={`tfe-tile tfe-tile--${variant}`}>
-                        <div className="tfe-tile__head">
-                            <div className="tfe-tile__icon"><i className={icon} /></div>
-                        </div>
-                        <div className="tfe-tile__value">{status_counts?.[key] || 0}</div>
-                        <div className="tfe-tile__label">{label}</div>
-                    </div>
-                ))}
-            </div>
-
-            <div className="tfe-slab mt-4">
-                <div className="tfe-slab__header flex-wrap gap-3">
-                    <h3 className="tfe-slab__title">
-                        <i className="fas fa-tags me-2" aria-hidden="true"></i>
-                        Your listings
-                    </h3>
-                    <div className="d-flex gap-2 flex-wrap">
-                        {['all', 'published', 'hidden'].map((f) => (
-                            <button
-                                key={f}
-                                type="button"
-                                className={`tfe-btn tfe-btn--sm${filter === f ? ' is-active' : ''}`}
-                                aria-pressed={filter === f}
-                                onClick={() => setFilter(f)}
-                            >
-                                {f.charAt(0).toUpperCase() + f.slice(1)}
-                            </button>
-                        ))}
-                        <button
-                            type="button"
-                            className="tfe-btn tfe-btn--sm tfe-btn--filled"
-                            onClick={() => setEditing('new')}
-                        >
-                            <i className="fas fa-plus" /> New listing
-                        </button>
-                    </div>
-                </div>
-
-                <div className="tfe-slab__body">
-                    {filtered.length === 0 ? (
-                        <div className="tfe-empty">
-                            <div className="tfe-empty__icon"><i className="fas fa-box-open" /></div>
-                            <h4 className="tfe-empty__title">Nothing here yet</h4>
-                            <p className="tfe-empty__body">Create your first listing to start selling on the platform.</p>
-                        </div>
-                    ) : (
-                        <div className="table-responsive" tabIndex={0} role="region" aria-label="Your listings">
-                            <table className="tfe-table">
-                                <thead>
-                                    <tr>
-                                        <th>Listing</th>
-                                        <th>Tournament</th>
-                                        <th>Price</th>
-                                        <th>Capacity</th>
-                                        <th>Status</th>
-                                        <th>Updated</th>
-                                        <th></th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {filtered.map((l) => (
-                                        <tr key={l.id}>
-                                            <td>
-                                                <div className="fw-semibold">{l.name}</div>
-                                                <div className="text-white-50 small text-capitalize">
-                                                    {l.type}{showsNights(l.type) && l.nights ? ` • ${l.nights}n` : ''}
-                                                    {showsTravel(l.type) && l.flight_class ? ` • ${l.flight_class}` : ''}
-                                                </div>
-                                            </td>
-                                            <td><TournamentPill tournamentId={l.tournament_id} shortName={l.tournament_name} /></td>
-                                            <td>{formatMoney(l.base_price, l.currency)}</td>
-                                            <td style={{ minWidth: 140 }}>
-                                                {l.capacity ? (
-                                                    <CapacityBar sold={l.sold_count} capacity={l.capacity} pct={l.availability_pct} />
-                                                ) : (
-                                                    <span className="text-white-50 small">Unlimited</span>
-                                                )}
-                                            </td>
-                                            <td>{stateChip(l)}</td>
-                                            <td className="text-white-50 small">{l.updated_at}</td>
-                                            <td className="text-end">
-                                                <div className="d-inline-flex gap-2 flex-wrap justify-content-end">
-                                                    <button type="button" className="tfe-btn tfe-btn--sm" onClick={() => setEditing(l.id)}>
-                                                        Edit
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        className={`tfe-btn tfe-btn--sm${l.is_active ? '' : ' tfe-btn--filled'}`}
-                                                        onClick={() => router.post(route('partner.listings.toggle', l.id), {}, { preserveScroll: true })}
-                                                    >
-                                                        {l.is_active ? 'Hide' : 'Publish'}
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        className="tfe-btn tfe-btn--sm"
-                                                        onClick={() => setDeleting(l)}
-                                                    >
-                                                        Delete
-                                                    </button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
-                </div>
-            </div>
-
-            {editing !== null && (
-                <ListingFormModal
-                    listing={editing === 'new' ? null : listings.find((l) => l.id === editing)}
-                    tournaments={tournaments}
-                    partnerType={partner_type}
-                    onClose={() => setEditing(null)}
+        <PartnerLayout title="Publish">
+            <RecordsPage
+                hero={{ title: 'Publish', subtitle: 'What you offer fans. It goes live as soon as you publish it.', breadcrumbs: [{ label: 'Publish' }] }}
+                label="Your listings"
+                figures={[
+                    { label: 'Listings', value: formatNumber(listings.length) },
+                    { label: 'Published', value: formatNumber(count('published')) },
+                    { label: 'Sold out', value: formatNumber(count('sold_out')) },
+                ]}
+                panel={{
+                    id: 'listings',
+                    title: 'Your listings',
+                    icon: 'fa-tags',
+                    subtitle: `${rows.length} shown`,
+                    items: [
+                        { id: 'all', label: 'All listings', icon: 'fa-tags', count: listings.length },
+                        { id: 'published', label: 'Published', icon: 'fa-circle-check', group: 'Status', count: count('published') },
+                        { id: 'hidden', label: 'Hidden', icon: 'fa-eye-slash', group: 'Status', count: count('hidden') },
+                        { id: 'sold_out', label: 'Sold out', icon: 'fa-ban', group: 'Status', count: count('sold_out') },
+                    ],
+                    activeId: state,
+                    onChange: setState,
+                }}
+                search={{ value: search, onChange: setSearch, placeholder: 'Search listings' }}
+                actions={[{ id: 'new', label: 'New listing', icon: 'fa-plus', variant: 'primary', onClick: () => setEditing('new') }]}
+                rows={rows}
+                columns={[
+                    { id: 'name', label: 'Listing', primary: true, render: (l) => <NameCell name={l.name} sub={details(l)} image={l.hero_image ? assetPath(l.hero_image) : undefined} icon="fa-tags" /> },
+                    { id: 'price', label: 'Price', width: '8rem', align: 'right', render: (l) => formatMoney(l.base_price, l.currency) },
+                    { id: 'capacity', label: 'Sold', width: '12rem', render: (l) => (l.capacity ? <CapacityBar sold={l.sold_count} capacity={l.capacity} pct={l.availability_pct} /> : 'No limit') },
+                    { id: 'state', label: 'Status', width: '7rem', phone: true, render: (l) => <Pill tone={l.is_active ? 'approved' : 'pending'}>{l.is_active ? 'Published' : 'Hidden'}</Pill> },
+                    { id: 'updated', label: 'Changed', width: '9rem', render: (l) => l.updated_at },
+                ]}
+                record={(l) => ({
+                    label: l.name,
+                    actions: [
+                        { id: 'edit', label: 'Edit', icon: 'fa-pen', variant: 'primary', onClick: () => setEditing(l.id) },
+                        { id: 'toggle', label: l.is_active ? 'Hide' : 'Publish', icon: l.is_active ? 'fa-eye-slash' : 'fa-eye', onClick: () => toggle(l) },
+                        { id: 'delete', label: 'Delete', icon: 'fa-trash', variant: 'danger', onClick: () => setDeleting(l) },
+                    ],
+                })}
+                card={(l) => ({
+                    title: l.name,
+                    eyebrow: details(l),
+                    desc: l.description,
+                    accent: '#d97706',
+                    cover: l.hero_image ? assetPath(l.hero_image) : undefined,
+                    status: l.is_active ? 'Published' : 'Hidden',
+                    meta: [{ label: 'Price', value: formatMoney(l.base_price, l.currency) }],
+                })}
+                empty={{ icon: 'fa-box-open', title: listings.length ? 'Nothing matches' : 'No listings yet', body: listings.length ? 'Pick “All listings”, or clear the search.' : 'Add your first one from the toolbar.' }}
+            >
+                {editing !== null && (
+                    <ListingFormModal
+                        listing={editing === 'new' ? null : listings.find((l) => l.id === editing)}
+                        tournaments={tournaments}
+                        partnerType={partner_type}
+                        onClose={() => setEditing(null)}
+                    />
+                )}
+                <ConfirmationDialog
+                    open={!!deleting}
+                    onOpenChange={(open) => { if (!open) setDeleting(null); }}
+                    title={`Delete "${deleting?.name || ''}"?`}
+                    description="It comes off your page for good. To take it down for now, use Hide instead."
+                    confirmText="Delete"
+                    variant="destructive"
+                    onConfirm={destroy}
+                    isLoading={busy}
                 />
-            )}
-
-            <ConfirmationDialog
-                open={!!deleting}
-                onOpenChange={(open) => { if (!open) setDeleting(null); }}
-                title={`Delete "${deleting?.name || ''}"?`}
-                description="It comes off your hub for good. To take it down for now, use Hide instead."
-                confirmText="Delete"
-                variant="destructive"
-                onConfirm={destroy}
-                isLoading={busy}
-            />
+            </RecordsPage>
         </PartnerLayout>
     );
 }
@@ -238,7 +176,8 @@ function ListingFormModal({ listing, tournaments, partnerType, onClose }) {
         location: listing?.location || '',
         is_active: listing?.is_active ?? true,
     });
-    const { data, setData, processing, errors } = form;
+    const { data, setData, processing } = form;
+    const tab = (id, label, icon, fields) => ({ id, label, icon, content: <FieldGrid form={form} fields={fields} prefix="listing" /> });
 
     const save = (e, active) => {
         e.preventDefault();
@@ -260,135 +199,51 @@ function ListingFormModal({ listing, tournaments, partnerType, onClose }) {
             label={isEdit ? 'Editing listing' : 'New listing'}
             title={data.name || (isEdit ? 'Edit listing' : 'New listing')}
             tabs={[
-                { id: 'details', label: 'Details', icon: 'fas fa-circle-info', content: (
-                    <div className="tfe-form-grid tfe-form-grid--2">
-                        <div className="tfe-form-field">
-                            <label className="tfe-form-label">Tournament</label>
-                            <select className="tfe-select" value={data.tournament_id} onChange={(e) => setData('tournament_id', e.target.value)}>
-                                {tournaments.map((t) => (
-                                    <option key={t.id} value={t.id}>{t.short_name || t.name}</option>
-                                ))}
-                            </select>
-                            {errors.tournament_id && <div className="tfe-form-error">{errors.tournament_id}</div>}
-                        </div>
-
-                        <div className="tfe-form-field">
-                            <label className="tfe-form-label">Type</label>
-                            <select className="tfe-select" value={data.type} onChange={(e) => setData('type', e.target.value)}>
-                                <option value="package">Package (full trip)</option>
-                                <option value="offer">Offer (single product)</option>
-                                <option value="event">Event</option>
-                                <option value="tour">Tour</option>
-                                <option value="program">Program (schools + communities)</option>
-                            </select>
-                            <div className="tfe-form-help">
-                                {showsTravel(data.type)
-                                    ? 'Package includes flights + stay + nights.'
-                                    : showsNights(data.type)
-                                        ? 'Multi-night tour — set the number of nights.'
-                                        : 'A simple priced offer (fare, financing, promo, sponsorship).'}
-                            </div>
-                        </div>
-
-                        <div className="tfe-form-field tfe-form-field--wide">
-                            <label className="tfe-form-label">Name</label>
-                            <input type="text" className="tfe-input" value={data.name} onChange={(e) => setData('name', e.target.value)} />
-                            {errors.name && <div className="tfe-form-error">{errors.name}</div>}
-                        </div>
-
-                        <div className="tfe-form-field tfe-form-field--wide">
-                            <label className="tfe-form-label">Description</label>
-                            <textarea className="tfe-textarea" rows={4} value={data.description} onChange={(e) => setData('description', e.target.value)} />
-                            {errors.description && <div className="tfe-form-error">{errors.description}</div>}
-                        </div>
-                    </div>
-                ) },
-
-                { id: 'pricing', label: 'Pricing', icon: 'fas fa-tag', content: (
-                    <div className="tfe-form-grid tfe-form-grid--3">
-                        <div className="tfe-form-field">
-                            <label className="tfe-form-label">Base price</label>
-                            <input type="number" className="tfe-input" value={data.base_price} onChange={(e) => setData('base_price', e.target.value)} />
-                            {errors.base_price && <div className="tfe-form-error">{errors.base_price}</div>}
-                        </div>
-                        <div className="tfe-form-field">
-                            <label className="tfe-form-label">Currency</label>
-                            <input type="text" className="tfe-input" value={data.currency} onChange={(e) => setData('currency', e.target.value)} />
-                        </div>
-                        <div className="tfe-form-field">
-                            <label className="tfe-form-label">Capacity</label>
-                            <input type="number" className="tfe-input" value={data.capacity} onChange={(e) => setData('capacity', e.target.value)} placeholder="Unlimited" />
-                        </div>
-                    </div>
-                ) },
-
-                { id: 'schedule', label: 'Schedule', icon: 'fas fa-calendar-day', content: (
-                    <div className="tfe-form-grid tfe-form-grid--2">
-                        <div className="tfe-form-field">
-                            <label className="tfe-form-label">Starts</label>
-                            <input type="datetime-local" className="tfe-input" value={data.starts_at} onChange={(e) => setData('starts_at', e.target.value)} />
-                            {errors.starts_at && <div className="tfe-form-error">{errors.starts_at}</div>}
-                        </div>
-                        <div className="tfe-form-field">
-                            <label className="tfe-form-label">Ends</label>
-                            <input type="datetime-local" className="tfe-input" value={data.ends_at} onChange={(e) => setData('ends_at', e.target.value)} />
-                            {errors.ends_at && <div className="tfe-form-error">{errors.ends_at}</div>}
-                        </div>
-                        <div className="tfe-form-field tfe-form-field--wide">
-                            <label className="tfe-form-label">Location</label>
-                            <input type="text" className="tfe-input" value={data.location} onChange={(e) => setData('location', e.target.value)} placeholder="Kasarani, Nairobi" />
-                            <div className="tfe-form-help">
-                                Where it actually happens. Leave the dates blank for something that runs all season.
-                            </div>
-                        </div>
-                    </div>
-                ) },
-
-                // Trip only exists for a packaged trip or a multi-night tour, so
-                // the tab comes and goes with `type`. TfeModal re-resolves the
-                // active tab when that happens rather than showing a blank pane.
-                ...(showsNights(data.type) ? [{ id: 'trip', label: 'Trip', icon: 'fas fa-suitcase-rolling', content: (
-                    <div className="tfe-form-grid tfe-form-grid--2">
-                        <div className="tfe-form-field">
-                            <label className="tfe-form-label">Nights</label>
-                            <input type="number" className="tfe-input" value={data.nights} onChange={(e) => setData('nights', e.target.value)} />
-                            {errors.nights && <div className="tfe-form-error">{errors.nights}</div>}
-                        </div>
-                        {showsTravel(data.type) && (
-                            <>
-                                <div className="tfe-form-field">
-                                    <label className="tfe-form-label">Flight class</label>
-                                    <select className="tfe-select" value={data.flight_class} onChange={(e) => setData('flight_class', e.target.value)}>
-                                        <option value="economy">Economy</option>
-                                        <option value="business">Business</option>
-                                        <option value="first">First</option>
-                                    </select>
-                                </div>
-                                <div className="tfe-form-field tfe-form-field--wide">
-                                    <label className="tfe-form-label">Accommodation</label>
-                                    <input type="text" className="tfe-input" value={data.accommodation_level} onChange={(e) => setData('accommodation_level', e.target.value)} placeholder="3-star, 5-star, boutique…" />
-                                </div>
-                            </>
-                        )}
-                    </div>
-                ) }] : []),
-
-                { id: 'media', label: 'Media', icon: 'fas fa-image', content: (
-                    <ModalRow
-                        title="Hero image"
-                        desc="Shown on your hub and anywhere this listing is featured."
-                        stacked
-                    >
-                        <ImageUpload
-                            value={data.hero_image}
-                            onFile={(file) => setData('hero_image_file', file)}
-                            onClear={() => { setData('hero_image', ''); setData('hero_image_file', null); }}
-                            gallery
-                        />
-                        {errors.hero_image_file && <div className="tfe-form-error">{errors.hero_image_file}</div>}
-                    </ModalRow>
-                ) },
-            ]}
+                tab('details', 'Details', 'fas fa-circle-info', [
+                    { name: 'tournament_id', label: 'Tournament', type: 'select', options: tournaments.map((t) => ({ value: t.id, label: t.short_name || t.name })) },
+                    {
+                        name: 'type',
+                        label: 'Type',
+                        type: 'select',
+                        options: TYPES,
+                        help: showsTravel(data.type) ? 'Flights, a stay and nights.' : showsNights(data.type) ? 'More than one day: set the nights.' : 'One price: a fare, financing, a promotion.',
+                    },
+                    { name: 'name', label: 'Name', required: true, wide: true },
+                    { name: 'description', label: 'Description', type: 'textarea', rows: 5, wide: true },
+                ]),
+                tab('pricing', 'Pricing', 'fas fa-tag', [
+                    { name: 'base_price', label: 'Price', type: 'number', min: 0, step: '0.01' },
+                    { name: 'currency', label: 'Currency', maxLength: 3 },
+                    { name: 'capacity', label: 'Places', type: 'number', min: 0, placeholder: 'No limit' },
+                ]),
+                tab('schedule', 'Schedule', 'fas fa-calendar-day', [
+                    { name: 'starts_at', label: 'Starts', type: 'datetime-local' },
+                    { name: 'ends_at', label: 'Ends', type: 'datetime-local' },
+                    { name: 'location', label: 'Place', placeholder: 'Kasarani, Nairobi', wide: true, help: 'Leave the dates empty for something that runs all season.' },
+                ]),
+                // Only for a trip with nights, so it comes and goes with the
+                // type. TfeModal picks another tab when the open one goes.
+                showsNights(data.type) && tab('trip', 'Trip', 'fas fa-suitcase-rolling', [
+                    { name: 'nights', label: 'Nights', type: 'number', min: 1 },
+                    showsTravel(data.type) && {
+                        name: 'flight_class',
+                        label: 'Flight class',
+                        type: 'select',
+                        options: [{ value: 'economy', label: 'Economy' }, { value: 'business', label: 'Business' }, { value: 'first', label: 'First' }],
+                    },
+                    showsTravel(data.type) && { name: 'accommodation_level', label: 'Stay', placeholder: '3-star, 5-star, boutique…', wide: true },
+                ]),
+                tab('media', 'Picture', 'fas fa-image', [{
+                    name: 'hero_image_file',
+                    label: 'Picture',
+                    type: 'image',
+                    wide: true,
+                    current: data.hero_image,
+                    gallery: true,
+                    help: 'On your page and wherever this listing is shown.',
+                    onClear: () => setData((d) => ({ ...d, hero_image: '', hero_image_file: null })),
+                }]),
+            ].filter(Boolean)}
             footer={(
                 <>
                     <span className="tfe-modal__foot-note">

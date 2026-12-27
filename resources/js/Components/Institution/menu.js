@@ -1,16 +1,8 @@
-import React from 'react';
-import AppSidebar from '@/Components/Common/AppSidebar';
-
 /**
- * The institution's navigation (Sprint 62).
- *
- * Exported as a plain array as well as a component, because an institution
- * meets this menu in TWO shells: its own group surfaces, and the shared
- * planning surfaces that still live on fan routes (the Budget Calculator,
- * Itineraries, the Match Schedule). `FanSidebar` renders this same list for
- * an institution account, so a school never finds itself looking at Store,
- * Predict and Tribes — a personal fan's nav — halfway through planning a
- * school trip. One definition, two shells, nothing to drift.
+ * The institution's menu (Sprint 62). Its shell (Layouts/InstitutionKitShell)
+ * follows the ACCOUNT, so a school keeps this menu on the shared planning
+ * pages too, which live on fan routes: it never finds Store, Predict and
+ * Tribes halfway through planning a school trip.
  */
 export const INSTITUTION_MENU = [
     { label: 'Group Dashboard', icon: 'fas fa-school', route: 'institution.dashboard', path: '/institution/dashboard' },
@@ -25,15 +17,3 @@ export const INSTITUTION_MENU = [
 
 /** The institution's bottom tabs on phones (dashboard v2), picked from the menu above. */
 export const INSTITUTION_TABS = [{ route: 'institution.dashboard', label: 'Home' }, { route: 'fan.budget-calculator', primary: true, label: 'Plan' }, 'fan.itineraries', 'fan.communication'];
-
-export default function InstitutionSidebar({ user }) {
-    return (
-        <AppSidebar
-            user={user}
-            roleLabel="Institution"
-            accentColor="#0d9488"
-            menuItems={INSTITUTION_MENU}
-            tabs={INSTITUTION_TABS}
-        />
-    );
-}

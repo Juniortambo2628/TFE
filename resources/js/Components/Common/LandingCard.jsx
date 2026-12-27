@@ -28,7 +28,7 @@ export default function LandingCard({ image, title, subtitle, tags, alt, onClick
             pills={tags}
             title={title}
             desc={subtitle}
-            cta={onClick ? { label: 'Learn More', icon: 'fas fa-arrow-up-right' } : undefined}
+            cta={onClick ? { label: 'Learn More', icon: 'fas fa-arrow-right' } : undefined}
             cornerButton={onClick ? { icon: 'fas fa-plus', label: `More about ${title}`, onClick: handleClick } : undefined}
             // The whole card stays clickable for the mouse, but it is NOT a
             // second button: the labelled "+" corner button is the one control

@@ -1,6 +1,3 @@
-import React from 'react';
-import AppSidebar from '@/Components/Common/AppSidebar';
-
 // Sprint 23 — partner_type-aware label so a finance partner doesn't
 // see "Travel Partner" in the sidebar avatar block. Matches the header
 // resolver in Common/DashboardHeader.jsx.
@@ -51,15 +48,3 @@ export function partnerMenu(user) {
 
 /** The partner's bottom tabs on phones, picked from the menu (a route not in it is skipped). */
 export const PARTNER_TABS = ['partner.dashboard', 'partner.listings.index', 'partner.tickets.index', 'partner.requests', 'partner.tickets.sales', 'partner.messages'];
-
-export default function PartnerSidebar({ user }) {
-    return (
-        <AppSidebar
-            user={user}
-            roleLabel={PARTNER_ROLE_LABEL[user?.partner_type] || 'Partner'}
-            accentColor="#d97706" // amber-600
-            menuItems={partnerMenu(user)}
-            tabs={PARTNER_TABS}
-        />
-    );
-}

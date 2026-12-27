@@ -1,166 +1,100 @@
 import React, { useState } from 'react';
+import { router, usePage } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import DashboardHero from '@/Components/Common/DashboardHero';
-import ListingGrid from '@/Components/Common/ListingGrid';
-import { Link, router, usePage } from '@inertiajs/react';
-import { statusLabel } from '@/lib/utils';
+import RecordsPage, { NameCell, Pill } from '@/Components/Common/RecordsPage';
+import ConfirmationDialog from '@/Components/ConfirmationDialog';
+import { formatDay, formatNumber, statusLabel } from '@/lib/utils';
+
+const TONE = { ongoing: 'live', upcoming: 'upcoming', concluded: 'concluded' };
 
 /**
- * Admin → Tournaments.
- *
- * The index half of the same index → edit pair the partner directory uses.
- * Tournament configuration used to be split between a Site Settings tab and a
- * Content Management tab; this is now the one way in.
+ * Every tournament in config/tournaments.php. One is featured: the one a
+ * visitor sees before picking their own.
  */
 export default function Tournaments({ tournaments = [], activeTournament }) {
-    const flash = usePage().props.flash || {};
-    const [featured, setFeatured] = useState(activeTournament || '');
-    const [refreshing, setRefreshing] = useState(false);
-
-    const breadcrumbs = [
-        { label: 'Admin', icon: 'fas fa-home', href: route('admin.dashboard') },
-        { label: 'Tournaments' },
-    ];
-
-    const applyFeatured = (id) => {
-        setFeatured(id);
-        router.post(route('admin.tournaments.feature'), { tournament: id }, { preserveScroll: true });
-    };
-
-    const refreshAll = () => {
-        setRefreshing(true);
-        router.post(route('admin.tournaments.refresh'), {}, {
-            preserveScroll: true,
-            onFinish: () => setRefreshing(false),
-        });
-    };
+    const { flash } = usePage().props;
+    const [status, setStatus] = useState('all');
+    const [featuring, setFeaturing] = useState(null);
+    const [working, setWorking] = useState(false);
+    const featured = tournaments.find((t) => t.id === activeTournament);
+    const statuses = [...new Set(tournaments.map((t) => t.status).filter(Boolean))];
+    const send = (name, data, done) => router.post(route(name), data, {
+        preserveScroll: true,
+        preserveState: true,
+        onStart: () => setWorking(true),
+        onFinish: () => { setWorking(false); done?.(); },
+    });
 
     return (
         <AdminLayout title="Tournaments">
-            <DashboardHero
-                role="admin"
-                title="Tournaments"
-                subtitle="Featured pick, branding, imagery and venues — one page per tournament."
-                breadcrumbs={breadcrumbs}
-            />
-
-            <section className="tfe-slab mb-4">
-                <div className="tfe-slab__header">
-                    <div>
-                        <h2 className="tfe-slab__title">Featured tournament</h2>
-                        <p className="tfe-slab__title-sub">
-                            The default across the site when a visitor hasn't picked one.
-                        </p>
-                    </div>
-                </div>
-                <div className="tfe-slab__body">
-                    <div className="admin-tournament-toolbar">
-                        <div className="tfe-form-field">
-                            <label className="tfe-form-label" htmlFor="featured-tournament">Featured</label>
-                            <select
-                                id="featured-tournament"
-                                className="tfe-select"
-                                value={featured}
-                                onChange={(e) => applyFeatured(e.target.value)}
-                            >
-                                {tournaments.map((t) => (
-                                    <option key={t.id} value={t.id}>{t.name} ({t.status})</option>
-                                ))}
-                            </select>
-                            <p className="tfe-form-help">
-                                Visitors can still override with <code>?tournament=slug</code> or the header switcher.
-                            </p>
-                        </div>
-
-                        <div className="tfe-form-field">
-                            <label className="tfe-form-label">Wikipedia data</label>
-                            <button
-                                type="button"
-                                className="tfe-btn tfe-btn--filled"
-                                disabled={refreshing}
-                                onClick={refreshAll}
-                            >
-                                <i className={refreshing ? 'fas fa-spinner fa-spin' : 'fas fa-sync-alt'} />{' '}
-                                {refreshing ? 'Refreshing…' : 'Refresh All'}
-                            </button>
-                            <p className="tfe-form-help">
-                                Re-pulls venues, teams and key facts. Can take 30–60s for Wikipedia's rate limit.
-                            </p>
-                        </div>
-                    </div>
-
-                    {flash.tournament_refresh_output && (
-                        <pre className="admin-refresh-output">{flash.tournament_refresh_output}</pre>
-                    )}
-                </div>
-            </section>
-
-            <ListingGrid
-                items={tournaments}
-                LinkComponent={Link}
-                emptyIcon="fas fa-trophy"
-                emptyTitle="No tournaments configured"
-                emptyBody="Tournaments are declared in config/tournaments.php."
-                to={(t) => ({
-                    href: route('admin.tournaments.edit', t.id),
+            <RecordsPage
+                hero={{ title: 'Tournaments', subtitle: 'Branding, pictures and venues, one page each.', breadcrumbs: [{ label: 'Tournaments' }] }}
+                label="Tournaments"
+                figures={[
+                    { label: 'Tournaments', value: formatNumber(tournaments.length) },
+                    { label: 'Featured', value: featured?.short_name || featured?.name || '—' },
+                ]}
+                panel={{
+                    id: 'tournaments',
+                    title: 'Status',
+                    icon: 'fa-trophy',
+                    items: [
+                        { id: 'all', label: 'All tournaments', icon: 'fa-trophy', count: tournaments.length },
+                        ...statuses.map((s) => ({ id: s, label: statusLabel(s), icon: 'fa-flag', group: 'Status', count: tournaments.filter((t) => t.status === s).length })),
+                    ],
+                    activeId: status,
+                    onChange: setStatus,
+                    footer: 'The featured tournament is what visitors see until they pick their own.',
+                }}
+                actions={[{
+                    id: 'refresh',
+                    label: working ? 'Working…' : 'Refresh from Wikipedia',
+                    icon: 'fa-rotate',
+                    disabled: working,
+                    onClick: () => send('admin.tournaments.refresh', {}),
+                }]}
+                rows={tournaments.filter((t) => status === 'all' || t.status === status)}
+                columns={[
+                    { id: 'name', label: 'Tournament', primary: true, render: (t) => <NameCell name={t.name} sub={t.tagline} image={t.trophy_image} icon="fa-trophy" /> },
+                    { id: 'status', label: 'Status', width: '8rem', phone: true, render: (t) => <Pill tone={TONE[t.status] || 'info'}>{statusLabel(t.status)}</Pill> },
+                    { id: 'starts', label: 'Starts', width: '8.5rem', render: (t) => formatDay(t.start_date) || '—' },
+                    { id: 'venues', label: 'Venues', width: '5.5rem', align: 'right', render: (t) => formatNumber(t.venue_count) },
+                    { id: 'changes', label: 'Edited', width: '6.5rem', align: 'right', render: (t) => (t.override_count ? `${t.override_count} set` : '—') },
+                ]}
+                record={(t) => ({
+                    label: t.name,
+                    actions: [
+                        { id: 'edit', label: 'Open', icon: 'fa-pen', variant: 'primary', href: route('admin.tournaments.edit', t.id, false) },
+                        { id: 'feature', label: 'Feature', icon: 'fa-star', hidden: t.id === activeTournament, onClick: () => setFeaturing(t) },
+                    ],
+                })}
+                card={(t) => ({
                     title: t.name,
                     eyebrow: t.short_name || t.id,
                     desc: t.tagline,
                     accent: t.accent,
-                    status: t.status,
-                    artwork: t.trophy_image
-                        ? { src: t.trophy_image, alt: '', variant: 'float' }
-                        : { icon: 'fas fa-trophy' },
+                    status: statusLabel(t.status),
+                    artwork: t.trophy_image ? { src: t.trophy_image, alt: '', variant: 'float' } : { icon: 'fas fa-trophy' },
                     bgImage: t.organizer_card_bg || undefined,
-                    pills: [
-                        ...(t.id === featured ? ['Featured'] : []),
-                        ...(t.hosts || []).slice(0, 3),
-                    ],
+                    pills: [...(t.id === activeTournament ? ['Featured'] : []), ...(t.hosts || []).slice(0, 3)],
                     meta: [
-                        { label: 'Venues', value: `${t.venue_count}${t.has_catalogue ? ' · catalogued' : ''}` },
-                        { label: 'Overrides', value: t.override_count > 0 ? `${t.override_count} set` : 'None' },
+                        { label: 'Venues', value: formatNumber(t.venue_count) },
+                        { label: 'Edited', value: t.override_count ? `${t.override_count} set` : 'Nothing' },
                     ],
-                    cta: { label: 'Manage', icon: 'fas fa-arrow-right' },
                 })}
-                tableView={
-                    <table className="tfe-table">
-                        <thead>
-                            <tr>
-                                <th>Tournament</th>
-                                <th>Status</th>
-                                <th>Hosts</th>
-                                <th>Venues</th>
-                                <th>Overrides</th>
-                                <th style={{ width: 110 }}>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {tournaments.map((t) => (
-                                <tr key={t.id}>
-                                    <td className="fw-semibold">
-                                        {t.name}
-                                        {t.id === featured && (
-                                            <span className="tfe-pill tfe-pill--approved ms-2">Featured</span>
-                                        )}
-                                    </td>
-                                    <td><span className="tfe-pill tfe-pill--concluded">{statusLabel(t.status)}</span></td>
-                                    <td>{(t.hosts || []).join(', ') || '—'}</td>
-                                    <td>{t.venue_count}</td>
-                                    <td>{t.override_count || '—'}</td>
-                                    <td>
-                                        <Link
-                                            href={route('admin.tournaments.edit', t.id)}
-                                            className="tfe-btn tfe-btn--sm"
-                                        >
-                                            Manage
-                                        </Link>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                }
-            />
+                before={flash?.tournament_refresh_output && <pre className="admin-refresh-output">{flash.tournament_refresh_output}</pre>}
+                empty={{ icon: 'fa-trophy', title: 'No tournaments', body: 'Tournaments are set up in the site’s configuration.' }}
+            >
+                <ConfirmationDialog
+                    open={!!featuring}
+                    onOpenChange={(open) => !open && setFeaturing(null)}
+                    title={`Feature ${featuring?.name}?`}
+                    description="Visitors who have not picked a tournament will see this one."
+                    confirmText="Feature it"
+                    isLoading={working}
+                    onConfirm={() => send('admin.tournaments.feature', { tournament: featuring.id }, () => setFeaturing(null))}
+                />
+            </RecordsPage>
         </AdminLayout>
     );
 }

@@ -1,13 +1,10 @@
-import React from 'react';
-import AppSidebar from '@/Components/Common/AppSidebar';
-
 /**
  * The admin's menu, in groups. ADMIN_MENU is the ONE list: the kit shell
  * (Layouts/AdminKitShell) reads it.
  *
  * REACH: Dashboard, Analytics, Partners, Users.
  * CONTENT: Content, Tournaments, News, Announcements, Ads, Events, Media.
- * SAFETY: Listing safety, Tribes, Stories, Messages.
+ * SAFETY: Listing safety, Tribes, Posts, Stories, Messages.
  * PLATFORM: Settings, Profile.
  *
  * Prizes and Products moved off the admin (Sprint 50) — they are partner/store
@@ -32,6 +29,7 @@ export const ADMIN_MENU = [
     { heading: 'Safety' },
     { label: 'Listing safety', icon: 'fas fa-shield-alt', route: 'admin.listing-approvals.index', path: '/admin/listing-approvals' },
     { label: 'Tribes', icon: 'fas fa-layer-group', route: 'admin.tribes.index', path: '/admin/tribes' },
+    { label: 'Posts', icon: 'fas fa-comment', route: 'admin.posts.index', path: '/admin/posts' },
     { label: 'Stories', icon: 'fas fa-circle', route: 'admin.stories.index', path: '/admin/stories' },
     { label: 'Messages', icon: 'fas fa-envelope', route: 'admin.messages', path: '/admin/messages' },
 
@@ -43,16 +41,3 @@ export const ADMIN_MENU = [
 
 /** The phone tab bar's picks (lib/dashboardTabs). */
 export const ADMIN_TABS = ['admin.dashboard', 'admin.partners.index', { route: 'admin.listing-approvals.index', label: 'Safety' }, 'admin.messages'];
-
-export default function AdminSidebar({ user }) {
-    return (
-        <AppSidebar
-            user={user}
-            roleLabel="System Admin"
-            accentColor="#3b82f6"
-            menuItems={ADMIN_MENU}
-            tabs={ADMIN_TABS}
-            showActiveDot={true}
-        />
-    );
-}

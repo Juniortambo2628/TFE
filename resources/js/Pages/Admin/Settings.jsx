@@ -1,29 +1,27 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { useForm, usePage } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import DashboardHero from '@/Components/Common/DashboardHero';
-import ImageUpload from '@/Components/Common/ImageUpload';
-import SplitEditorLayout from '@/Components/Common/SplitEditorLayout';
+import DashboardPage from '@/Components/Common/DashboardPage';
+import { FieldGrid, SaveBar } from '@/Components/Common/FormFields';
 import IdentityPreview from '@/Components/Common/IdentityPreview';
 import { assetPath } from '@/lib/assets';
-import { useForm, usePage } from '@inertiajs/react';
+
+const FORM = 'site-settings';
+
+const SOCIAL = [
+    { name: 'social_facebook', label: 'Facebook', type: 'url', placeholder: 'https://facebook.com/yourpage' },
+    { name: 'social_twitter', label: 'X (Twitter)', type: 'url', placeholder: 'https://x.com/yourhandle' },
+    { name: 'social_instagram', label: 'Instagram', type: 'url', placeholder: 'https://instagram.com/yourhandle' },
+    { name: 'social_youtube', label: 'YouTube', type: 'url', placeholder: 'https://youtube.com/yourchannel' },
+];
 
 /**
- * Site settings — site identity, branding, social, SEO, maintenance. Every
- * image field goes through <ImageUpload> so a non-technical admin picks a
- * file, sees the preview, and hits save; URL inputs are only for public
- * social/website links.
- *
- * Anything tournament-scoped lives under Admin → Tournaments (Sprint 49).
+ * The site's name, logo, links and maintenance switch (kept, not used yet). What belongs to one
+ * tournament is under Admin → Tournaments.
  */
 export default function Settings({ settings = {} }) {
-    const { props: pageProps } = usePage();
-    const TOURNAMENTS = pageProps.tournament_list || [];
-    const defaultTournamentId = TOURNAMENTS.find(t => t.status !== 'concluded')?.id
-        || TOURNAMENTS[0]?.id
-        || '';
-
-    const [activeTab, setActiveTab] = useState('site');
-    const initial = {
+    const { tournament_list: tournaments = [] } = usePage().props;
+    const form = useForm({
         site_name: settings.site_name || 'The Football Experience',
         site_tagline: settings.site_tagline || '',
         logo: null,
@@ -35,224 +33,82 @@ export default function Settings({ settings = {} }) {
         meta_title: settings.meta_title || '',
         meta_description: settings.meta_description || '',
         google_analytics: settings.google_analytics || '',
-        maintenance_mode: !!settings.maintenance_mode,
-        active_tournament: settings.active_tournament || defaultTournamentId,
+        maintenance_mode: [true, 1, '1', 'true'].includes(settings.maintenance_mode),
+        active_tournament: settings.active_tournament
+            || tournaments.find((t) => t.status !== 'concluded')?.id
+            || tournaments[0]?.id
+            || '',
+    });
+    const { data } = form;
+
+    const save = (e) => {
+        e.preventDefault();
+        // A picture nobody touched is left out: sent as nothing, it replaced
+        // the logo and favicon with nothing on every save (Dec 2026).
+        // '' is a picture that was taken away.
+        form.transform(({ logo, favicon, ...rest }) => ({
+            ...rest,
+            ...(logo !== null && { logo }),
+            ...(favicon !== null && { favicon }),
+        }));
+        form.post(route('admin.settings.update'), { preserveScroll: true, preserveState: true, forceFormData: true });
     };
-    const { data, setData, post, processing } = useForm(initial);
 
-    const breadcrumbs = [
-        { label: 'Admin', icon: 'fas fa-home', href: route('admin.dashboard') },
-        { label: 'Settings' },
-    ];
-
-    const tabs = [
-        { key: 'site', label: 'Site Identity', icon: 'fas fa-globe' },
-        { key: 'social', label: 'Social Links', icon: 'fas fa-share-alt' },
-        { key: 'seo', label: 'SEO', icon: 'fas fa-search' },
-        { key: 'maintenance', label: 'Maintenance', icon: 'fas fa-tools' },
-    ];
-
-    const handleSave = () => {
-        post(route('admin.settings.update'), { preserveScroll: true, forceFormData: true });
-    };
+    const section = (id, label, icon, description, fields, more) => ({
+        id,
+        label,
+        icon,
+        description,
+        render: () => (
+            <form id={FORM} onSubmit={save}>
+                <FieldGrid form={form} fields={fields} prefix="site" />
+                {more}
+            </form>
+        ),
+        footer: <SaveBar form={FORM} processing={form.processing} dirty={form.isDirty} />,
+    });
 
     return (
         <AdminLayout title="Settings">
-            <DashboardHero
-                role="admin"
-                title="Site Settings"
-                subtitle="Configure site identity, social links, SEO and maintenance."
-                breadcrumbs={breadcrumbs}
-                action={{ label: 'Save all settings', icon: 'fas fa-save', onClick: handleSave }}
-            />
-
-            <div className="admin-tabs">
-                {tabs.map(tab => (
-                    <button
-                        key={tab.key}
-                        className={`admin-tab ${activeTab === tab.key ? 'active' : ''}`}
-                        onClick={() => setActiveTab(tab.key)}
-                    >
-                        <i className={tab.icon}></i>
-                        {tab.label}
-                    </button>
-                ))}
-            </div>
-
-            {activeTab === 'site' && (
-                <SplitEditorLayout
-                    preview={(
+            <DashboardPage
+                hero={{ title: 'Site settings', subtitle: 'The site’s name, links and search listing.', breadcrumbs: [{ label: 'Settings' }] }}
+                sectionsTitle="Settings"
+                panel={{
+                    // Nothing outside this page reads these settings yet (checked
+                    // Dec 2026). Take this line out when the site does.
+                    footer: <p className="tfe-form-help">These are saved here, but the public site does not use them yet.</p>,
+                    content: (
                         <IdentityPreview
                             name={data.site_name || 'The Football Experience'}
                             sub={data.site_tagline}
-                            avatar={settings.logo ? assetPath(settings.logo) : null}
-                            accent="#3b82f6"
+                            avatar={settings.logo && data.logo !== '' ? assetPath(settings.logo) : null}
                             badge={data.maintenance_mode ? 'Maintenance' : 'Live'}
                         />
-                    )}
-                >
-                    <div className="admin-editor-stack">
-                        <div className="tfe-slab">
-                            <div className="tfe-slab__header">
-                                <div>
-                                    <h2 className="tfe-slab__title">Site information</h2>
-                                    <p className="tfe-slab__title-sub">Public identity across every surface.</p>
-                                </div>
-                            </div>
-                            <div className="tfe-slab__body">
-                                <div className="tfe-form-field">
-                                    <label className="tfe-form-label" htmlFor="site_name">Site name</label>
-                                    <input id="site_name" type="text" className="tfe-input" value={data.site_name} onChange={e => setData('site_name', e.target.value)} />
-                                </div>
-                                <div className="tfe-form-field">
-                                    <label className="tfe-form-label" htmlFor="site_tagline">Site tagline</label>
-                                    <input id="site_tagline" type="text" className="tfe-input" value={data.site_tagline} onChange={e => setData('site_tagline', e.target.value)} placeholder="A short description" />
-                                </div>
-                            </div>
-                        </div>
-                        <div className="tfe-slab">
-                            <div className="tfe-slab__header">
-                                <div>
-                                    <h2 className="tfe-slab__title">Branding</h2>
-                                    <p className="tfe-slab__title-sub">Logo shows in the header; favicon in the browser tab.</p>
-                                </div>
-                            </div>
-                            <div className="tfe-slab__body">
-                                <div className="tfe-form-field">
-                                    <label className="tfe-form-label">Logo</label>
-                                    <ImageUpload
-                                        value={settings.logo || null}
-                                        onFile={(f) => setData('logo', f)}
-                                        onClear={() => setData('logo', null)}
-                                        hint="PNG or WebP, ~256px tall"
-                                    />
-                                </div>
-                                <div className="tfe-form-field">
-                                    <label className="tfe-form-label">Favicon</label>
-                                    <ImageUpload
-                                        value={settings.favicon || null}
-                                        onFile={(f) => setData('favicon', f)}
-                                        onClear={() => setData('favicon', null)}
-                                        hint="Square PNG, 512×512 recommended"
-                                    />
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </SplitEditorLayout>
-            )}
-
-            {/* The Tournament tab moved to Admin → Tournaments (Sprint 49):
-                featured pick, Wikipedia refresh, per-tournament tagline,
-                accent, trophy, hero background, organiser card watermark and
-                venue imagery are all on one page per tournament now. */}
-
-            {activeTab === 'social' && (
-                <div className="tfe-slab">
-                    <div className="tfe-slab__header">
-                        <div>
-                            <h2 className="tfe-slab__title">Social media links</h2>
-                            <p className="tfe-slab__title-sub">Rendered in the footer + share cards.</p>
-                        </div>
-                    </div>
-                    <div className="tfe-slab__body">
-                        <div className="row g-4">
-                            {[
-                                { key: 'social_facebook',  icon: 'fab fa-facebook',  label: 'Facebook',   placeholder: 'https://facebook.com/yourpage' },
-                                { key: 'social_twitter',   icon: 'fab fa-twitter',   label: 'Twitter / X', placeholder: 'https://twitter.com/yourhandle' },
-                                { key: 'social_instagram', icon: 'fab fa-instagram', label: 'Instagram',  placeholder: 'https://instagram.com/yourhandle' },
-                                { key: 'social_youtube',   icon: 'fab fa-youtube',   label: 'YouTube',    placeholder: 'https://youtube.com/yourchannel' },
-                            ].map(({ key, icon, label, placeholder }) => (
-                                <div key={key} className="col-md-6">
-                                    <div className="tfe-form-field">
-                                        <label className="tfe-form-label" htmlFor={key}>
-                                            <i className={`${icon} me-2`}></i>{label}
-                                        </label>
-                                        <input id={key} type="url" className="tfe-input" value={data[key]} onChange={e => setData(key, e.target.value)} placeholder={placeholder} />
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {activeTab === 'seo' && (
-                <div className="row g-4">
-                    <div className="col-lg-8">
-                        <div className="tfe-slab">
-                            <div className="tfe-slab__header">
-                                <div>
-                                    <h2 className="tfe-slab__title">SEO defaults</h2>
-                                    <p className="tfe-slab__title-sub">Fallback title + description when a page doesn't specify its own.</p>
-                                </div>
-                            </div>
-                            <div className="tfe-slab__body">
-                                <div className="tfe-form-field">
-                                    <label className="tfe-form-label">Default meta title</label>
-                                    <input type="text" className="tfe-input" value={data.meta_title} onChange={e => setData('meta_title', e.target.value)} />
-                                </div>
-                                <div className="tfe-form-field">
-                                    <label className="tfe-form-label">Default meta description</label>
-                                    <textarea className="tfe-textarea" rows={3} value={data.meta_description} onChange={e => setData('meta_description', e.target.value)} />
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="col-lg-4">
-                        <div className="tfe-slab">
-                            <div className="tfe-slab__header">
-                                <div>
-                                    <h2 className="tfe-slab__title">Analytics</h2>
-                                    <p className="tfe-slab__title-sub">Google Analytics 4 measurement ID.</p>
-                                </div>
-                            </div>
-                            <div className="tfe-slab__body">
-                                <div className="tfe-form-field">
-                                    <label className="tfe-form-label">GA4 measurement ID</label>
-                                    <input type="text" className="tfe-input" value={data.google_analytics} onChange={e => setData('google_analytics', e.target.value)} placeholder="G-XXXXXXXXXX" />
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {activeTab === 'maintenance' && (
-                <div className="tfe-slab">
-                    <div className="tfe-slab__header">
-                        <div>
-                            <h2 className="tfe-slab__title">Maintenance mode</h2>
-                            <p className="tfe-slab__title-sub">Puts a maintenance page in front of visitors. Admins can still access the site.</p>
-                        </div>
-                    </div>
-                    <div className="tfe-slab__body">
-                        <div className="d-flex align-items-center justify-content-between p-3 rounded-3" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
-                            <div>
-                                <h5 className="text-white mb-1">Enable maintenance mode</h5>
-                                <p className="tfe-form-help mb-0">When enabled, visitors see a maintenance page.</p>
-                            </div>
-                            <label className="admin-toggle">
-                                <input
-                                    type="checkbox"
-                                    checked={data.maintenance_mode}
-                                    onChange={e => setData('maintenance_mode', e.target.checked)}
-                                />
-                                <span className="admin-toggle-slider"></span>
-                            </label>
-                        </div>
-                        {data.maintenance_mode && (
-                            <div className="mt-3 p-3 rounded-3" style={{ background: 'rgba(245, 158, 11, 0.1)', border: '1px solid rgba(245, 158, 11, 0.35)' }}>
-                                <div className="d-flex align-items-center gap-2 text-warning">
-                                    <i className="fas fa-exclamation-triangle"></i>
-                                    <strong>Maintenance mode is on</strong>
-                                </div>
-                                <p className="tfe-form-help mb-0 mt-1">Regular users can't access the site.</p>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            )}
+                    ),
+                }}
+                sections={[
+                    section('site', 'Name and logo', 'fa-globe', 'What TFE calls itself.', [
+                        { name: 'site_name', label: 'Site name' },
+                        { name: 'site_tagline', label: 'Tagline', placeholder: 'A short description' },
+                        { name: 'logo', label: 'Logo', type: 'image', current: settings.logo || null, hint: 'PNG or WebP, about 256px tall', onClear: () => form.setData('logo', '') },
+                        { name: 'favicon', label: 'Browser tab icon', type: 'image', current: settings.favicon || null, hint: 'Square PNG, 512×512', onClear: () => form.setData('favicon', '') },
+                    ]),
+                    section('social', 'Social links', 'fa-share-nodes', 'TFE’s own accounts.', SOCIAL),
+                    section('seo', 'Search listing', 'fa-magnifying-glass', 'For Google and link previews.', [
+                        { name: 'meta_title', label: 'Page title', wide: true },
+                        { name: 'meta_description', label: 'Description', type: 'textarea', rows: 3, wide: true },
+                        { name: 'google_analytics', label: 'Google Analytics ID', placeholder: 'G-XXXXXXXXXX' },
+                    ]),
+                    section('maintenance', 'Maintenance', 'fa-screwdriver-wrench', 'For closing the site while it is worked on.', [
+                        {
+                            name: 'maintenance_mode',
+                            label: 'Show visitors a maintenance page',
+                            type: 'check',
+                            wide: true,
+                        },
+                    ]),
+                ]}
+            />
         </AdminLayout>
     );
 }

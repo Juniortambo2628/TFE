@@ -11,12 +11,25 @@ use Inertia\Inertia;
 
 class AnnouncementsController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $announcements = Announcement::latest()->paginate(15);
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'status' => ['nullable', 'in:shown,hidden'],
+        ]);
 
         return Inertia::render('Admin/Announcements', [
-            'announcements' => $announcements,
+            'announcements' => Announcement::latest()
+                ->when($filters['search'] ?? null, fn ($q, $s) => $q->whereAny(['title', 'content'], 'like', "%{$s}%"))
+                ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('is_active', $status === 'shown'))
+                ->paginate(20)
+                ->withQueryString(),
+            'counts' => [
+                'all' => Announcement::count(),
+                'shown' => Announcement::where('is_active', true)->count(),
+                'hidden' => Announcement::where('is_active', false)->count(),
+            ],
+            'filters' => $filters,
         ]);
     }
 

@@ -7,18 +7,36 @@ use App\Models\News;
 use App\Services\MediaLibraryService;
 use App\Traits\Uploadable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Inertia\Inertia;
 
 class NewsController extends Controller
 {
     use Uploadable;
 
-    public function index()
+    public function index(Request $request)
     {
-        $news = News::latest()->paginate(20);
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'category' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $category = fn ($q, $name) => $name === 'General'
+            ? $q->where(fn ($w) => $w->whereNull('category')->orWhereIn('category', ['', 'General']))
+            : $q->where('category', $name);
 
         return Inertia::render('Admin/News', [
-            'news' => $news,
+            'news' => News::latest()
+                ->when($filters['search'] ?? null, fn ($q, $s) => $q->whereAny(['title', 'content'], 'like', "%{$s}%"))
+                ->when($filters['category'] ?? null, $category)
+                ->paginate(20)
+                ->withQueryString(),
+            'categories' => News::pluck('category')
+                ->countBy(fn ($name) => $name ?: 'General')
+                ->sortKeys()
+                ->map(fn ($count, $name) => ['name' => $name, 'count' => $count])
+                ->values(),
+            'filters' => $filters,
         ]);
     }
 
@@ -53,7 +71,8 @@ class NewsController extends Controller
             $validated['image'] = $this->uploadFile($request->file('image'), 'news', $news->image);
         }
 
-        $news->update($validated);
+        // No new picture: keep the one it has.
+        $news->update($request->hasFile('image') ? $validated : Arr::except($validated, 'image'));
 
         return back()->with('success', 'News article updated');
     }
