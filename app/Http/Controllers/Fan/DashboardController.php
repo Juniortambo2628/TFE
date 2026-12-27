@@ -12,6 +12,7 @@ use App\Models\PaymentSchedule;
 use App\Models\Tribe;
 use App\Models\TribeMember;
 use App\Services\FixtureService;
+use App\Support\FanPayments;
 use App\Support\NextStep;
 use App\Traits\ResolvesTournament;
 use Illuminate\Support\Facades\Log;
@@ -52,6 +53,14 @@ class DashboardController extends Controller
         // Amount-paid is what partners tell us on bookings; TFE holds no payment records.
         $totalPaid = (float) Booking::where('user_id', $userId)
             ->where('tournament_id', $tournamentId)->sum('amount_paid');
+        // The page shows it per currency: a USD and a KES trip are never one sum.
+        $paidByCurrency = Booking::where('user_id', $userId)
+            ->where('tournament_id', $tournamentId)
+            ->where('amount_paid', '>', 0)
+            ->get(['currency', 'amount_paid'])
+            ->groupBy(fn ($b) => $b->currency ?: 'USD')
+            ->map(fn ($group) => (float) $group->sum('amount_paid'))
+            ->all();
         $totalDue = (float) PaymentSchedule::where('user_id', $userId)
             ->where('status', 'pending')->sum('amount');
         // Payments received toward this tournament's bookings: the count
@@ -74,6 +83,7 @@ class DashboardController extends Controller
         $stats = [
             'bookings' => $totalBookings,
             'paid' => $totalPaid,
+            'paid_by_currency' => (object) $paidByCurrency,
             'due' => $totalDue,
             'payments_count' => $completedPaymentsCount,
             'installments_count' => $installmentsCount,
@@ -84,33 +94,7 @@ class DashboardController extends Controller
         // ticket orders (Nov 2026). This was a hard-coded empty list from
         // when TFE took no payments, so the card read "No Payment History"
         // under a "Total Paid" tile showing what had been paid.
-        $recentPayments = Payment::query()
-            ->where('user_id', $userId)
-            ->where('status', 'completed')
-            ->with(['booking', 'ticketPurchase.ticket'])
-            ->orderByDesc('paid_at')
-            ->orderByDesc('id')
-            ->take(5)
-            ->get()
-            ->map(fn (Payment $p) => [
-                'id' => $p->id,
-                'description' => $p->booking
-                    ? $p->booking->package_name
-                    : ($p->ticketPurchase?->ticket
-                        ? 'Tickets: '.$p->ticketPurchase->ticket->home_team.' vs '.$p->ticketPurchase->ticket->away_team
-                        : 'Payment'),
-                'reference' => $p->gateway_receipt ?: $p->transaction_id,
-                'method' => $p->payment_method,
-                // What was charged, in the currency it was charged in (an
-                // M-Pesa payment for a USD booking is in KES).
-                'amount' => (float) $p->amount,
-                'currency' => $p->currency ?: 'USD',
-                'paid_at' => ($p->paid_at ?? $p->created_at)?->toIso8601String(),
-                'href' => $p->booking
-                    ? route('fan.bookings.show', $p->booking)
-                    : ($p->ticketPurchase ? route('fan.tickets.orders.show', $p->ticketPurchase) : null),
-            ])
-            ->values();
+        $recentPayments = FanPayments::recent($userId, 5);
 
         // Fetch recent bookings for this tournament
         $recentBookings = Booking::where('user_id', $userId)

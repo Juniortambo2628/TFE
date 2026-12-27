@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import { InertiaRouter } from '@okjt/inertia';
 import { DashboardProvider, DashboardShell } from '@okjt/dashboard';
@@ -8,8 +8,7 @@ import HeaderBack from '@/Components/Common/HeaderBack';
 import HeaderUserCluster from '@/Components/Common/HeaderUserCluster';
 import PageTransition from '@/Components/Common/PageTransition';
 import PanelActivity from '@/Components/Common/DashboardV2/PanelActivity';
-import PageToolbar from '@/Components/Common/DashboardV2/PageToolbar';
-import { ActiveNavProvider, ToolbarProvider, useActiveNav } from './DashboardV2';
+import { ActiveNavProvider, useActiveNav } from './activeNav';
 import { activeMenuItem, dashboardTabs } from '@/lib/dashboardTabs';
 import { sectionCounts } from '@/lib/activityCounts';
 import { assetPath } from '@/lib/assets';
@@ -18,31 +17,21 @@ import '../../css/fan/dashboard.css';
 import '../../css/fan/fan-dashboard-cards.css';
 import '../../css/fan/fan-dashboard-header.css';
 import '../../css/fan/dashboard-header-extras.css';
-import '../../css/fan/dashboard-hero.css';
 import '../../css/dashboard-v2.css';
 import '../../css/header.css';
 import '../../css/kit-shell.css';
 
 /**
- * A TFE role's dashboard in the OKJT kit's shell (kit migration phase 4,
- * docs/proposals/okjt-kit-migration.md): the kit's sidebar, header and phone
- * tab bar around TFE's own pages. One role at a time; institution first.
+ * A TFE role's dashboard in the OKJT kit's shell: the kit's sidebar, header
+ * and phone tab bar, and inside them pages on Components/Common/DashboardPage
+ * (short top, side panel, one card that fits the window, floating toolbar).
+ * Laid out as Najenga's, in TFE's colours.
  *
- * What stays TFE's for now, and why:
- *  - The page content. It sits in `.tfe-dv2` (KitPage), so the pages look as
- *    they did, and moves to the kit's page pieces (AdminPageHero,
- *    AdminSummaryCards, Modal) page by page.
- *  - The page toolbar (PageToolbar): DashboardHero portals a page's actions
- *    into it. It goes when the pages move to AdminPageLayout.
+ * What stays TFE's, and why:
  *  - The skeleton between pages (PageTransition): the kit's pageSkeleton
  *    covers lazy routes; an Inertia visit is a wait it cannot see.
  *  - The bell, envelope and account menu (HeaderUserCluster), and Back.
- *  - The footer, last on every dashboard page.
- *
- * The frame itself is laid out as Najenga's (Dec 2026): the same sidebar that
- * folds to icons, page-title row, one card that fits the screen, and floating
- * toolbar, in TFE's colours. A page gets the inside of it from
- * Components/Common/DashboardPage.
+ *  - The footer, on phones, where the page flows.
  *
  * Off for now: who's online, Share and Version history (they need the kit's
  * collaboration API on TFE's server; docs/proposals/okjt-kit-migration.md §8)
@@ -167,7 +156,7 @@ export function tabsFromMenu(menu, tabs) {
 }
 
 /**
- * The sidebar item for this page, for DashboardHero's icon and breadcrumb
+ * The sidebar item for this page, for the default side panel
  * and for Back (the old sidebar published it; the kit's does not).
  */
 function ActiveNavSync({ menu }) {
@@ -190,24 +179,14 @@ function RoleBadge({ icon, label }) {
     );
 }
 
-/**
- * Pages built on the kit's own page parts (AdminPageLayout). They do not
- * get TFE's floating PageToolbar: their actions are in the kit's hero. The
- * other pages in the shell still portal their hero actions into it.
- */
-const KIT_PAGE_PREFIXES = ['Institution/', 'Admin/', 'Partner/', 'Fan/Security'];
-
 /** The page under the kit's frame, with TFE's page styles around it. */
 function KitPage({ role, children }) {
-    const { component } = usePage();
-    const onKitPage = KIT_PAGE_PREFIXES.some((p) => component.startsWith(p));
     return (
-        <div className={`tfe-dv2 tfe-kit-page${onKitPage ? ' tfe-kit-page--kit' : ''}`} data-dashboard="v2" data-role={role}>
+        <div className="tfe-dv2 tfe-kit-page" data-dashboard="v2" data-role={role}>
             <div className="tfe-dv2__page">
                 <PageTransition role={role}>{children}</PageTransition>
             </div>
             <Footer />
-            {!onKitPage && <PageToolbar />}
         </div>
     );
 }
@@ -293,6 +272,10 @@ export default function KitShell({ role, menu, tabs, homeRoute, badge, headerToo
         };
     }, [role, menu, tabs, homeRoute, homePath, badge, HeaderTools, search]);
 
+    // The kit sets its dark theme after the first paint, so a first visit
+    // flashed white panels. Set it before.
+    useLayoutEffect(() => { document.documentElement.classList.add('admin-theme'); }, []);
+
     // The sidebar's "new" counts (lib/activityCounts), in the shape of the
     // kit's heartbeat: it asks its `api` on every page change. No request is
     // made, and nobody else is reported online. Kept apart from the frame, or
@@ -310,17 +293,15 @@ export default function KitShell({ role, menu, tabs, homeRoute, badge, headerToo
     return (
         <InertiaRouter>
             <ActiveNavProvider>
-                <ToolbarProvider>
-                    <ActiveNavSync menu={menu} />
-                    <DashboardProvider dashboard={dashboard}>
-                        <div className="tfe-kit-shell" data-role={role}>
-                            <DashboardShell>
-                                <KitPage role={role}>{children}</KitPage>
-                            </DashboardShell>
-                        </div>
-                    </DashboardProvider>
-                    <Toaster />
-                </ToolbarProvider>
+                <ActiveNavSync menu={menu} />
+                <DashboardProvider dashboard={dashboard}>
+                    <div className="tfe-kit-shell" data-role={role}>
+                        <DashboardShell>
+                            <KitPage role={role}>{children}</KitPage>
+                        </DashboardShell>
+                    </div>
+                </DashboardProvider>
+                <Toaster />
             </ActiveNavProvider>
         </InertiaRouter>
     );

@@ -15,7 +15,7 @@ export default function CalculatorRecap({ packageName, matchCount, quickEstimate
     ].filter(Boolean);
 
     return (
-        <div className="calc-recap" aria-label="Your choices so far">
+        <div className="calc-recap" role="group" aria-label="Your choices so far">
             <ul className="calc-recap__facts">
                 {facts.map((f) => (
                     <li key={f.icon}>

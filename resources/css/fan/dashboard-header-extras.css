@@ -51,22 +51,6 @@
     font-size: 15px;
 }
 
-/* Badge pill (role label — "System Admin", "Travel Partner") */
-.dash-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    background: var(--dash-accent-strong);
-    color: var(--dash-accent);
-    border: 1px solid color-mix(in srgb, var(--dash-accent) 40%, transparent);
-    white-space: nowrap;
-}
-
 /* Unread count on notification / message buttons */
 .dash-badge-count {
     position: absolute;
@@ -167,65 +151,12 @@
     opacity: 0.5;
 }
 
-/* Dropdown wrapper positioned by JSX — this class replaces the ad-hoc
-   `position: absolute; top: calc(100% + 10px); right: 0;` inline style
-   that used to sit on the user-profile dropdown. */
-.dashboard-dropdown-anchor {
-    position: absolute;
-    top: calc(100% + 10px);
-    right: 0;
-    z-index: 1001;
-    min-width: 240px;
-    background: rgba(20, 20, 20, 0.98);
-    backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 12px;
-    padding: 8px 0;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
-}
-
 /* Wrapper around a dropdown-trigger button so its menu anchors correctly */
 .dashboard-header-item {
     position: relative;
 }
 
 /* Desktop-only nav strip between role badge and header actions */
-.dashboard-header-nav {
-    display: none;
-    align-items: center;
-    gap: 12px;
-    margin-left: 1rem;
-    margin-right: auto;
-    flex: 1;
-    min-width: 0;
-}
-
-@media (min-width: 992px) {
-    .dashboard-header-nav {
-        display: flex;
-    }
-}
-
-.dashboard-header-nav__link {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: #fff;
-    text-decoration: none;
-    font-weight: 500;
-    padding: 6px 10px;
-    border-radius: 8px;
-    transition: background 0.15s ease;
-}
-
-.dashboard-header-nav__link:hover {
-    background: rgba(255, 255, 255, 0.05);
-    color: #fff;
-}
-
-.dashboard-header-nav__link i {
-    color: rgba(255, 255, 255, 0.55);
-}
 
 /* Global reset — the shared header should not depend on the caller
    inlining `flex-shrink: 0` on user-avatar. */
@@ -257,17 +188,4 @@
 .dashboard-dropdown-footer-link:hover {
     color: var(--dash-accent);
     background: rgba(255, 255, 255, 0.03);
-}
-
-.dashboard-dropdown-item--logout {
-    width: 100%;
-    text-align: left;
-    background: none;
-    border: none;
-    color: #ef4444;
-}
-
-.dashboard-dropdown-item--logout:hover {
-    background: rgba(239, 68, 68, 0.08);
-    color: #ef4444;
 }

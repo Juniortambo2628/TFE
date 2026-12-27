@@ -11,33 +11,6 @@
     border-radius: 20px;
     color: #fff;
 }
-.betting-strip__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 16px;
-    flex-wrap: wrap;
-}
-.betting-strip__eyebrow {
-    font-size: 0.7rem;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: rgba(255,255,255,0.6);
-}
-.betting-strip__title {
-    margin: 4px 0 0;
-    font-size: 1.15rem;
-    font-weight: 700;
-}
-.betting-strip__age {
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: rgba(255,255,255,0.08);
-    border: 1px solid rgba(255,255,255,0.12);
-    font-size: 0.68rem;
-    letter-spacing: 0.08em;
-}
 .betting-strip__grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));

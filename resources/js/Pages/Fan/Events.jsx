@@ -1,303 +1,103 @@
 import React, { useState } from 'react';
+import { router } from '@inertiajs/react';
 import FanLayout from '@/Layouts/FanLayout';
-import { Head, router } from '@inertiajs/react';
-import { toast } from 'sonner';
-import '../../../css/fan/fan-pages.css';
-import DashboardHero from '@/Components/Common/DashboardHero';
-import SummaryTiles from '@/Components/Common/SummaryTiles';
-import useUndoableRemoval from '@/hooks/useUndoableRemoval';
+import RecordsPage, { NameCell, Pill } from '@/Components/Common/RecordsPage';
 import TfeModal from '@/Components/Common/TfeModal';
-import { formatDay } from '@/lib/utils';
+import { FactList } from '@/Components/Common/DashboardBlocks';
+import useUndoableRemoval from '@/hooks/useUndoableRemoval';
 import { useTournament } from '@/Context/TournamentContext';
+import { EVENT_KINDS, eventKind } from '@/lib/events';
+import { formatDay } from '@/lib/utils';
 
-export default function Events({ auth, events, userRsvps = [] }) {
+const when = (e) => `${formatDay(e.date, { weekday: 'short' })}${e.time ? ` · ${e.time}` : ''}`;
+const kindLabel = (e) => eventKind(e)?.label || 'Event';
+
+/** What is on around the tournament: by kind in the side panel, and Going on the toolbar once one is picked. */
+export default function Events({ events = [], userRsvps = [] }) {
     const { tournament } = useTournament();
-    const [activeTab, setActiveTab] = useState('details');
-    const [activeFilter, setActiveFilter] = useState('all');
-    const [activeCategory, setActiveCategory] = useState('All');
-    const [selectedEvent, setSelectedEvent] = useState(null);
-    // Undo instead of "are you sure?" (Sprint 69). The RSVP is only released
-    // when the toast's window closes, so nobody else can take the seat inside it.
+    const [show, setShow] = useState('all');
+    const [search, setSearch] = useState('');
+    const [open, setOpen] = useState(null);
+    // Undo instead of "are you sure?" (Sprint 69): the place is only given up
+    // when the toast's window closes.
     const { isHidden: isCancelling, remove: cancelLater } = useUndoableRemoval();
 
-    const handleRsvp = (eventId) => {
-        router.post(route('fan.events.rsvp', eventId), { status: 'attending' }, {
-            preserveScroll: true,
-            onSuccess: () => toast.success('You have registered for the event!')
-        });
-    };
+    const isGoing = (e) => userRsvps.includes(e.id) && !isCancelling(e.id);
+    const go = (e) => router.post(route('fan.events.rsvp', e.id), { status: 'attending' }, { preserveScroll: true, preserveState: true });
+    const cancel = (e) => cancelLater(e.id, { message: 'You are no longer going', url: route('fan.events.rsvp.cancel', e.id) });
 
-    const handleCancelRsvp = (eventId) => cancelLater(eventId, {
-        message: 'RSVP cancelled',
-        url: route('fan.events.rsvp.cancel', eventId),
-    });
+    const q = search.trim().toLowerCase();
+    const inView = (e, view) => view === 'all' || (view === 'going' ? isGoing(e) : eventKind(e)?.id === view);
+    const rows = events.filter((e) => inView(e, show) && (!q || `${e.title} ${e.location || ''} ${e.description || ''}`.toLowerCase().includes(q)));
+    const count = (view) => events.filter((e) => inView(e, view)).length;
 
-    // DB Type mapping for inconsistent data
-    const categoryMap = {
-        'All': [],
-        'Match Events': ['Match t', 'match_event', 'Tournament', 'match'],
-        'Watch Parties': ['watch_party'],
-        'Fan Festivals': ['fan_fest', 'fan_festival'],
-        'Fan Meetups': ['meetup', 'fan_meetup', 'Community', 'community']
-    };
-
-    const isRsvped = (eventId) => userRsvps.includes(eventId) && !isCancelling(eventId);
-
-    const categories = ['All', 'Match Events', 'Watch Parties', 'Fan Festivals', 'Fan Meetups'];
-
-    const filteredEvents = events.filter(event => {
-        const matchesFilter = activeFilter === 'all' || (activeFilter === 'registered' && isRsvped(event.id));
-        
-        let matchesCategory = activeCategory === 'All';
-        if (!matchesCategory) {
-            const allowedTypes = categoryMap[activeCategory] || [];
-            // looser check: if event type contains any of the allowed keywords
-            matchesCategory = allowedTypes.some(type => event.type.toLowerCase().includes(type.toLowerCase()));
-        }
-        
-        return matchesFilter && matchesCategory;
-    });
-
-    const modalTabs = [
-        { id: 'details', label: 'Event Details', icon: 'fas fa-calendar-alt' },
-        { id: 'location', label: 'Location', icon: 'fas fa-map-marker-alt' }
+    const actions = (e) => [
+        isGoing(e)
+            ? { id: 'cancel', label: 'I can’t go', icon: 'fa-xmark', onClick: () => cancel(e) }
+            : { id: 'go', label: 'I’m going', icon: 'fa-check', variant: 'primary', onClick: () => go(e) },
+        { id: 'open', label: 'Details', icon: 'fa-circle-info', onClick: () => setOpen(e) },
     ];
 
     return (
         <FanLayout title="Events">
-            <Head title="Events" />
-
-            <div>
-                {/* Hero Section */}
-                <DashboardHero role="fan" 
-                    title="Events & Activities"
-                    subtitle={`Discover local ${tournament?.short_name || 'tournament'} events, watch parties, and fan activities`}
-                    breadcrumbs={[{ label: 'Social' }, { label: 'Events' }]}
-                    bgImage="/assets/img/fan/backgrounds/gaming_hero.png"
-                />
-
-
-                <SummaryTiles
-                    className="mb-5"
-                    items={[
-                        { label: 'Events',     value: events.length,    icon: 'fa-calendar',      accent: 'red',  subtext: 'Found near you' },
-                        { label: 'Registered', value: userRsvps.length, icon: 'fa-check-circle',  accent: 'blue', subtext: 'My activities' },
-                    ]}
-                />
-
-                {/* Main Content */}
-                <div className="events-layout mt-4">
-                    {/* Events List */}
-                    <div className="events-main">
-                        <div className="content-card">
-                            <div className="card-header d-flex justify-content-between align-items-center">
-                                <div className="d-flex align-items-center gap-2">
-                                    <i className="fas fa-clock"></i>
-                                    <h3>Upcoming Events</h3>
-                                </div>
-                                <div className="d-flex gap-2">
-                                    <button
-                                        type="button"
-                                        className="tfe-btn tfe-btn--sm"
-                                        aria-pressed={activeFilter === 'all'}
-                                        onClick={() => setActiveFilter('all')}
-                                    >
-                                        All
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className="tfe-btn tfe-btn--sm"
-                                        aria-pressed={activeFilter === 'registered'}
-                                        onClick={() => setActiveFilter('registered')}
-                                    >
-                                        My Events
-                                    </button>
-                                </div>
-                            </div>
-                            {filteredEvents.length > 0 ? (
-                                <div className="events-list">
-                                    {filteredEvents.map((event) => (
-                                        <div key={event.id} className="event-card">
-                                            <div className="event-image">
-                                                <img 
-                                                    src={event.image_url || '/assets/img/fan/backgrounds/events_hero.png'} 
-                                                    alt={event.title} 
-                                                    className="w-100 h-100 object-fit-cover" 
-                                                />
-                                                <div className="event-type-badge">{event.type.replace('_', ' ')}</div>
-                                            </div>
-                                            <div className="event-content">
-                                                <div className="event-date">
-                                                    <i className="fas fa-calendar"></i>
-                                                    {formatDay(event.date, { weekday: 'long', month: 'long' })}{event.time ? ` · ${event.time}` : ''}
-                                                </div>
-                                                <h4 className="event-title">{event.title}</h4>
-                                                <p className="event-description">{event.description}</p>
-                                                <div className="event-footer">
-                                                    <div className="event-location">
-                                                        <i className="fas fa-map-marker-alt"></i> {event.location || 'TBA'}
-                                                    </div>
-                                                    <div className="event-actions">
-                                                        <span className="event-price">Free</span>
-                                                        <button type="button" className="tfe-btn tfe-btn--sm" onClick={() => setSelectedEvent(event)}>Details</button>
-                                                        {isRsvped(event.id) ? (
-                                                            <button type="button" className="tfe-btn tfe-btn--sm" onClick={() => handleCancelRsvp(event.id)} aria-label="Cancel RSVP">
-                                                                <i className="fas fa-times"></i>
-                                                            </button>
-                                                        ) : (
-                                                            <button type="button" className="tfe-btn tfe-btn--filled tfe-btn--sm" onClick={() => handleRsvp(event.id)}>Register</button>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            ) : (
-                                <div className="tfe-empty tfe-empty--inline">
-                                    <div className="tfe-empty__icon"><i className="fas fa-calendar-times"></i></div>
-                                    <div className="tfe-empty__body">No upcoming events found.</div>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Sidebar */}
-                    <div className="events-sidebar">
-                        {/* Categories */}
-                        <div className="content-card">
-                            <div className="card-header">
-                                <i className="fas fa-th-large"></i>
-                                <h3>Categories</h3>
-                            </div>
-                            <div className="categories-list">
-                                {categories.map((cat, idx) => (
-                                    <div 
-                                        key={idx} 
-                                        className={`category-item cursor-pointer transition-all ${activeCategory === cat ? 'active-category bg-white/10 ring-1 ring-white/20' : 'hover:bg-white/5'}`}
-                                        onClick={() => setActiveCategory(cat)}
-                                    >
-                                        <div className="category-icon">
-                                            <i className={`fas ${cat === 'All' ? 'fa-list' : cat === 'Match Events' ? 'fa-futbol' : cat === 'Watch Parties' ? 'fa-tv' : cat === 'Fan Festivals' ? 'fa-music' : 'fa-users'}`}></i>
-                                        </div>
-                                        <div>
-                                            <h5 className="category-title">{cat}</h5>
-                                            <p className="category-subtitle">Browse {cat.toLowerCase()}</p>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {/* Reusable Dashboard Modal for Event Details */}
-            {selectedEvent && (
-                <TfeModal
-                    open={!!selectedEvent}
-                    onClose={() => setSelectedEvent(null)}
-                    title={selectedEvent.title}
-                    label="Event Details"
-                    activeTab={activeTab}
-                    onTabChange={setActiveTab}
-                    tabs={modalTabs}
-                >
-                    {activeTab === 'details' && (
-                        <>
-                            <div className="d-flex justify-content-between align-items-start mb-4">
-                                <div>
-                                    <div className="d-flex align-items-center gap-2 mb-2">
-                                        <span className="tfe-pill tfe-pill--info">{selectedEvent.type.replace('_', ' ')}</span>
-                                        {isRsvped(selectedEvent.id) && <span className="tfe-pill tfe-pill--approved">Registered</span>}
-                                    </div>
-                                    <h4 className="text-white mb-2">{selectedEvent.time ? 'Date & time' : 'Date'}</h4>
-                                    <div className="text-white-50">
-                                        <i className="fas fa-calendar me-2"></i>
-                                        {formatDay(selectedEvent.date, { weekday: 'long', month: 'long' })}
-                                        {selectedEvent.time && (
-                                            <>
-                                                <br />
-                                                <i className="fas fa-clock me-2"></i>
-                                                {selectedEvent.time}
-                                            </>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="mb-4">
-                                <h4 className="tfe-form-label">Description</h4>
-                                <p className="text-white-50 lh-base">
-                                    {selectedEvent.description || 'No detailed description available for this event.'}
-                                </p>
-                            </div>
-
-                            <div className="mb-4">
-                                <h4 className="tfe-form-label">Registration</h4>
-                                <p className="text-white-50 text-sm mb-3">
-                                    {isRsvped(selectedEvent.id) 
-                                        ? 'You are currently registered for this event. We look forward to seeing you there!' 
-                                        : 'Space is limited. Register now to secure your spot.'}
-                                </p>
-                            </div>
-
-                            <div className="d-flex justify-content-end gap-2 mt-4">
-                                <button type="button" className="tfe-btn" onClick={() => setSelectedEvent(null)}>Close</button>
-                                {isRsvped(selectedEvent.id) ? (
-                                    <button
-                                        type="button"
-                                        className="tfe-btn"
-                                        onClick={() => {
-                                            handleCancelRsvp(selectedEvent.id);
-                                            setSelectedEvent(null);
-                                        }}
-                                    >
-                                        Cancel RSVP
-                                    </button>
-                                ) : (
-                                    <button
-                                        type="button"
-                                        className="tfe-btn tfe-btn--filled"
-                                        onClick={() => {
-                                            handleRsvp(selectedEvent.id);
-                                            setSelectedEvent(null);
-                                        }}
-                                    >
-                                        Register Now
-                                    </button>
-                                )}
-                            </div>
-                        </>
-                    )}
-
-                    {activeTab === 'location' && (
-                        <>
-                            <div className="mb-4">
-                                <h4 className="tfe-form-label">Venue / Location</h4>
-                                <div className="d-flex align-items-center gap-3 text-white">
-                                    <div className="event-location-glyph">
-                                        <i className="fas fa-map-marker-alt fa-lg"></i>
-                                    </div>
-                                    <div>
-                                        <div className="fw-bold">{selectedEvent.location || 'TBA'}</div>
-                                        <div className="text-white-50 small">Venue details</div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="tfe-empty tfe-empty--inline">
-                                <div className="tfe-empty__icon"><i className="fas fa-map"></i></div>
-                                <div className="tfe-empty__body">Map view is currently unavailable for this location.</div>
-                            </div>
-
-                            <div className="d-flex justify-content-end mt-4">
-                                <button type="button" className="tfe-btn" onClick={() => setSelectedEvent(null)}>Close</button>
-                            </div>
-                        </>
-                    )}
-                </TfeModal>
-            )}
+            <RecordsPage
+                hero={{ title: 'Events', subtitle: `Watch parties, festivals and meetups around ${tournament?.short_name || 'the tournament'}.`, breadcrumbs: [{ label: 'Events' }] }}
+                label="Events"
+                rows={rows}
+                columns={[
+                    { id: 'title', label: 'Event', primary: true, render: (e) => <NameCell name={e.title} sub={e.location} icon={eventKind(e)?.icon || 'fa-calendar'} /> },
+                    { id: 'kind', label: 'Kind', width: '10rem', render: kindLabel },
+                    { id: 'when', label: 'When', width: '12rem', phone: true, render: when },
+                    { id: 'going', label: 'You', width: '8rem', render: (e) => (isGoing(e) ? <Pill tone="approved">Going</Pill> : null) },
+                ]}
+                record={(e) => ({ label: e.title, actions: actions(e) })}
+                card={(e) => ({
+                    title: e.title,
+                    eyebrow: kindLabel(e),
+                    desc: e.description,
+                    artwork: { icon: `fas ${eventKind(e)?.icon || 'fa-calendar'}` },
+                    status: isGoing(e) ? 'Going' : undefined,
+                    meta: [{ label: 'When', value: when(e) }, { label: 'Where', value: e.location || 'To be announced' }],
+                })}
+                search={{ value: search, onChange: setSearch, placeholder: 'Search events' }}
+                panel={{
+                    id: 'events',
+                    title: 'Events',
+                    icon: 'fa-calendar',
+                    items: [
+                        { id: 'all', label: 'Everything', icon: 'fa-list', count: events.length },
+                        { id: 'going', label: 'I’m going', icon: 'fa-check', count: count('going') },
+                        ...EVENT_KINDS.map((k) => ({ id: k.id, label: k.label, icon: k.icon, group: 'Kind', count: count(k.id) })),
+                    ],
+                    activeId: show,
+                    onChange: setShow,
+                }}
+                empty={{ icon: 'fa-calendar', title: events.length ? 'Nothing matches' : 'No events yet', body: events.length ? 'Pick “Everything”, or clear the search.' : 'New events show up here and in your notifications.' }}
+            >
+                {open && (
+                    <TfeModal
+                        open
+                        onClose={() => setOpen(null)}
+                        label={kindLabel(open)}
+                        title={open.title}
+                        footer={(
+                            <>
+                                <button type="button" className="tfe-btn" onClick={() => setOpen(null)}>Close</button>
+                                {isGoing(open)
+                                    ? <button type="button" className="tfe-btn" onClick={() => { cancel(open); setOpen(null); }}>I can’t go</button>
+                                    : <button type="button" className="tfe-btn tfe-btn--filled" onClick={() => { go(open); setOpen(null); }}>I’m going</button>}
+                            </>
+                        )}
+                    >
+                        {open.description && <p className="dash-text">{open.description}</p>}
+                        <FactList facts={[
+                            ['Date', formatDay(open.date, { weekday: 'long', month: 'long' })],
+                            ['Time', open.time],
+                            ['Where', open.location || 'To be announced'],
+                        ]} />
+                    </TfeModal>
+                )}
+            </RecordsPage>
         </FanLayout>
     );
 }

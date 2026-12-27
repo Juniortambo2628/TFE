@@ -3,7 +3,6 @@ import KitShell from './KitShell';
 import { ADMIN_MENU, ADMIN_TABS } from '@/Components/Admin/menu';
 import { findAdminRecords } from '@/lib/adminSearch';
 import '../../css/admin-theme.css';
-import '../../css/admin-approvals.css';
 import '../../css/admin-hub-preview.css';
 
 const BADGE = { icon: 'fas fa-user-shield', label: 'System Admin' };

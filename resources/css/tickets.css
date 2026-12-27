@@ -183,30 +183,6 @@
 }
 
 /* Purchase modal — reuse the tfe-modal shell + form helpers. */
-.ticket-modal__summary {
-    padding: 14px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    margin-bottom: 16px;
-}
-.ticket-modal__match {
-    font-size: 1.05rem;
-    font-weight: 700;
-    color: #fff;
-}
-.ticket-modal__match span {
-    font-size: 0.7rem;
-    color: rgba(255, 255, 255, 0.5);
-    margin: 0 6px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-}
-.ticket-modal__venue {
-    font-size: 0.8rem;
-    color: rgba(255, 255, 255, 0.6);
-    margin-top: 4px;
-}
 
 .ticket-modal__total {
     display: flex;
@@ -221,12 +197,6 @@
     font-size: 1.4rem;
     color: #fff;
 }
-.ticket-modal__actions {
-    display: flex;
-    gap: 8px;
-    justify-content: flex-end;
-    margin-top: 18px;
-}
 .ticket-modal__disclaimer {
     margin: 12px 0 0;
     font-size: 0.72rem;
@@ -235,67 +205,6 @@
 }
 
 /* Wallet — e-Ticket stubs on /fan/tickets/purchases. */
-.ticket-wallet {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
-    gap: 18px;
-    margin: 8px 0 32px;
-}
-.ticket-stub {
-    background: linear-gradient(135deg, rgba(30, 22, 40, 0.9), rgba(14, 10, 20, 0.9));
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 18px;
-    overflow: hidden;
-    color: #fff;
-    display: flex;
-    flex-direction: column;
-    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.4);
-}
-.ticket-stub__band {
-    padding: 10px 14px;
-    background: rgba(139, 92, 246, 0.18);
-    border-bottom: 1px dashed rgba(255, 255, 255, 0.15);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.75rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-}
-.ticket-stub__ref { color: rgba(255, 255, 255, 0.65); font-weight: 600; }
-.ticket-stub__body { padding: 16px 18px; }
-.ticket-stub__match { font-size: 1.15rem; font-weight: 700; }
-.ticket-stub__match span {
-    font-size: 0.7rem;
-    color: rgba(255, 255, 255, 0.5);
-    margin: 0 6px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-}
-.ticket-stub__meta {
-    margin-top: 6px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    color: rgba(255, 255, 255, 0.75);
-    font-size: 0.82rem;
-}
-.ticket-stub__meta i { color: rgba(139, 92, 246, 0.9); margin-right: 6px; }
-.ticket-stub__foot {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-    padding: 12px 18px 16px;
-    border-top: 1px dashed rgba(255, 255, 255, 0.12);
-}
-.ticket-stub__foot > div { display: flex; flex-direction: column; }
-.ticket-stub__label {
-    font-size: 0.68rem;
-    color: rgba(255, 255, 255, 0.5);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-}
-.ticket-stub__foot strong { font-size: 0.95rem; text-transform: capitalize; }
 
 @media (max-width: 640px) {
     /* Price and Buy on the first screen (UX plan, Nov 2026): a shorter photo,
@@ -309,7 +218,6 @@
     .ticket-card__stock { order: 4; }
     .ticket-card__partner { order: 5; }
     .ticket-card__foot .tfe-btn { flex: none; }
-    .ticket-stub__foot { grid-template-columns: 1fr 1fr; }
 }
 
 /* "Use best available instead" — an inline text button in the help line. */
@@ -399,33 +307,6 @@
     color: #ff4b52;
 }
 
-/* Partner → Hospitality: the box table. */
-.hospitality-table__order {
-    margin-top: 4px;
-    font-size: 0.72rem;
-    color: rgb(255 255 255 / 0.62);
-}
-
-.hospitality-table__actions {
-    text-align: right;
-    white-space: nowrap;
-}
-
-.hospitality-table__actions .tfe-btn + .tfe-btn {
-    margin-left: 6px;
-}
-
-/* The Boxes header: its Copy button drops under the description when the
-   panel is narrow, rather than squeezing it to a word per line. */
-.hospitality-slab-head {
-    flex-wrap: wrap;
-    gap: 10px;
-}
-
-.hospitality-slab-head > div {
-    flex: 1 1 260px;
-}
-
 /* Partner → Pricing: the stands × tiers grid. */
 .pricing-table th[scope='row'] {
     white-space: nowrap;
@@ -460,43 +341,6 @@
 
 /* ---- Ticket order page (Nov 2026) ---- */
 
-.ticket-order__facts {
-    display: grid;
-    gap: 10px;
-    margin: 0;
-}
-
-.ticket-order__facts > div {
-    display: flex;
-    justify-content: space-between;
-    gap: 16px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid var(--border-divider, rgb(255 255 255 / 0.08));
-}
-
-.ticket-order__facts > div:last-child {
-    border-bottom: 0;
-    padding-bottom: 0;
-}
-
-.ticket-order__facts dt {
-    font-weight: 500;
-    color: rgb(255 255 255 / 0.62);
-}
-
-.ticket-order__facts dd {
-    margin: 0;
-    text-align: right;
-    color: #f6f6f7;
-}
-
-.ticket-order__total dt,
-.ticket-order__total dd {
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: #fff;
-}
-
 .ticket-order__methods {
     display: grid;
     gap: 8px;
@@ -505,84 +349,10 @@
     border: 0;
 }
 
-.ticket-order__waiting {
-    text-align: center;
-    padding-block: 32px;
-}
-
-.ticket-order__waiting > .fas {
-    font-size: 2.4rem;
-    color: var(--dv2-accent-text, #ff4b52);
-    margin-bottom: 12px;
-    animation: ticket-order-pulse 1.6s ease-in-out infinite;
-}
-
 @keyframes ticket-order-pulse {
     50% { opacity: 0.45; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .ticket-order__waiting > .fas { animation: none; }
-}
-
-.ticket-stub__actions {
-    display: flex;
-    justify-content: flex-end;
-    padding: 0 18px 16px;
-}
-
-/* ---- Partner ticket sales (Nov 2026) ----
-   Six columns with the secondary fact under each (date under the
-   reference, venue under the match, seats under the item, email under the
-   fan, method under the total). It was ten columns, so on a phone the
-   reference and the item wrapped over five lines. */
-.sales-table td { vertical-align: top; }
-.sales-table td > code { font-size: 0.78rem; white-space: nowrap; }
-.sales-table__sub {
-    display: block;
-    margin-top: 2px;
-    font-size: 0.74rem;
-    color: var(--dv2-muted, rgb(255 255 255 / 0.6));
-}
-.sales-table__num { text-align: right; white-space: nowrap; }
-.sales-table__item { max-width: 260px; }
-
 /* Phones: one card per order. Match and total lead; the item, fan and
    order details follow; the status sits by the reference. The header row
    is visually hidden but stays for screen readers. */
-@media (max-width: 767.98px) {
-    .sales-table thead {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-    }
-    .sales-table,
-    .sales-table tbody { display: block; }
-    .sales-table tr {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-areas:
-            "match total"
-            "item  item"
-            "fan   fan"
-            "order status";
-        gap: 8px 12px;
-        padding: 14px 16px;
-        border-bottom: 1px solid var(--dv2-border, rgb(255 255 255 / 0.08));
-    }
-    .sales-table tr:last-child { border-bottom: 0; }
-    /* As specific as the .tfe-table cell rules, or their padding and
-       borders split each card into boxed cells. */
-    .tfe-dv2 .tfe-table.sales-table tbody td,
-    .tfe-table.sales-table tbody td { display: block; padding: 0; border: 0; max-width: none; }
-    .sales-table__match  { grid-area: match; }
-    .sales-table__total  { grid-area: total; }
-    .sales-table__item   { grid-area: item; }
-    .sales-table__fan    { grid-area: fan; }
-    .sales-table__order  { grid-area: order; align-self: center; }
-    .sales-table__status { grid-area: status; align-self: center; justify-self: end; }
-    .sales-table__order code { display: inline; }
-    .sales-table__order .sales-table__sub { display: inline; margin-left: 6px; white-space: nowrap; }
-}

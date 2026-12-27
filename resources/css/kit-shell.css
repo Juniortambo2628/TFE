@@ -161,13 +161,13 @@ html:has(.tfe-kit-shell[data-role='institution']) {
    header's 4rem + 2rem above + 6rem below for the toolbar = its 12rem). Where
    the page fits the window (`fit:`) there is nothing to scroll to, so the site
    footer is left out; the account menu has Log out. */
-.tfe-kit-page--kit > .tfe-dv2__page { padding: 2rem 1rem 2rem; }
+.tfe-kit-page > .tfe-dv2__page { padding: 2rem 1rem 2rem; }
 @media (min-width: 1024px) and (min-height: 640px) {
-    .tfe-kit-page--kit > .tfe-dv2__page { padding-bottom: 6rem; }
-    .tfe-kit-page--kit > .tfe-footer { display: none; }
+    .tfe-kit-page > .tfe-dv2__page { padding-bottom: 6rem; }
+    .tfe-kit-page > .tfe-footer { display: none; }
 }
 @media (max-width: 767.98px) {
-    .tfe-kit-page--kit > .tfe-dv2__page { padding: 1rem 1rem 1.5rem; }
+    .tfe-kit-page > .tfe-dv2__page { padding: 1rem 1rem 1.5rem; }
 }
 
 /* The kit's page numbers at the foot of a card: the card's footer has the
@@ -177,7 +177,7 @@ html:has(.tfe-kit-shell[data-role='institution']) {
 
 /* The page's scrollbar appears and goes as pages fit the window or not; the
    space kept for it (app.css) was a dead strip beside a fitted page. */
-html:has(.tfe-kit-page--kit) { scrollbar-gutter: auto; }
+html:has(.tfe-kit-page) { scrollbar-gutter: auto; }
 
 /* The search window's box has no field look of its own. */
 .okjt-search input:focus { background: transparent; }

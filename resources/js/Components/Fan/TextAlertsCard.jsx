@@ -1,6 +1,6 @@
 import React from 'react';
 import { router, useForm } from '@inertiajs/react';
-import ContentCard from '@/Components/Common/ContentCard';
+import { DashboardSection } from '@/Components/Common/DashboardBlocks';
 
 /**
  * Opt in to SMS / WhatsApp alerts (Sprint 66): quotes, payments received and
@@ -14,16 +14,13 @@ export default function TextAlertsCard({ contact = null }) {
     const awaitingCode = contact && !contact.verified;
 
     return (
-        <ContentCard
-            className="mt-4"
-            title="Text me trip updates"
-            subtitle="Quotes, payments and booking reminders by SMS or WhatsApp. Optional — the bell always has them too."
-        >
+        <DashboardSection title="Text me trip updates">
+            <p className="dash-text">Quotes, payments and booking reminders by SMS or WhatsApp. Optional: the bell always has them too.</p>
             {contact?.verified ? (
                 <div className="d-flex flex-wrap align-items-center gap-3">
                     <span className="flex-grow-1">
                         <i className="fas fa-check-circle me-2" aria-hidden="true"></i>
-                        On — {contact.channel === 'whatsapp' ? 'WhatsApp' : 'SMS'} to {contact.phone}
+                        On: {contact.channel === 'whatsapp' ? 'WhatsApp' : 'SMS'} to {contact.phone}
                     </span>
                     <button type="button" className="tfe-btn tfe-btn--sm" onClick={() => router.delete(route('fan.text-alerts.destroy'))}>
                         Stop texts &amp; delete number
@@ -81,11 +78,13 @@ export default function TextAlertsCard({ contact = null }) {
                         <span>Text me about my bookings at this number. I can stop at any time, which deletes the number.</span>
                     </label>
                     {add.errors.consent && <div className="tfe-form-error">Tick the box to turn texts on.</div>}
-                    <button type="submit" className="tfe-btn tfe-btn--filled mt-3" disabled={add.processing || !add.data.consent}>
-                        Send me a code
-                    </button>
+                    <div className="dash-actions">
+                        <button type="submit" className="tfe-btn tfe-btn--filled" disabled={add.processing || !add.data.consent}>
+                            Send me a code
+                        </button>
+                    </div>
                 </form>
             )}
-        </ContentCard>
+        </DashboardSection>
     );
 }

@@ -13,10 +13,12 @@ import TripPlannerDialog from '@/Components/Common/TripPlannerDialog';
 import { openTripPlanner, findFixtureById } from '@/lib/tripPlanner';
 import SchoolGroupWizard from '@/Components/Fan/SchoolGroupWizard';
 import '../../../css/fan/travel-preferences-wizard.css';
-import { Head, router, Link, usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { toast } from 'sonner';
 import axios from 'axios';
-import DashboardHero from '@/Components/Common/DashboardHero';
+import DashboardPage from '@/Components/Common/DashboardPage';
+import { DashboardSection } from '@/Components/Common/DashboardBlocks';
+import { Figures } from '@/Components/Common/RecordsPage';
 import TfeModal from '@/Components/Common/TfeModal';
 import '../../../css/fan/budget-calculator.css';
 import { useTournament } from '@/Context/TournamentContext';
@@ -34,7 +36,6 @@ const CalculatorResults = lazy(() => import('@/Components/Fan/Calculator/Calcula
 const ItineraryPrintView = lazy(() => import('@/Components/Fan/Calculator/ItineraryPrintView'));
 
 export default function BudgetCalculator({
-    auth,
     // Null for an individual account, so the declaration prompt below can
     // never fire for one (Sprint 62).
     institution = null,
@@ -715,407 +716,209 @@ export default function BudgetCalculator({
     // "—" rather than "$0.00 · 7 days", which contradicted itself.
     const hasPick = Boolean(selectedPackage || selectedMatchIds.length || plannerEstimate || budgetToEdit || showResults);
 
-    return (
-        <FanLayout title="Budget Calculator">
-            <Head title="Budget Calculator" />
-            
-            <div className="calculator-container">
-                
-                <DashboardHero role="fan" 
-                    title="Smart Budget Calculator"
-                    subtitle={`Plan your ${tournament?.short_name || 'tournament'} trip with instant cost estimates`}
-                    bgImage="/assets/img/fan/backgrounds/finance_hero.png"
-                    actions={
-                        savedBudgets.length > 0 && (
-                            <div className="saved-budgets-dropdown">
-                                <button
-                                    className="tfe-btn"
-                                    onClick={() => setShowSavedBudgets(!showSavedBudgets)}
-                                >
-                                    <i className="fas fa-folder-open me-2"></i>
-                                    Saved Itineraries ({savedBudgets.length})
-                                    <i className={`fas fa-chevron-down ms-2 ${showSavedBudgets ? 'rotated' : ''}`}></i>
-                                </button>
-                                
-                                {showSavedBudgets && (
-                                    <div className="dropdown-menu show dropdown-menu--end">
-                                        {savedBudgets.map(budget => (
-                                            <div 
-                                                key={budget.id} 
-                                                className="dropdown-item d-flex justify-content-between align-items-center"
-                                                onClick={() => loadBudget(budget)}
-                                            >
-                                                <div>
-                                                    <div className="item-title">{budget.name}</div>
-                                                    <div className="item-meta">
-                                                        {formatMoney(budget.total_cost, budget.currency || 'USD')} • {budget.nights} Nights
-                                                    </div>
-                                                </div>
-                                                <span className={`tfe-pill tfe-pill--${
-                                                    budget.partner_status === 'approved' ? 'approved' :
-                                                    budget.partner_status === 'modified' ? 'pending' :
-                                                    'info'
-                                                }`}>
-                                                    {statusLabel(budget.partner_status || 'pending')}
-                                                </span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        )
-                    }
-                >
-                    <div className="hero-content flex-grow-1">
-                        {/* Partner Status Display - NEW */}
-                        {savedBudgets.find(b => b.is_active)?.partner_status && (
-                            <div className="partner-status-box mb-3">
-                                <div className="d-flex justify-content-between align-items-center mb-1">
-                                    <h4 className="partner-status-box__title"><i className="fas fa-handshake me-2 text-warning"></i>Travel Partner Update</h4>
-                                    <span className={`tfe-pill tfe-pill--${savedBudgets.find(b => b.is_active).partner_status === 'approved' ? 'approved' : 'info'}`}>
-                                        {statusLabel(savedBudgets.find(b => b.is_active).partner_status)}
-                                    </span>
-                                </div>
-                                <p className="mb-0 text-gray-300 text-sm">
-                                    {savedBudgets.find(b => b.is_active).partner_status === 'approved' 
-                                        ? 'Your itinerary has been approved!' 
-                                        : 'A partner has proposed a revised budget.'}
-                                </p>
-                                {savedBudgets.find(b => b.is_active).partner_cost && (
-                                    <div className="mt-2 text-warning font-bold">
-                                        Partner Estimate: {formatMoney(savedBudgets.find(b => b.is_active).partner_cost, savedBudgets.find(b => b.is_active).currency || currency)}
-                                    </div>
-                                )}
-                            </div>
-                        )}
+    // Switching currency re-scales what is already priced, so nothing has to be calculated again.
+    const changeCurrency = (next) => {
+        const scale = getRateForCurrency(tournamentPricing, next) / (rate || 1);
+        setEstimatedCost((c) => c * scale);
+        setBreakdown((b) => Object.fromEntries(Object.entries(b || {}).map(([k, v]) => [k, (v || 0) * scale])));
+        setCurrency(next);
+    };
 
-                        {showResults && (
-                            <div className="hero-actions">
-                                <button className="btn-hero-action" onClick={resetWizard}>
-                                    <i className="fas fa-redo me-2"></i>Start Over
-                                </button>
-                            </div>
-                        )}
-                    </div>
-                    
-                    <div className="hero-stats dash-flex dash-gap-xl">
-                        <div className="hero-stat-item">
-                            <span className="stat-label">Estimated Cost</span>
-                            <span className="stat-value">{hasPick ? formatMoney(estimatedCost, currency) : '—'}</span>
-                        </div>
-                        <div className="hero-stat-item">
-                            <span className="stat-label">Matches</span>
-                            <span className="stat-value">{selectedMatchIds.length}</span>
-                        </div>
-                        <div className="hero-stat-item">
-                            <span className="stat-label">Days</span>
-                            <span className="stat-value">{hasPick ? nights : '—'}</span>
-                        </div>
-                        <div className="hero-stat-item currency-picker">
-                            <label htmlFor="calc-currency" className="stat-label">Currency</label>
-                            <select
-                                id="calc-currency"
-                                className="calc-currency-select"
-                                value={currency}
-                                onChange={(e) => {
-                                    const next = e.target.value;
-                                    const oldRate = getRateForCurrency(tournamentPricing, currency) || 1;
-                                    const newRate = getRateForCurrency(tournamentPricing, next);
-                                    // Re-scale the already-computed total + breakdown so switching
-                                    // currency updates the display without re-running the wizard.
-                                    // (Recalculate() only runs when the fan hits Calculate; the
-                                    // picker should stay live between calculations too.)
-                                    const scale = newRate / oldRate;
-                                    setEstimatedCost((c) => c * scale);
-                                    setBreakdown((b) => {
-                                        const out = {};
-                                        for (const k of Object.keys(b || {})) out[k] = (b[k] || 0) * scale;
-                                        return out;
-                                    });
-                                    setCurrency(next);
-                                }}
-                            >
-                                {SUPPORTED_CURRENCIES.map((c) => (
-                                    <option key={c.code} value={c.code}>
-                                        {c.code} — {c.label}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    </div>
-                    {!hasPick && (
-                        <p className="calc-stats-hint">Pick a package or your matches to see your estimate.</p>
-                    )}
-                </DashboardHero>
+    const quickPlan = () => openTripPlanner({ tournamentId: initialTournamentId || tournament?.id });
+    const filters = [
+        [selectedCountries, 'countries'], [selectedStadiums, 'stadiums'], [selectedStages, 'stages'], [selectedTeams, 'teams'],
+    ].filter(([list]) => list.length).map(([list, name]) => `${list.length} ${name}`);
+    const answered = savedBudgets.find((b) => b.is_active && b.partner_status && b.partner_status !== 'pending');
 
-                {/* The short road (Sprint 65): the same three-step planner the
-                    public site uses, for a fan who wants a number and a booking
-                    rather than every lever below. Same engine, same result. */}
-                {!budgetToEdit && !showResults && !plannerEstimate && !showStart && (
-                    <div className="tfe-slab mb-4">
-                        <div className="tfe-slab__body d-flex flex-wrap align-items-center gap-3">
-                            <div className="flex-grow-1">
-                                <div className="fw-bold text-white">In a hurry?</div>
-                                <div className="tfe-form-help">Three questions, an estimate, and the partner packages that fit — book in one more tap.</div>
-                            </div>
-                            <button
-                                type="button"
-                                className="tfe-btn tfe-btn--filled"
-                                onClick={() => openTripPlanner({ tournamentId: initialTournamentId || tournament?.id })}
-                            >
-                                <i className="fas fa-bolt" aria-hidden="true"></i> Quick plan
-                            </button>
-                        </div>
-                    </div>
-                )}
-                <TripPlannerDialog />
+    const back = (step) => (
+        <button type="button" className="tfe-btn" onClick={() => setWizardStep(step)}>
+            <i className="fas fa-arrow-left" aria-hidden="true" /> Back
+        </button>
+    );
 
-                {plannerEstimate && !budgetToEdit && !showResults && (
-                    <div className="tfe-slab mb-4 planner-carry">
-                        <div className="tfe-slab__body d-flex flex-wrap align-items-center gap-3">
-                            <div className="flex-grow-1">
-                                <div className="tfe-form-help mb-1">Your estimate from Plan my trip</div>
-                                <div className="fs-4 fw-bold text-white">
-                                    {formatMoney(plannerEstimate.total_cost, plannerEstimate.currency || 'USD')}
-                                </div>
-                                <div className="tfe-form-help">
-                                    {plannerEstimate.group_size} traveller{plannerEstimate.group_size > 1 ? 's' : ''} · {plannerEstimate.nights} nights · compare it with the partner packages below.
-                                </div>
-                            </div>
-                            <button type="button" className="tfe-btn" onClick={applyPlannerEstimate}>
-                                Save my estimate as a plan
-                            </button>
-                        </div>
-                    </div>
-                )}
-
-                {/* First plan (UX plan, Nov 2026): the three-question planner
-                    is the way in, the full wizard the alternative. Hidden, not
-                    unmounted, so choosing step by step keeps nothing waiting. */}
-                {showStart && (
-                    <div className="tfe-slab mb-4 calc-start">
-                        <div className="tfe-slab__body">
-                            <h2 className="calc-start__title">Get an estimate in three questions</h2>
-                            <p className="tfe-form-help mb-3">
-                                Where you fly from, how many of you, how long. You get a price and the partner packages that fit, and can book in one more tap.
-                            </p>
-                            <div className="d-flex flex-wrap gap-2">
-                                <button
-                                    type="button"
-                                    className="tfe-btn tfe-btn--filled"
-                                    onClick={() => openTripPlanner({ tournamentId: initialTournamentId || tournament?.id })}
-                                >
-                                    <i className="fas fa-bolt" aria-hidden="true"></i> Quick plan
-                                </button>
-                                <button type="button" className="tfe-btn" onClick={() => setStepByStep(true)}>
-                                    <i className="fas fa-list-ol" aria-hidden="true"></i> Build it step by step
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                )}
-
-                <div className="calc-wizard" hidden={showStart}>
-                {/* Wizard progress. The package picker (step 0) is only
-                    reachable when this tournament has packages, so it joins
-                    the run conditionally and the cursor shifts with it —
-                    numbering a step the fan can never visit would misreport
-                    how far along they are. */}
-                <StepFlow
-                    variant="inline"
-                    className="mb-4"
-                    steps={wizardStepLabels}
-                    cursor={wizardCursor}
-                />
-
-                {!showResults && wizardStep >= 2 && (
-                    <CalculatorRecap
-                        packageName={selectedPackage?.name}
-                        matchCount={quickEstimate ? quickEstimateMatches : selectedMatchIds.length}
-                        quickEstimate={quickEstimate}
-                        nights={nights}
-                        travellers={travelGroupSize}
-                        estimate={estimatedCost}
-                        currency={currency}
-                        onJump={(step) => setWizardStep(step === 2 && quickEstimate ? 3 : step)}
-                    />
-                )}
-
-                {/* Wizard Step 0: Package picker — fast-path prepacked options.
-                    Only rendered when packages exist for this tournament and the
-                    fan isn't editing an existing budget / arriving via ?match=. */}
-                {!showResults && wizardStep === 0 && packages && packages.length > 0 && (
-                    <div className="section-card">
-                        <div className="section-header">
-                            <div className="section-icon">
-                                <i className="fas fa-gift"></i>
-                            </div>
-                            <div>
-                                <h3>Start with a package or build your own</h3>
-                                <p className="section-subtitle">
-                                    Pick a fixed-price package we've curated, or build a fully custom itinerary from scratch.
-                                </p>
-                            </div>
-                        </div>
-                        <div className="p-3">
-                            <PackagePicker
-                                packages={packages}
-                                onPickPackage={handlePickPackage}
-                                onBuildCustom={handleBuildCustom}
-                            />
-                        </div>
-                    </div>
-                )}
-
-                {/* Package origin banner — shows in later steps so the fan
-                    knows they can revisit the picker. */}
-                {!showResults && selectedPackage && wizardStep > 0 && (
-                    <div className="calc-package-banner">
-                        <div>
-                            <div className="text-white fw-semibold">
-                                <i className="fas fa-gift me-2 text-danger"></i>
-                                Based on package: {selectedPackage.name}
-                            </div>
-                            <div className="text-white-50 small">
-                                Fixed price {formatMoney(selectedPackage.base_price, selectedPackage.currency || 'USD')} — customize anything you like.
-                            </div>
-                        </div>
-                        <button
-                            type="button"
-                            className="tfe-btn tfe-btn--sm"
-                            onClick={() => { setSelectedPackage(null); setWizardStep(0); }}
-                        >
-                            Change starting point
+    // The card's heading and foot, by step: what this step asks, and the way on.
+    const steps = {
+        0: { title: 'Start with a package or build your own', description: 'A fixed-price package, or a trip from scratch.' },
+        1: { title: 'Which matches?', description: 'Narrow them down, or see them all.', footer: hasPackageStep && <div className="dash-save">{back(0)}</div> },
+        2: {
+            title: 'Pick your matches',
+            description: `${filteredMatches.length} found · ${selectedMatchIds.length} selected`,
+            footer: (
+                <div className="dash-save">
+                    {back(1)}
+                    <button type="button" className="tfe-btn tfe-btn--filled" disabled={!selectedMatchIds.length} onClick={() => setWizardStep(3)}>
+                        {selectedMatchIds.length ? `Continue with ${selectedMatchIds.length} ${selectedMatchIds.length === 1 ? 'match' : 'matches'}` : 'Pick a match to continue'}
+                    </button>
+                </div>
+            ),
+        },
+        3: { title: 'How you travel', description: 'Nine short questions.', footer: <div className="dash-save">{back(quickEstimate ? 1 : 2)}</div> },
+        4: {
+            title: 'Flights and stay',
+            description: 'Live prices. Pick what you like, or skip it and use our estimates.',
+            footer: (
+                <div className="dash-save">
+                    {back(3)}
+                    <button type="button" className="tfe-btn tfe-btn--filled" onClick={calculateBudget} disabled={loading}>
+                        {loading ? 'Calculating…' : 'Calculate my budget'}
+                    </button>
+                </div>
+            ),
+        },
+    };
+    const card = showStart
+        ? { title: 'Your first plan' }
+        : showResults
+            ? {
+                title: 'Your budget',
+                description: 'What the trip costs, part by part.',
+                footer: (
+                    <div className="dash-save">
+                        <button type="button" className="tfe-btn" onClick={() => setShowItinerary(true)}>
+                            <i className="fas fa-file-alt" aria-hidden="true" /> View itinerary
                         </button>
+                        <button type="button" className="tfe-btn tfe-btn--filled" onClick={saveBudget} disabled={saving}>{saving ? 'Saving…' : 'Save itinerary'}</button>
                     </div>
-                )}
+                ),
+            }
+            : steps[wizardStep];
 
-                {/* Wizard Step 1: Method Selection */}
-                {!showResults && wizardStep === 1 && (
-                    <div className="section-card">
-                        <div className="section-header">
-                            <div className="section-icon">
-                                <i className="fas fa-futbol"></i>
-                            </div>
-                            <div>
-                                <h3>Select Matches to Attend</h3>
-                                <p className="section-subtitle">Filter matches by stadium, stage, or team</p>
-                            </div>
-                        </div>
-                        
-                        {/* Selection Summary */}
-                        <div className="selection-summary">
-                            {selectedStadiums.length === 0 && selectedStages.length === 0 && selectedTeams.length === 0 ? (
-                                <p>No filters selected (showing all matches)</p>
-                            ) : (
-                                <div className="selection-tags">
-                                    {selectedCountries.length > 0 && (
-                                        <span className="selection-tag">{selectedCountries.length} Countries</span>
-                                    )}
-                                    {selectedStadiums.length > 0 && (
-                                        <span className="selection-tag">{selectedStadiums.length} Stadiums</span>
-                                    )}
-                                    {selectedStages.length > 0 && (
-                                        <span className="selection-tag">{selectedStages.length} Stages</span>
-                                    )}
-                                    {selectedTeams.length > 0 && (
-                                        <span className="selection-tag">{selectedTeams.length} Teams</span>
-                                    )}
-                                </div>
+    return (
+        <FanLayout title="Budget calculator">
+            <DashboardPage
+                hero={{
+                    title: 'Budget calculator',
+                    subtitle: `What your ${tournament?.short_name || 'tournament'} trip will cost, as you plan it.`,
+                    breadcrumbs: [{ label: 'Plan a trip' }],
+                }}
+                summary={<Figures items={[
+                    { label: 'Estimated cost', value: hasPick ? formatMoney(estimatedCost, currency) : '—' },
+                    { label: 'Matches', value: quickEstimate ? `~${quickEstimateMatches}` : selectedMatchIds.length },
+                    { label: 'Nights', value: hasPick ? nights : '—' },
+                ]} />}
+                toolbar={{ actions: [
+                    { id: 'saved', label: `Saved itineraries (${savedBudgets.length})`, icon: 'fa-folder-open', hidden: !savedBudgets.length, onClick: () => setShowSavedBudgets(true) },
+                    { id: 'reset', label: 'Start over', icon: 'fa-redo', hidden: !showResults, onClick: resetWizard },
+                    { id: 'quick', label: 'Quick plan', icon: 'fa-bolt', variant: 'primary', hidden: Boolean(budgetToEdit) || showResults, onClick: quickPlan },
+                ] }}
+                panel={{
+                    title: 'Your trip',
+                    icon: 'fa-suitcase-rolling',
+                    content: (
+                        <div className="dash-blocks">
+                            {!hasPick && <p className="calc-stats-hint">Pick a package or your matches to see your estimate.</p>}
+                            {hasPick && !showStart && (
+                                <CalculatorRecap
+                                    packageName={selectedPackage?.name}
+                                    matchCount={quickEstimate ? quickEstimateMatches : selectedMatchIds.length}
+                                    quickEstimate={quickEstimate}
+                                    nights={nights}
+                                    travellers={travelGroupSize}
+                                    estimate={estimatedCost}
+                                    currency={currency}
+                                    onJump={(step) => { setShowResults(false); setWizardStep(step === 2 && quickEstimate ? 3 : step); }}
+                                />
                             )}
-                            {favoriteMatches.length > 0 && (
-                                <p className="mt-2 small text-muted">
-                                    You have <strong>{favoriteMatches.length}</strong> favorite matches saved from your Match Schedule.
-                                </p>
+                            <div className="tfe-form-field">
+                                <label htmlFor="calc-currency" className="tfe-form-label">Show prices in</label>
+                                <select id="calc-currency" className="tfe-select" value={currency} onChange={(e) => changeCurrency(e.target.value)}>
+                                    {SUPPORTED_CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code}, {c.label}</option>)}
+                                </select>
+                            </div>
+                            {answered && (
+                                <DashboardSection title="From your partner" href={route('fan.itineraries')} actionLabel="My plans">
+                                    <p className="dash-note">
+                                        {answered.partner_status === 'approved' ? `${answered.name} is approved.` : `There is a new price for ${answered.name}.`}
+                                        {answered.partner_cost > 0 && ` ${formatMoney(answered.partner_cost, answered.currency || currency)}.`}
+                                    </p>
+                                </DashboardSection>
                             )}
                         </div>
-                        
-                        <div className="d-flex flex-wrap gap-2 mt-2">
-                            <button className="btn-open-modal" onClick={openFilterModal}>
-                                <i className="fas fa-filter me-2"></i>Choose Filters
-                            </button>
-                            
-                            <button 
-                                className="tfe-btn tfe-btn--filled tfe-btn--lg"
-                                onClick={() => {
-                                    setFilteredMatches(allFixtures);
-                                    setWizardStep(2);
-                                }}
-                            >
-                                Show All Matches ({allFixtures.length})
-                            </button>
-                            
-                            <button
-                                type="button"
-                                className="tfe-btn tfe-btn--filled tfe-btn--lg"
-                                onClick={startWithFavorites}
-                                disabled={!favoriteMatches.length}
-                                title={favoriteMatches.length ? 'Use your favorite matches to start the plan' : 'Add favorites in Match Schedule first'}
-                            >
-                                <i className="fas fa-star me-2"></i>
-                                Start from Favorites
-                            </button>
-
-                            <button
-                                type="button"
-                                className="tfe-btn tfe-btn--lg"
-                                onClick={() => {
-                                    setQuickEstimate(true);
-                                    setWizardStep(3);
-                                }}
-                            >
-                                <i className="fas fa-bolt me-2"></i>
-                                Quick Estimate
-                            </button>
+                    ),
+                }}
+                card={card}
+            >
+                {/* A first plan: the three-question planner is the way in, the
+                    full wizard the alternative. It is hidden, not unmounted. */}
+                {showStart && (
+                    <div className="calc-start">
+                        <h3 className="calc-start__title">Get an estimate in three questions</h3>
+                        <p className="dash-text">Where you fly from, how many of you, how long. You get a price and the partner packages that fit, and can book in one more tap.</p>
+                        <div className="dash-actions">
+                            <button type="button" className="tfe-btn tfe-btn--filled" onClick={quickPlan}><i className="fas fa-bolt" aria-hidden="true" /> Quick plan</button>
+                            <button type="button" className="tfe-btn" onClick={() => setStepByStep(true)}><i className="fas fa-list-ol" aria-hidden="true" /> Build it step by step</button>
                         </div>
                     </div>
                 )}
 
-                {/* Wizard Step 2: Match Selection */}
-                {!showResults && wizardStep === 2 && (
-                    <div className="section-card">
-                        <div className="section-header">
-                            <button className="btn-back" onClick={() => setWizardStep(1)}>
-                                <i className="fas fa-arrow-left me-1"></i> Back
-                            </button>
-                            <div>
-                                <h3>Available Matches</h3>
-                                <p className="section-subtitle">{filteredMatches.length} matches found · {selectedMatchIds.length} selected</p>
+                <div className="calc-wizard dash-blocks" hidden={showStart}>
+                    {/* The package step only counts when there are packages: a
+                        step nobody can visit would misreport how far along they are. */}
+                    <StepFlow variant="inline" steps={wizardStepLabels} cursor={wizardCursor} />
+
+                    {plannerEstimate && !budgetToEdit && !showResults && (
+                        <div className="dash-next planner-carry">
+                            <i className="fas fa-bolt" aria-hidden="true" />
+                            <div className="dash-next__words">
+                                <strong>Your estimate: {formatMoney(plannerEstimate.total_cost, plannerEstimate.currency || 'USD')}</strong>
+                                <span>{plannerEstimate.group_size} traveller{plannerEstimate.group_size > 1 ? 's' : ''} · {plannerEstimate.nights} nights. Compare it with the partner packages below.</span>
                             </div>
+                            <button type="button" className="tfe-btn" onClick={applyPlannerEstimate}>Save my estimate as a plan</button>
                         </div>
-                        
+                    )}
+                    {!showResults && selectedPackage && wizardStep > 0 && (
+                        <div className="dash-next">
+                            <i className="fas fa-gift" aria-hidden="true" />
+                            <div className="dash-next__words">
+                                <strong>Based on {selectedPackage.name}</strong>
+                                <span>Fixed price {formatMoney(selectedPackage.base_price, selectedPackage.currency || 'USD')}. Change anything you like.</span>
+                            </div>
+                            <button type="button" className="tfe-btn tfe-btn--sm" onClick={() => { setSelectedPackage(null); setWizardStep(0); }}>Change starting point</button>
+                        </div>
+                    )}
+
+                    {!showResults && wizardStep === 0 && hasPackageStep && (
+                        <PackagePicker packages={packages} onPickPackage={handlePickPackage} onBuildCustom={handleBuildCustom} />
+                    )}
+
+                    {!showResults && wizardStep === 1 && (
+                        <>
+                            <p className="dash-text">
+                                {filters.length ? `Filtered by ${filters.join(', ')}.` : 'No filters yet, so you see every match.'}
+                                {favoriteMatches.length > 0 && ` You have ${favoriteMatches.length} favourite${favoriteMatches.length === 1 ? '' : 's'} from the match schedule.`}
+                            </p>
+                            <div className="dash-actions">
+                                <button type="button" className="tfe-btn tfe-btn--filled" onClick={() => { setFilteredMatches(allFixtures); setWizardStep(2); }}>
+                                    Show all matches ({allFixtures.length})
+                                </button>
+                                <button type="button" className="tfe-btn" onClick={openFilterModal}><i className="fas fa-filter" aria-hidden="true" /> Choose filters</button>
+                                {favoriteMatches.length > 0 && (
+                                    <button type="button" className="tfe-btn" onClick={startWithFavorites}><i className="fas fa-star" aria-hidden="true" /> Start from favourites</button>
+                                )}
+                                <button type="button" className="tfe-btn" onClick={() => { setQuickEstimate(true); setWizardStep(3); }}>
+                                    <i className="fas fa-bolt" aria-hidden="true" /> No matches yet, just estimate
+                                </button>
+                            </div>
+                        </>
+                    )}
+
+                    {!showResults && wizardStep === 2 && (
                         <div className="matches-grid">
-                            {filteredMatches.map(match => (
-                                <MatchCard 
+                            {filteredMatches.map((match) => (
+                                <MatchCard
                                     key={match.id}
                                     match={match}
                                     isSelected={selectedMatchIds.includes(match.id)}
                                     onToggleSelect={() => toggleMatch(match.id)}
                                     mode="calculator"
-                                    conflictLabel={selectedMatchIds.includes(match.id) && getMatchConflict(match.id) ? "Schedule Conflict" : null}
+                                    conflictLabel={selectedMatchIds.includes(match.id) && getMatchConflict(match.id) ? 'Schedule conflict' : null}
                                 />
                             ))}
                         </div>
-                        
-                        {selectedMatchIds.length > 0 && (
-                            <div className="text-center mt-4">
-                                <button className="tfe-btn tfe-btn--filled tfe-btn--lg" onClick={() => setWizardStep(3)}>
-                                    Continue with {selectedMatchIds.length} matches <i className="fas fa-arrow-right ms-2"></i>
-                                </button>
-                            </div>
-                        )}
-                    </div>
-                )}
+                    )}
 
-                {/* Wizard Step 3: Travel Preferences */}
-                {!showResults && wizardStep === 3 && (
-                    <div className="section-card">
-                        <div className="section-header">
-                            <button className="btn-back" onClick={() => setWizardStep(2)}>
-                                <i className="fas fa-arrow-left me-1"></i> Back
-                            </button>
-                        </div>
-
+                    {!showResults && wizardStep === 3 && (
+                        <>
                         {quickEstimate && (
                             <div className="mb-3">
                                 <div className="preference-group full-width">
@@ -1175,22 +978,11 @@ export default function BudgetCalculator({
                                 setWizardStep(4);
                             }}
                         />
-                    </div>
-                )}
+                        </>
+                    )}
 
-                {/* Wizard Step 4: Real Flight & Hotel Selection */}
-                {!showResults && wizardStep === 4 && (
-                    <div className="section-card">
-                        <div className="section-header">
-                            <button className="btn-back" onClick={() => setWizardStep(3)}>
-                                <i className="fas fa-arrow-left me-1"></i> Back
-                            </button>
-                            <div>
-                                <h3>Real Flights & Hotels</h3>
-                                <p className="section-subtitle">Search live prices from Google Flights & Hotels</p>
-                            </div>
-                        </div>
-
+                    {!showResults && wizardStep === 4 && (
+                        <>
                         {(() => {
                             // Derive both sides of the flight/hotel search from the active
                             // tournament (Sprint 44). Departure = the picked flight-origin's
@@ -1244,42 +1036,16 @@ export default function BudgetCalculator({
                                 </div>
                             );
                         })()}
+                            {(selectedFlight || selectedHotel) && (
+                                <p className="dash-note" role="status">
+                                    {[selectedFlight && `Flight ${formatMoney(realFlightPrice)} a person`, selectedHotel && `Hotel ${formatMoney(realHotelPrice)} a night`].filter(Boolean).join(' · ')}
+                                </p>
+                            )}
+                        </>
+                    )}
 
-                        <div className="picker-footer">
-                            <div className={`picker-footer__facts ${!selectedFlight && !selectedHotel ? 'picker-footer__facts--empty' : ''}`}>
-                                {selectedFlight && (
-                                    <span>
-                                        <i className="fas fa-plane"></i>
-                                        Flight: <strong>${realFlightPrice}</strong>/person
-                                    </span>
-                                )}
-                                {selectedHotel && (
-                                    <span>
-                                        <i className="fas fa-hotel"></i>
-                                        Hotel: <strong>${realHotelPrice}</strong>/night
-                                    </span>
-                                )}
-                                {!selectedFlight && !selectedHotel && (
-                                    <span>
-                                        <i className="fas fa-info-circle"></i>
-                                        Search and select options above, or skip to use estimates
-                                    </span>
-                                )}
-                            </div>
-                            <button className="tfe-btn tfe-btn--filled tfe-btn--lg" onClick={calculateBudget} disabled={loading}>
-                                {loading ? (
-                                    <><i className="fas fa-spinner fa-spin me-2"></i>Calculating…</>
-                                ) : (
-                                    <><i className="fas fa-calculator me-2"></i>Calculate with Selections</>
-                                )}
-                            </button>
-                        </div>
-                    </div>
-                )}
-
-                {/* Results — lazily loaded, so recharts, the route map and the
-                    seat-map wrapper stay out of the first download (Sprint 69). */}
-                {showResults && (
+                    {/* Loaded only once there is a result: recharts, the map and the seat map. */}
+                    {showResults && (
                     <Suspense fallback={<SkeletonSlab />}>
                         <CalculatorResults
                             estimatedCost={estimatedCost}
@@ -1304,16 +1070,29 @@ export default function BudgetCalculator({
                             venueBowls={orderedVenueBowls}
                             financePartners={financePartners}
                             savedBudgets={savedBudgets}
-                            saving={saving}
-                            onReset={resetWizard}
-                            onViewItinerary={() => setShowItinerary(true)}
-                            onSave={saveBudget}
                         />
                     </Suspense>
-                )}
-
+                    )}
                 </div>
-            </div>
+            </DashboardPage>
+
+            <TripPlannerDialog />
+            <TfeModal open={showSavedBudgets} onClose={() => setShowSavedBudgets(false)} label="Budget calculator" title="Saved itineraries" subheading="Open one to see its costs or carry on with it.">
+                <ul className="dash-records">
+                    {savedBudgets.map((b) => (
+                        <li key={b.id}>
+                            <button type="button" className="dash-record" onClick={() => loadBudget(b)}>
+                                <span className="dash-record__icon"><i className="fas fa-route" aria-hidden="true" /></span>
+                                <span className="dash-record__main">
+                                    <span className="dash-record__title">{b.name}</span>
+                                    <span className="dash-record__text">{formatMoney(b.total_cost, b.currency || 'USD')} · {b.nights} nights</span>
+                                </span>
+                                <span className="dash-record__end">{statusLabel(b.partner_status || 'pending')}</span>
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            </TfeModal>
 
             <MatchFilterDialog
                 open={showFilterModal}
@@ -1366,9 +1145,9 @@ export default function BudgetCalculator({
                             disabled={!itineraryName.trim() || saving}
                         >
                             {saving ? (
-                                <><i className="fas fa-spinner fa-spin"></i>Saving…</>
+                                'Saving…'
                             ) : (
-                                <><i className="fas fa-save"></i>Save itinerary</>
+                                'Save itinerary'
                             )}
                         </button>
                     </div>

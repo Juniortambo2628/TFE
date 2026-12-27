@@ -1,350 +1,154 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { router, useForm } from '@inertiajs/react';
 import FanLayout from '@/Layouts/FanLayout';
-import { Link, router, useForm } from '@inertiajs/react';
-import '../../../css/fan/tribes.css';
-import DashboardHero from '@/Components/Common/DashboardHero';
-import SummaryTiles from '@/Components/Common/SummaryTiles';
 import ConfirmationDialog from '@/Components/ConfirmationDialog';
 import TfeModal from '@/Components/Common/TfeModal';
+import { FieldGrid } from '@/Components/Common/FormFields';
+import RecordsPage, { NameCell, Pill } from '@/Components/Common/RecordsPage';
 import { useTournament } from '@/Context/TournamentContext';
-import TournamentPill from '@/Components/Common/TournamentPill';
+import { formatNumber } from '@/lib/utils';
 
-/** Privacy → icon + copy, shared by the card badge and the create form. */
+/** Privacy → icon + copy, shared by the tribe pages. */
 export const PRIVACY = {
     public: { icon: 'fa-globe', label: 'Public', blurb: 'Open to everyone' },
     private: { icon: 'fa-lock', label: 'Private', blurb: 'Approval required' },
     invite_only: { icon: 'fa-user-friends', label: 'Invite only', blurb: 'Admins add members' },
 };
+export const PRIVACY_OPTIONS = Object.entries(PRIVACY).map(([value, p]) => ({ value, label: `${p.label}: ${p.blurb.toLowerCase()}` }));
+
+const FORM = 'tribe-form';
+const privacyOf = (t) => PRIVACY[t.privacy] || PRIVACY.public;
+
+/** Where the fan stands with a tribe. */
+function Standing({ tribe }) {
+    if (tribe.is_member) return <Pill tone="approved">Joined</Pill>;
+    if (tribe.has_pending_request) return <Pill tone="pending">Request pending</Pill>;
+    return <Pill tone="info">{privacyOf(tribe).label}</Pill>;
+}
 
 export default function Tribes({ tribes, stats, activeScope = 'this_and_cross', search = '' }) {
     const { tournament } = useTournament();
-    const [showCreateModal, setShowCreateModal] = useState(false);
-    const [tribeToLeave, setTribeToLeave] = useState(null);
+    const name = tournament?.short_name || 'this tournament';
+    const [creating, setCreating] = useState(false);
+    const [leaving, setLeaving] = useState(null);
     const [query, setQuery] = useState(search);
+    const timer = useRef(null);
+    useEffect(() => () => clearTimeout(timer.current), []);
 
-    const createForm = useForm({
-        name: '',
-        description: '',
-        privacy: 'public',
-        cross_tournament: false,
-    });
-
-    // Scope chips: null = default (this + cross), 'this' = only current,
-    // 'cross' = only cross-tournament, 'all' = every tribe.
-    const scopeChips = [
-        { key: 'this_and_cross', label: `${tournament?.short_name || 'This'} + open`, param: null },
-        { key: 'this', label: `Only ${tournament?.short_name || 'this'}`, param: 'this' },
-        { key: 'cross', label: 'Cross-tournament', param: 'cross' },
-        { key: 'all', label: 'Every tribe', param: 'all' },
-    ];
-
-    const navigate = (params) => {
-        router.get(route('fan.tribes'), params, {
-            preserveScroll: true,
-            preserveState: true,
-            replace: true,
-            only: ['tribes', 'stats', 'activeScope', 'search'],
-        });
-    };
-
-    const currentScopeParam = scopeChips.find((c) => c.key === activeScope)?.param ?? null;
-
-    const applyScope = (scope) => {
-        navigate({ ...(scope ? { scope } : {}), ...(query ? { q: query } : {}) });
-    };
-
-    const submitSearch = (e) => {
-        e.preventDefault();
-        navigate({ ...(currentScopeParam ? { scope: currentScopeParam } : {}), ...(query ? { q: query } : {}) });
-    };
-
-    const handleJoin = (tribeId) => {
-        router.post(route('fan.tribes.join', tribeId), {}, { preserveScroll: true });
-    };
-
-    const handleLeave = () => {
-        if (!tribeToLeave) return;
-        router.post(route('fan.tribes.leave', tribeToLeave), {}, {
-            preserveScroll: true,
-            onSuccess: () => setTribeToLeave(null),
-        });
-    };
-
-    const handleCreate = (e) => {
-        e.preventDefault();
-        createForm.post(route('fan.tribes.store'), {
-            onSuccess: () => {
-                createForm.reset();
-                setShowCreateModal(false);
-            },
-        });
+    const load = (scope, q) => router.get(route('fan.tribes'), {
+        ...(scope === 'this_and_cross' ? {} : { scope }),
+        ...(q ? { q } : {}),
+    }, { preserveScroll: true, preserveState: true, replace: true, only: ['tribes', 'stats', 'activeScope', 'search'] });
+    const onSearch = (q) => {
+        setQuery(q);
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => load(activeScope, q), 300);
     };
 
     return (
         <FanLayout title="Tribes">
-            <DashboardHero
-                role="fan"
-                title="Tribes"
-                subtitle="Join communities of fans who share your interests and passion for football."
-                breadcrumbs={[{ label: 'Social' }, { label: 'Tribes' }]}
-                bgImage="/assets/img/fan/backgrounds/gaming_hero.png"
-            >
-                <button type="button" className="tfe-btn tfe-btn--sm tfe-btn--filled" onClick={() => setShowCreateModal(true)}>
-                    <i className="fas fa-plus" /> New Tribe
-                </button>
-            </DashboardHero>
-
-
-            <SummaryTiles
-                className="mb-4"
-                items={[
-                    { label: 'Total Tribes', value: stats.total_tribes, icon: 'fa-layer-group', accent: 'red', subtext: 'Available Communities' },
-                    { label: 'Joined Tribes', value: stats.joined_tribes, icon: 'fa-users', accent: 'blue', subtext: 'Your Communities' },
-                    { label: 'Public Tribes', value: stats.public_tribes, icon: 'fa-globe', accent: 'rose', subtext: 'Open to all' },
+            <RecordsPage
+                hero={{ title: 'Tribes', subtitle: 'Groups of fans who follow the same team, city or trip.', breadcrumbs: [{ label: 'Community' }, { label: 'Tribes' }] }}
+                figures={[
+                    { label: 'Tribes', value: stats.total_tribes },
+                    { label: 'Joined', value: stats.joined_tribes },
+                    { label: 'Public', value: stats.public_tribes },
                 ]}
-            />
-
-            <section className="tfe-slab">
-                <div className="tfe-slab__header tribes-slab__header">
-                    <div>
-                        <h3 className="tfe-slab__title">Available Tribes</h3>
-                        <div className="tfe-slab__title-sub">
-                            Tribes are scoped to the tournament you're planning — cross-tournament tribes are open to every fan.
-                        </div>
-                    </div>
-                    <form className="tribes-search" onSubmit={submitSearch}>
-                        <input
-                            type="search"
-                            className="tfe-input tfe-input--sm"
-                            placeholder="Search tribes…"
-                            value={query}
-                            onChange={(e) => setQuery(e.target.value)}
-                            aria-label="Search tribes"
-                        />
-                        <button type="submit" className="tfe-btn tfe-btn--sm tfe-btn--icon" aria-label="Search">
-                            <i className="fas fa-search" />
-                        </button>
-                    </form>
-                </div>
-
-                <div className="tribes-scope">
-                    {scopeChips.map((chip) => (
-                        <button
-                            key={chip.key}
-                            type="button"
-                            onClick={() => applyScope(chip.param)}
-                            className={`tfe-btn tfe-btn--sm${activeScope === chip.key ? ' is-active' : ''}`}
-                            aria-pressed={activeScope === chip.key}
-                        >
-                            {chip.label}
-                        </button>
-                    ))}
-                </div>
-
-                <div className="tfe-slab__body">
-                    {tribes.length > 0 ? (
-                        <div className="tribes-grid">
-                            {tribes.map((tribe) => {
-                                const privacy = PRIVACY[tribe.privacy] || PRIVACY.public;
-
-                                return (
-                                    <article key={tribe.id} className="tribe-card">
-                                        <Link href={route('fan.tribes.show', tribe.id)} className="tribe-card__cover">
-                                            {tribe.banner ? (
-                                                <img src={tribe.banner} alt="" />
-                                            ) : (
-                                                <span className="tribe-card__cover-fallback">
-                                                    <i className="fas fa-layer-group" />
-                                                </span>
-                                            )}
-                                            <span className="tribe-card__privacy">
-                                                <i className={`fas ${privacy.icon}`} /> {privacy.label}
-                                            </span>
-                                        </Link>
-
-                                        <div className="tribe-card__body">
-                                            <Link href={route('fan.tribes.show', tribe.id)} className="tribe-card__name">
-                                                {tribe.name}
-                                            </Link>
-
-                                            <TournamentPill
-                                                tournamentId={tribe.tournament_id}
-                                                shortName={tribe.tournament_short}
-                                            />
-
-                                            <p className="tribe-card__desc">
-                                                {tribe.description || 'A community for football fans.'}
-                                            </p>
-
-                                            <div className="tribe-card__meta">
-                                                <span><i className="fas fa-users" /> {tribe.member_count} members</span>
-                                                <span><i className="fas fa-comments" /> {tribe.posts_count} posts</span>
-                                            </div>
-
-                                            <div className="tribe-card__creator">
-                                                Created by {tribe.creator?.name || 'Unknown'}
-                                            </div>
-
-                                            <div className="tribe-card__actions">
-                                                {tribe.is_member ? (
-                                                    <>
-                                                        <Link href={route('fan.tribes.show', tribe.id)} className="tfe-btn tfe-btn--sm tfe-btn--filled">
-                                                            <i className="fas fa-arrow-right" /> Open
-                                                        </Link>
-                                                        <button
-                                                            type="button"
-                                                            className="tfe-btn tfe-btn--sm tfe-btn--icon"
-                                                            onClick={() => setTribeToLeave(tribe.id)}
-                                                            aria-label={`Leave ${tribe.name}`}
-                                                            title="Leave tribe"
-                                                        >
-                                                            <i className="fas fa-sign-out-alt" />
-                                                        </button>
-                                                    </>
-                                                ) : tribe.has_pending_request ? (
-                                                    <span className="tfe-pill tfe-pill--pending">
-                                                        <i className="fas fa-user-clock" /> Request pending
-                                                    </span>
-                                                ) : tribe.privacy === 'invite_only' ? (
-                                                    <span className="tfe-pill tfe-pill--concluded">
-                                                        <i className="fas fa-user-friends" /> Invite only
-                                                    </span>
-                                                ) : (
-                                                    <>
-                                                        <button
-                                                            type="button"
-                                                            className="tfe-btn tfe-btn--sm tfe-btn--filled"
-                                                            onClick={() => handleJoin(tribe.id)}
-                                                        >
-                                                            <i className="fas fa-sign-in-alt" />{' '}
-                                                            {tribe.can_request ? 'Request to Join' : 'Join'}
-                                                        </button>
-                                                        {tribe.privacy === 'public' && (
-                                                            <Link
-                                                                href={route('fan.tribes.show', tribe.id)}
-                                                                className="tfe-btn tfe-btn--sm tfe-btn--icon"
-                                                                aria-label={`Preview ${tribe.name}`}
-                                                                title="Preview tribe"
-                                                            >
-                                                                <i className="fas fa-eye" />
-                                                            </Link>
-                                                        )}
-                                                    </>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </article>
-                                );
-                            })}
-                        </div>
-                    ) : (
-                        <div className="tfe-empty">
-                            <div className="tfe-empty__icon"><i className="fas fa-layer-group" /></div>
-                            <h4 className="tfe-empty__title">
-                                {search ? 'No tribes match that search' : 'No tribes here yet'}
-                            </h4>
-                            <p className="tfe-empty__body">
-                                {search
-                                    ? 'Try a different name, or widen the scope to every tribe.'
-                                    : 'No tribes have been created for this scope. Be the first to start a community.'}
-                            </p>
-                            <button type="button" className="tfe-btn tfe-empty__action" onClick={() => setShowCreateModal(true)}>
-                                <i className="fas fa-plus" /> Create a Tribe
-                            </button>
-                        </div>
-                    )}
-                </div>
-            </section>
-
-            <TfeModal open={showCreateModal} title="Create a new tribe" onClose={() => setShowCreateModal(false)}>
-                <form onSubmit={handleCreate}>
-                    <div className="tfe-form-field">
-                        <label className="tfe-form-label" htmlFor="tribe-name">Tribe name</label>
-                        <input
-                            id="tribe-name"
-                            type="text"
-                            className="tfe-input"
-                            value={createForm.data.name}
-                            onChange={(e) => createForm.setData('name', e.target.value)}
-                            placeholder="e.g. Kenya Ultras"
-                            required
-                        />
-                        {createForm.errors.name && <div className="tfe-form-error">{createForm.errors.name}</div>}
-                    </div>
-
-                    <div className="tfe-form-field">
-                        <label className="tfe-form-label" htmlFor="tribe-description">Description</label>
-                        <textarea
-                            id="tribe-description"
-                            className="tfe-textarea"
-                            value={createForm.data.description}
-                            onChange={(e) => createForm.setData('description', e.target.value)}
-                            rows="3"
-                            placeholder="What is this community about?"
-                        />
-                        {createForm.errors.description && <div className="tfe-form-error">{createForm.errors.description}</div>}
-                    </div>
-
-                    <div className="tfe-form-field">
-                        <label className="tfe-form-label" htmlFor="tribe-privacy">Privacy</label>
-                        <select
-                            id="tribe-privacy"
-                            className="tfe-select"
-                            value={createForm.data.privacy}
-                            onChange={(e) => createForm.setData('privacy', e.target.value)}
-                        >
-                            {Object.entries(PRIVACY).map(([value, meta]) => (
-                                <option key={value} value={value}>{meta.label} — {meta.blurb}</option>
-                            ))}
-                        </select>
-                        <p className="tfe-form-help">
-                            {PRIVACY[createForm.data.privacy]?.blurb}
-                            {createForm.data.privacy === 'private' && ' — fans ask to join and a tribe admin approves.'}
-                        </p>
-                    </div>
-
-                    <div className="tfe-form-field">
-                        <label className="tfe-check" htmlFor="tribe-cross">
-                            <input
-                                id="tribe-cross"
-                                type="checkbox"
-                                checked={createForm.data.cross_tournament}
-                                onChange={(e) => createForm.setData('cross_tournament', e.target.checked)}
-                            />
-                            <span>
-                                <strong>Cross-tournament</strong>
-                                <small>
-                                    Open the tribe to fans of every tournament. Leave it unchecked to scope it to{' '}
-                                    {tournament?.short_name || tournament?.name || 'the current tournament'} only.
-                                </small>
-                            </span>
-                        </label>
-                    </div>
-
-                    <div className="tribes-modal__foot">
-                        <button type="button" className="tfe-btn" onClick={() => setShowCreateModal(false)}>
-                            Cancel
-                        </button>
-                        <button type="submit" className="tfe-btn tfe-btn--filled" disabled={createForm.processing}>
-                            {createForm.processing ? (
-                                <><i className="fas fa-spinner fa-spin" /> Creating…</>
-                            ) : (
-                                <><i className="fas fa-plus" /> Create Tribe</>
-                            )}
-                        </button>
-                    </div>
-                </form>
-            </TfeModal>
-
-            <ConfirmationDialog
-                open={!!tribeToLeave}
-                onOpenChange={(open) => !open && setTribeToLeave(null)}
-                title="Leave Tribe?"
-                description="Are you sure you want to leave this tribe? You can rejoin any time if it is public."
-                onConfirm={handleLeave}
-                confirmText="Leave"
-                variant="destructive"
-            />
+                search={{ value: query, onChange: onSearch, placeholder: 'Search tribes…' }}
+                panel={{
+                    id: 'tribes',
+                    title: 'Show',
+                    icon: 'fa-layer-group',
+                    activeId: activeScope,
+                    onChange: (scope) => load(scope, query),
+                    items: [
+                        { id: 'this_and_cross', label: `${name} and open`, icon: 'fa-layer-group' },
+                        { id: 'this', label: `Only ${name}`, icon: 'fa-trophy' },
+                        { id: 'cross', label: 'Every tournament', icon: 'fa-globe' },
+                        { id: 'all', label: 'Every tribe', icon: 'fa-users' },
+                    ],
+                }}
+                view="cards"
+                label="Tribes"
+                rows={tribes}
+                columns={[
+                    { id: 'name', label: 'Tribe', primary: true, render: (t) => <NameCell name={t.name} sub={t.description || 'A community for football fans.'} image={t.banner} icon={privacyOf(t).icon} /> },
+                    { id: 'for', label: 'For', width: '9rem', render: (t) => t.tournament_short || 'Every tournament' },
+                    { id: 'members', label: 'Members', width: '7rem', align: 'right', render: (t) => formatNumber(t.member_count) },
+                    { id: 'posts', label: 'Discussions', width: '7rem', align: 'right', render: (t) => formatNumber(t.posts_count) },
+                    { id: 'standing', label: 'You', width: '9rem', phone: true, render: (t) => <Standing tribe={t} /> },
+                ]}
+                card={(t) => ({
+                    title: t.name,
+                    desc: t.description || 'A community for football fans.',
+                    eyebrow: t.is_member ? 'Joined' : t.has_pending_request ? 'Request pending' : privacyOf(t).label,
+                    cover: t.banner || undefined,
+                    artwork: t.banner ? undefined : { icon: `fas ${privacyOf(t).icon}` },
+                    meta: [
+                        { label: 'Members', value: formatNumber(t.member_count) },
+                        { label: 'Discussions', value: formatNumber(t.posts_count) },
+                    ],
+                })}
+                record={(t) => ({
+                    label: t.name,
+                    actions: [
+                        { id: 'open', label: t.is_member ? 'Open' : 'View', icon: t.is_member ? 'fa-arrow-right' : 'fa-eye', variant: t.is_member ? 'primary' : undefined, href: route('fan.tribes.show', t.id, false) },
+                        {
+                            id: 'join',
+                            label: t.privacy === 'private' ? 'Ask to join' : 'Join',
+                            icon: 'fa-sign-in-alt',
+                            variant: 'primary',
+                            hidden: t.is_member || t.has_pending_request || t.privacy === 'invite_only',
+                            onClick: () => router.post(route('fan.tribes.join', t.id), {}, { preserveScroll: true }),
+                        },
+                        { id: 'leave', label: 'Leave', icon: 'fa-sign-out-alt', variant: 'danger', hidden: !t.is_member, onClick: () => setLeaving(t) },
+                    ],
+                })}
+                actions={[{ id: 'new', label: 'New tribe', icon: 'fa-plus', variant: 'primary', onClick: () => setCreating(true) }]}
+                empty={search
+                    ? { icon: 'fa-layer-group', title: 'No tribes match that search', body: 'Try another name, or look in every tribe.' }
+                    : { icon: 'fa-layer-group', title: 'No tribes here yet', body: 'Start the first one from the toolbar.' }}
+            >
+                {creating && <TribeDialog tournament={name} onClose={() => setCreating(false)} />}
+                <ConfirmationDialog
+                    open={!!leaving}
+                    onOpenChange={(open) => !open && setLeaving(null)}
+                    title={leaving ? `Leave ${leaving.name}?` : 'Leave this tribe?'}
+                    description={leaving?.privacy === 'public' ? 'You can join again at any time.' : 'To come back, an admin has to let you in again.'}
+                    onConfirm={() => router.post(route('fan.tribes.leave', leaving.id), {}, { preserveScroll: true, onFinish: () => setLeaving(null) })}
+                    confirmText="Leave"
+                    variant="destructive"
+                />
+            </RecordsPage>
         </FanLayout>
+    );
+}
+
+function TribeDialog({ tournament, onClose }) {
+    const form = useForm({ name: '', description: '', privacy: 'public', cross_tournament: false });
+    return (
+        <TfeModal
+            open
+            onClose={onClose}
+            label="Tribes"
+            title="New tribe"
+            footer={(
+                <>
+                    <button type="button" className="tfe-btn" onClick={onClose}>Cancel</button>
+                    <button type="submit" form={FORM} className="tfe-btn tfe-btn--filled" disabled={form.processing}>
+                        {form.processing ? 'Creating…' : 'Create tribe'}
+                    </button>
+                </>
+            )}
+        >
+            <form id={FORM} onSubmit={(e) => { e.preventDefault(); form.post(route('fan.tribes.store'), { onSuccess: onClose }); }}>
+                <FieldGrid form={form} prefix="tribe" columns={2} fields={[
+                    { name: 'name', label: 'Tribe name', required: true, placeholder: 'e.g. Kenya Ultras', wide: true },
+                    { name: 'description', label: 'Description', type: 'textarea', rows: 3, placeholder: 'What is this community about?', wide: true },
+                    { name: 'privacy', label: 'Privacy', type: 'select', options: PRIVACY_OPTIONS, wide: true },
+                    { name: 'cross_tournament', label: 'Open to fans of every tournament', type: 'check', wide: true, help: `Leave it off to keep the tribe to ${tournament}.` },
+                ]} />
+            </form>
+        </TfeModal>
     );
 }

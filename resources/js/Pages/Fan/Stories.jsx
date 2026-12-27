@@ -1,596 +1,277 @@
-import React, { useState, useRef, useEffect } from 'react';
-import FanLayout from '@/Layouts/FanLayout';
-import { Head, useForm, router, usePage } from '@inertiajs/react';
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { router, useForm, usePage } from '@inertiajs/react';
+import axios from 'axios';
 import { FilePond, registerPlugin } from 'react-filepond';
 import FilePondPluginImagePreview from 'filepond-plugin-image-preview';
+import 'filepond/dist/filepond.min.css';
+import 'filepond-plugin-image-preview/dist/filepond-plugin-image-preview.css';
+import FanLayout from '@/Layouts/FanLayout';
 import ShareModal from '@/Components/ShareModal';
+import DashboardPage from '@/Components/Common/DashboardPage';
+import { EmptyRecords, Figures } from '@/Components/Common/RecordsPage';
 import TfeModal from '@/Components/Common/TfeModal';
-import DashboardHero from '@/Components/Common/DashboardHero';
+import CommentList, { DEFAULT_AVATAR } from '@/Components/Fan/CommentList';
 import '../../../css/fan/stories.css';
-export default function Stories({ auth, stories, myStories, storyAds = [] }) {
-    const { user } = auth;
-    const { assetUrl } = usePage().props;
-    const [selectedUserIndex, setSelectedUserIndex] = useState(null);
-    const [selectedStoryIndex, setSelectedStoryIndex] = useState(0);
-    const [isViewing, setIsViewing] = useState(false);
-    const [progress, setProgress] = useState(0);
-    const [showCreateModal, setShowCreateModal] = useState(false);
-    const [showShareModal, setShowShareModal] = useState(false);
-    const [shareItem, setShareItem] = useState(null);
-    const [showReplyModal, setShowReplyModal] = useState(false);
-    const [selectedStoryForReply, setSelectedStoryForReply] = useState(null);
-    const [storyReplies, setStoryReplies] = useState([]);
-    const [showLinkModal, setShowLinkModal] = useState(false);
-    const progressIntervalRef = useRef(null);
-    const storyTimeoutRef = useRef(null);
-    const adShownRef = useRef(new Set());
-    
-    const { data, setData, post, processing, reset } = useForm({
-        media: null,
-        caption: ''
-    });
 
-    const replyForm = useForm({
-        content: ''
-    });
+registerPlugin(FilePondPluginImagePreview);
 
-    const getAvatar = (u) => {
-        return u?.avatar || `${assetUrl}assets/img/avatars/default-avatar.png`;
-    };
+const SECONDS = 5;
+const avatarOf = (person) => person?.avatar || DEFAULT_AVATAR;
 
-    // Combine my stories with other users' stories
-    // Filter out user's own stories from the stories array to avoid duplicates
-    const otherUsersStories = stories.filter(storyGroup => {
-        if (!storyGroup || !storyGroup.user || !storyGroup.user.id) {
-            return false;
-        }
-        return storyGroup.user.id !== user.id;
-    });
-    
-    // Ensure myStories is properly formatted
-    const myStoriesGroup = myStories.length > 0 ? [{
-        user: {
-            id: user.id,
-            name: user.name,
-            avatar: user.avatar || null,
-        },
-        stories: Array.isArray(myStories) ? myStories : [],
-        has_unviewed: false,
-    }] : [];
-    
-    const allStories = [
-        ...myStoriesGroup,
-        ...otherUsersStories
-    ];
+/** Fans' pictures and clips of the last 24 hours, watched one after another. */
+export default function Stories({ stories, myStories, storyAds = [] }) {
+    const { user } = usePage().props.auth;
+    const [scope, setScope] = useState('all');
+    const [at, setAt] = useState(null); // { person, story }: what is being watched
+    const [writing, setWriting] = useState(false);
 
-    const handleStoryClick = (userIndex, storyIndex = 0) => {
-        setSelectedUserIndex(userIndex);
-        setSelectedStoryIndex(storyIndex);
-        setIsViewing(true);
-        setProgress(0);
-        startProgress();
-        markAsViewed(userIndex, storyIndex);
-    };
-
-    const startProgress = () => {
-        if (progressIntervalRef.current) {
-            clearInterval(progressIntervalRef.current);
-        }
-        if (storyTimeoutRef.current) {
-            clearTimeout(storyTimeoutRef.current);
-        }
-
-        const duration = 5000; // 5 seconds per story
-        const interval = 50; // Update every 50ms
-        let currentProgress = 0;
-
-        progressIntervalRef.current = setInterval(() => {
-            currentProgress += (interval / duration) * 100;
-            if (currentProgress >= 100) {
-                currentProgress = 100;
-                clearInterval(progressIntervalRef.current);
-                nextStory();
-            } else {
-                setProgress(currentProgress);
-            }
-        }, interval);
-    };
-
-    const nextStory = () => {
-        if (selectedUserIndex === null) return;
-
-        const storyGroup = allStories[selectedUserIndex];
-        if (!storyGroup || !storyGroup.stories) {
-            closeViewer();
-            return;
-        }
-        
-        const userStories = storyGroup.stories;
-        
-        if (selectedStoryIndex < userStories.length - 1) {
-            // Next story in same user's collection
-            setSelectedStoryIndex(selectedStoryIndex + 1);
-            setProgress(0);
-            startProgress();
-            markAsViewed(selectedUserIndex, selectedStoryIndex + 1);
-        } else if (selectedUserIndex < allStories.length - 1) {
-            // Next user's first story
-            const nextUserIndex = selectedUserIndex + 1;
-            const nextStoryGroup = allStories[nextUserIndex];
-            if (nextStoryGroup && nextStoryGroup.stories && nextStoryGroup.stories.length > 0) {
-                setSelectedUserIndex(nextUserIndex);
-                setSelectedStoryIndex(0);
-                setProgress(0);
-                startProgress();
-                markAsViewed(nextUserIndex, 0);
-            } else {
-                closeViewer();
-            }
-        } else {
-            // End of all stories
-            closeViewer();
-        }
-    };
-
-    const prevStory = () => {
-        if (selectedUserIndex === null) return;
-
-        if (selectedStoryIndex > 0) {
-            // Previous story in same user's collection
-            setSelectedStoryIndex(selectedStoryIndex - 1);
-            setProgress(0);
-            startProgress();
-        } else if (selectedUserIndex > 0) {
-            // Previous user's last story
-            const prevUserStories = allStories[selectedUserIndex - 1]?.stories || [];
-            setSelectedUserIndex(selectedUserIndex - 1);
-            setSelectedStoryIndex(prevUserStories.length - 1);
-            setProgress(0);
-            startProgress();
-        }
-    };
-
-    const closeViewer = () => {
-        setIsViewing(false);
-        setSelectedUserIndex(null);
-        setSelectedStoryIndex(0);
-        setProgress(0);
-        if (progressIntervalRef.current) {
-            clearInterval(progressIntervalRef.current);
-        }
-        if (storyTimeoutRef.current) {
-            clearTimeout(storyTimeoutRef.current);
-        }
-    };
-
-    const markAsViewed = (userIndex, storyIndex) => {
-        if (userIndex === null || userIndex === undefined || storyIndex === null || storyIndex === undefined) {
-            return;
-        }
-        const storyGroup = allStories[userIndex];
-        if (!storyGroup || !storyGroup.stories || !Array.isArray(storyGroup.stories) || storyIndex >= storyGroup.stories.length) {
-            return;
-        }
-        const story = storyGroup.stories[storyIndex];
-        if (!story || !story.id) {
-            return;
-        }
-        // Check if story has user property or use storyGroup.user
-        const storyUser = story.user || storyGroup.user;
-        if (!storyUser || !storyUser.id) {
-            return;
-        }
-        // Only mark as viewed if it's not the current user's story and hasn't been viewed
-        if (!story.is_viewed && storyUser.id !== user.id) {
-            router.post(route('fan.stories.view', story.id), {}, {
-                preserveScroll: true,
-                only: []
-            });
-        }
-    };
-
-    const handleCreateStory = (e) => {
-        e.preventDefault();
-        post(route('fan.stories.store'), {
-            onSuccess: () => {
-                reset();
-                setShowCreateModal(false);
-            },
-            forceFormData: true
-        });
-    };
-
-    const handleReply = (storyId) => {
-        setSelectedStoryForReply(storyId);
-        setShowReplyModal(true);
-        fetchStoryReplies(storyId);
-    };
-
-    const handleReplySubmit = (e) => {
-        e.preventDefault();
-        if (!selectedStoryForReply) return;
-        
-        replyForm.post(route('fan.stories.reply', selectedStoryForReply), {
-            onSuccess: () => {
-                replyForm.reset();
-                fetchStoryReplies(selectedStoryForReply);
-            },
-            preserveScroll: true
-        });
-    };
-
-    const fetchStoryReplies = async (storyId) => {
-        try {
-            const response = await fetch(route('fan.stories.replies', storyId));
-            const replies = await response.json();
-            setStoryReplies(replies);
-        } catch (error) {
-            console.error('Error fetching replies:', error);
-        }
-    };
-
-    const handleLinkStory = (storyId) => {
-        setShowLinkModal(true);
-        setData('linked_story_id', storyId);
-    };
-
-    const trackAdImpression = (adId) => {
-        if (!adShownRef.current.has(adId)) {
-            fetch(route('fan.ads.impression', adId), { method: 'POST' });
-            adShownRef.current.add(adId);
-        }
-    };
-
-    const handleAdClick = (ad) => {
-        if (ad.link_url) {
-            fetch(route('fan.ads.click', ad.id), { method: 'POST' });
-            window.open(ad.link_url, '_blank');
-        }
-    };
-
-    useEffect(() => {
-        return () => {
-            if (progressIntervalRef.current) {
-                clearInterval(progressIntervalRef.current);
-            }
-            if (storyTimeoutRef.current) {
-                clearTimeout(storyTimeoutRef.current);
-            }
-        };
-    }, []);
-
-    // Track ad impressions when viewing
-    useEffect(() => {
-        if (isViewing && storyAds.length > 0 && selectedStoryIndex % 3 === 0) {
-            storyAds.slice(0, 1).forEach(ad => {
-                if (!adShownRef.current.has(ad.id)) {
-                    trackAdImpression(ad.id);
-                }
-            });
-        }
-    }, [isViewing, selectedStoryIndex, storyAds]);
-
-    const currentStoryGroup = selectedUserIndex !== null ? allStories[selectedUserIndex] : null;
-    const currentStory = currentStoryGroup && currentStoryGroup.stories && currentStoryGroup.stories[selectedStoryIndex] 
-        ? currentStoryGroup.stories[selectedStoryIndex] 
-        : null;
-    const currentUser = currentStoryGroup ? currentStoryGroup.user : null;
+    const mine = myStories.length ? [{ user: { id: user.id, name: user.name, avatar: user.avatar }, stories: myStories, has_unviewed: false }] : [];
+    const others = stories.filter((g) => g.user.id !== user.id);
+    const everyone = [...mine, ...others];
+    const unseen = others.filter((g) => g.has_unviewed);
+    const shown = { all: everyone, new: unseen, mine }[scope];
+    const count = everyone.reduce((n, g) => n + g.stories.length, 0);
 
     return (
         <FanLayout title="Stories">
-            <Head title="Stories" />
-            
-            <DashboardHero role="fan" 
-                title="Fan Stories"
-                subtitle="Share your favorite moments and follow other fans' journeys."
-                breadcrumbs={[{ label: 'Social' }, { label: 'Stories' }]}
-                bgImage="/assets/img/fan/backgrounds/gaming_hero.png"
-            />
-            
-            <div className="stories-container">
-                {/* Stories Bar */}
-                <div className="stories-bar">
-                    <div className="stories-scroll">
-                        {/* Create Story Button */}
-                        <div className="story-item story-create" onClick={() => setShowCreateModal(true)}>
-                            <div className="story-avatar-wrapper">
-                                <img src={getAvatar(user)} alt={user.name} className="story-avatar" />
-                                <div className="story-add-icon">
-                                    <i className="fas fa-plus"></i>
-                                </div>
-                            </div>
-                            <div className="story-username">Your Story</div>
-                        </div>
-
-                        {/* Other Users' Stories */}
-                        {allStories.map((storyGroup, index) => (
-                            <div
-                                key={`story-group-${storyGroup.user.id}-${index}`}
-                                className={`story-item ${storyGroup.has_unviewed ? 'has-unviewed' : ''}`}
-                                onClick={() => handleStoryClick(index, 0)}
+            <DashboardPage
+                hero={{ title: 'Fan stories', subtitle: 'Pictures and clips from the last 24 hours.', breadcrumbs: [{ label: 'Community' }, { label: 'Stories' }] }}
+                summary={<Figures items={[
+                    { label: 'Stories', value: count },
+                    { label: 'New to you', value: unseen.length },
+                    { label: 'Mine', value: myStories.length },
+                ]} />}
+                toolbar={{ actions: [{ id: 'new', label: 'New story', icon: 'fa-camera', variant: 'primary', onClick: () => setWriting(true) }] }}
+                panel={{
+                    id: 'stories',
+                    title: 'Stories',
+                    icon: 'fa-circle-play',
+                    activeId: scope,
+                    onChange: setScope,
+                    items: [
+                        { id: 'all', label: 'Everyone', icon: 'fa-users', count: everyone.length },
+                        { id: 'new', label: 'New to you', icon: 'fa-bolt', count: unseen.length },
+                        { id: 'mine', label: 'Mine', icon: 'fa-user', count: myStories.length },
+                    ],
+                }}
+            >
+                {shown.length ? (
+                    <div className="story-grid">
+                        {shown.map((group) => (
+                            <button
+                                key={group.user.id}
+                                type="button"
+                                className={`story-item${group.has_unviewed ? ' has-unviewed' : ''}`}
+                                onClick={() => setAt({ person: everyone.indexOf(group), story: 0 })}
                             >
-                                <div className="story-avatar-wrapper">
-                                    <img
-                                        src={getAvatar(storyGroup.user)}
-                                        alt={storyGroup.user.name}
-                                        className="story-avatar"
-                                    />
-                                </div>
-                                <div className="story-username">{storyGroup.user.name}</div>
-                            </div>
+                                <span className="story-avatar-wrapper"><img src={avatarOf(group.user)} alt="" className="story-avatar" /></span>
+                                <span className="story-username">{group.user.id === user.id ? 'My story' : group.user.name}</span>
+                                <small>{group.stories.length === 1 ? '1 story' : `${group.stories.length} stories`}</small>
+                            </button>
                         ))}
                     </div>
-                </div>
-
-                {/* Story Viewer Modal */}
-                {isViewing && currentStory && currentUser && (
-                    <div className="story-viewer-overlay" onClick={closeViewer}>
-                        <div className="story-viewer" onClick={(e) => e.stopPropagation()}>
-                            {/* Progress Bars */}
-                            <div className="story-progress-container">
-                                {allStories[selectedUserIndex]?.stories.map((story, index) => (
-                                    <div key={`progress-${story.id}-${index}`} className="story-progress-bar">
-                                        <div
-                                            className={`story-progress-fill ${index === selectedStoryIndex ? 'active' : ''} ${index < selectedStoryIndex ? 'completed' : ''}`}
-                                            style={index === selectedStoryIndex ? { width: `${progress}%` } : {}}
-                                        ></div>
-                                    </div>
-                                ))}
-                            </div>
-
-                            {/* Story Header */}
-                            <div className="story-header">
-                                <div className="story-header-user">
-                                    <img
-                                        src={getAvatar(currentUser)}
-                                        alt={currentUser.name}
-                                        className="story-header-avatar"
-                                    />
-                                    <span className="story-header-name">{currentUser.name}</span>
-                                    <span className="story-header-time">{currentStory.created_at}</span>
-                                </div>
-                                <div className="story-header-actions">
-                                    {currentStory.reply_count > 0 && (
-                                        <button 
-                                            className="story-reply-count-btn" 
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                handleReply(currentStory.id);
-                                            }}
-                                            title="View replies"
-                                        >
-                                            <i className="far fa-comment me-1"></i>
-                                            {currentStory.reply_count}
-                                        </button>
-                                    )}
-                                    <button 
-                                        className="story-share-btn" 
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            setShareItem({
-                                                type: 'story',
-                                                id: currentStory.id,
-                                                content: currentStory.caption || 'Shared story'
-                                            });
-                                            setShowShareModal(true);
-                                        }}
-                                        title="Share story"
-                                    >
-                                        <i className="far fa-share-square"></i>
-                                    </button>
-                                    <button className="story-close-btn" onClick={closeViewer}>
-                                        <i className="fas fa-times"></i>
-                                    </button>
-                                </div>
-                            </div>
-
-                            {/* Story Content */}
-                            <div className="story-content">
-                                {currentStory.media_type === 'video' ? (
-                                    <video
-                                        src={currentStory.media_url}
-                                        className="story-media"
-                                        autoPlay
-                                        muted
-                                        loop={false}
-                                        onEnded={nextStory}
-                                    />
-                                ) : (
-                                    <img
-                                        src={currentStory.media_url}
-                                        alt="Story"
-                                        className="story-media"
-                                    />
-                                )}
-                                
-                                {currentStory.caption && (
-                                    <div className="story-caption">{currentStory.caption}</div>
-                                )}
-
-                                {/* Linked Stories */}
-                                {currentStory.linked_stories && currentStory.linked_stories.length > 0 && (
-                                    <div className="story-linked-section">
-                                        <div className="story-linked-header">
-                                            <i className="fas fa-link me-2"></i>
-                                            <span>Linked Stories</span>
-                                        </div>
-                                        <div className="story-linked-list">
-                                            {currentStory.linked_stories.map((linked, idx) => (
-                                                <div key={`linked-${linked.id}-${idx}`} className="story-linked-item">
-                                                    <img src={getAvatar(linked.user)} alt={linked.user.name} className="story-linked-avatar" />
-                                                    <div className="story-linked-info">
-                                                        <span className="story-linked-name">{linked.user.name}</span>
-                                                        <span className="story-linked-time">{linked.created_at}</span>
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-
-                                {/* Reply Button */}
-                                <div className="story-actions-bottom">
-                                    <button 
-                                        className="story-reply-btn"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            handleReply(currentStory.id);
-                                        }}
-                                    >
-                                        <i className="far fa-comment me-2"></i>Reply
-                                    </button>
-                                </div>
-                            </div>
-
-                            {/* Navigation */}
-                            <div className="story-nav-left" onClick={prevStory}></div>
-                            <div className="story-nav-right" onClick={nextStory}></div>
-                        </div>
-                    </div>
+                ) : scope === 'new' && everyone.length ? (
+                    <EmptyRecords icon="fa-check" title="You are up to date" body="New stories show here as fans post them." />
+                ) : (
+                    <EmptyRecords icon="fa-camera" title="No stories right now" body="Share the first one from the toolbar. It stays up for 24 hours." />
                 )}
+            </DashboardPage>
 
-                {/* Create Story — the shared tabbed dialog. */}
-                {showCreateModal && (
-                    <TfeModal
-                        open={showCreateModal}
-                        onClose={() => setShowCreateModal(false)}
-                        label="Stories"
-                        title="Create story"
-                        tabs={[{ id: 'compose', label: 'Compose', icon: 'fas fa-camera' }]}
-                        heading="Share a story"
-                        subheading="Stories stay up for 24 hours."
-                        footer={(
-                            <>
-                                <button type="button" className="tfe-btn" onClick={() => setShowCreateModal(false)}>
-                                    Cancel
-                                </button>
-                                <button type="submit" form="story-create-form" className="tfe-btn tfe-btn--filled"
-                                    disabled={processing || !data.media}>
-                                    <i className={`fas ${processing ? 'fa-spinner fa-spin' : 'fa-paper-plane'}`} />
-                                    {processing ? 'Posting…' : 'Share Story'}
-                                </button>
-                            </>
-                        )}
-                    >
-                        <form id="story-create-form" onSubmit={handleCreateStory} encType="multipart/form-data">
-                            <div className="story-create-body">
-                                <div className="filepond-container-story">
-                                    <FilePond
-                                        files={data.media ? [data.media] : []}
-                                        onupdatefiles={(fileItems) => {
-                                            if (fileItems.length > 0) {
-                                                setData('media', fileItems[0].file || fileItems[0]);
-                                            } else {
-                                                setData('media', null);
-                                            }
-                                        }}
-                                        allowMultiple={false}
-                                        maxFiles={1}
-                                        acceptedFileTypes={['image/jpeg', 'image/png', 'image/jpg', 'image/gif', 'image/webp', 'video/mp4', 'video/mov', 'video/avi']}
-                                        labelIdle='<span class="filepond-label"><i class="far fa-image me-2"></i>Drag & drop or <span class="filepond-link">browse</span> image/video</span>'
-                                        stylePanelLayout="compact"
-                                        server={null}
-                                        instantUpload={false}
-                                    />
-                                </div>
-                                <textarea
-                                    className="story-caption-input"
-                                    placeholder="Add a caption (optional)"
-                                    value={data.caption}
-                                    onChange={e => setData('caption', e.target.value)}
-                                    rows="3"
-                                    maxLength={500}
-                                ></textarea>
-                            </div>
-                        </form>
-                    </TfeModal>
-                )}
-
-                {/* Share Modal */}
-                {showShareModal && shareItem && (
-                    <ShareModal
-                        isOpen={showShareModal}
-                        onClose={() => {
-                            setShowShareModal(false);
-                            setShareItem(null);
-                        }}
-                        shareType={shareItem.type}
-                        shareId={shareItem.id}
-                        shareContent={shareItem.content}
-                    />
-                )}
-
-                {/* Reply Modal */}
-                {showReplyModal && selectedStoryForReply && (
-                    <TfeModal
-                        open={showReplyModal}
-                        onClose={() => setShowReplyModal(false)}
-                        label="Story"
-                        title="Replies"
-                        tabs={[{ id: 'replies', label: 'Replies', icon: 'fas fa-comments', badge: storyReplies.length || null }]}
-                        heading="Replies"
-                        footer={(
-                            <>
-                                <button type="button" className="tfe-btn" onClick={() => setShowReplyModal(false)}>Close</button>
-                                <button type="submit" form="story-reply-form" className="tfe-btn tfe-btn--filled"
-                                    disabled={replyForm.processing || !replyForm.data.content.trim()}>
-                                    <i className={`fas ${replyForm.processing ? 'fa-spinner fa-spin' : 'fa-paper-plane'}`} />
-                                    {replyForm.processing ? 'Posting…' : 'Reply'}
-                                </button>
-                            </>
-                        )}
-                    >
-                        <div className="story-reply-list">
-                            {storyReplies.length > 0 ? (
-                                storyReplies.map((reply, idx) => (
-                                    <div key={`reply-${reply.id}-${idx}`} className="story-reply-item">
-                                        <img src={getAvatar(reply.user)} alt={reply.user.name} className="story-reply-avatar" />
-                                        <div className="story-reply-content">
-                                            <span className="story-reply-author">{reply.user.name}</span>
-                                            <p className="story-reply-text">{reply.content}</p>
-                                            <span className="story-reply-time">{reply.created_at}</span>
-                                        </div>
-                                    </div>
-                                ))
-                            ) : (
-                                <div className="story-reply-empty">No replies yet</div>
-                            )}
-                        </div>
-                        <form id="story-reply-form" onSubmit={handleReplySubmit} className="story-reply-form">
-                            <textarea
-                                className="tfe-textarea"
-                                placeholder="Write a reply..."
-                                value={replyForm.data.content}
-                                onChange={e => replyForm.setData('content', e.target.value)}
-                                rows="3"
-                            ></textarea>
-                        </form>
-                    </TfeModal>
-                )}
-
-                {/* Ad Slots in Story Viewer - Show occasionally */}
-                {isViewing && storyAds.length > 0 && selectedStoryIndex % 3 === 0 && (
-                    <div className="story-ad-slot">
-                        {storyAds.slice(0, 1).map((ad, adIdx) => (
-                            <div key={`story-ad-${ad.id}-${adIdx}`} className="story-ad-card" onClick={() => handleAdClick(ad)}>
-                                <div className="story-ad-badge">Sponsored</div>
-                                {ad.image_url && (
-                                    <img src={ad.image_url} alt={ad.title} className="story-ad-image" />
-                                )}
-                                <div className="story-ad-content">
-                                    <h5 className="story-ad-title">{ad.title}</h5>
-                                    {ad.description && (
-                                        <p className="story-ad-description">{ad.description}</p>
-                                    )}
-                                    {ad.partner_name && (
-                                        <span className="story-ad-partner">by {ad.partner_name}</span>
-                                    )}
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                )}
-            </div>
+            {at && <Viewer people={everyone} at={at} onMove={setAt} onClose={() => setAt(null)} me={user.id} ads={storyAds} />}
+            {writing && <StoryDialog onClose={() => setWriting(false)} />}
         </FanLayout>
+    );
+}
+
+/** The full-screen viewer. Each story runs for a few seconds, then the next; it waits while a dialog is open. */
+function Viewer({ people, at, onMove, onClose, me, ads }) {
+    const group = people[at.person];
+    const story = group?.stories[at.story];
+    const [progress, setProgress] = useState(0);
+    const [replying, setReplying] = useState(false);
+    const [sharing, setSharing] = useState(false);
+    const close = useRef(null);
+    const seenAds = useRef(new Set());
+    const paused = replying || sharing;
+    const ad = at.story % 3 === 0 ? ads[0] : null;
+
+    const next = () => {
+        if (at.story < group.stories.length - 1) onMove({ ...at, story: at.story + 1 });
+        else if (people[at.person + 1]?.stories.length) onMove({ person: at.person + 1, story: 0 });
+        else onClose();
+    };
+    const back = () => {
+        if (at.story > 0) onMove({ ...at, story: at.story - 1 });
+        else if (at.person > 0) onMove({ person: at.person - 1, story: people[at.person - 1].stories.length - 1 });
+    };
+    // The timer and the keys always call the latest of these.
+    const act = useRef({});
+    act.current = { next, back, onClose };
+
+    useEffect(() => { setProgress(0); }, [story?.id]);
+    useEffect(() => {
+        if (!story || paused) return undefined;
+        const tick = setInterval(() => setProgress((p) => Math.min(100, p + 100 / (SECONDS * 20))), 50);
+        return () => clearInterval(tick);
+    }, [story?.id, paused]);
+    useEffect(() => { if (progress >= 100) act.current.next(); }, [progress]);
+
+    useEffect(() => {
+        if (story && !story.is_viewed && group.user.id !== me) {
+            router.post(route('fan.stories.view', story.id), {}, { preserveScroll: true, preserveState: true, only: [] });
+        }
+    }, [story?.id]);
+    useEffect(() => {
+        if (!ad || seenAds.current.has(ad.id)) return;
+        seenAds.current.add(ad.id);
+        axios.post(route('fan.ads.impression', ad.id)).catch(() => {});
+    }, [ad?.id]);
+
+    useEffect(() => { close.current?.focus(); }, []);
+    useEffect(() => {
+        if (paused) return undefined;
+        const keys = { Escape: 'onClose', ArrowRight: 'next', ArrowLeft: 'back' };
+        const onKey = (e) => keys[e.key] && act.current[keys[e.key]]();
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [paused]);
+
+    if (!story) return null;
+    return (
+        <>
+            {createPortal(
+                <div className="story-viewer-overlay" role="dialog" aria-modal="true" aria-label={`${group.user.name}'s story`} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+                    <div className="story-viewer">
+                        <div className="story-progress-container" aria-hidden="true">
+                            {group.stories.map((s, i) => (
+                                <div key={s.id} className="story-progress-bar">
+                                    <div className={`story-progress-fill${i < at.story ? ' completed' : ''}`} style={i === at.story ? { width: `${progress}%` } : undefined} />
+                                </div>
+                            ))}
+                        </div>
+                        <div className="story-header">
+                            <div className="story-header-user">
+                                <img src={avatarOf(group.user)} alt="" className="story-header-avatar" />
+                                <span className="story-header-name">{group.user.name}</span>
+                                <span className="story-header-time">{story.created_at}</span>
+                            </div>
+                            <div className="story-header-actions">
+                                <button type="button" className="story-share-btn" aria-label="Share story" title="Share" onClick={() => setSharing(true)}><i className="far fa-share-square" aria-hidden="true" /></button>
+                                <button type="button" className="story-close-btn" ref={close} aria-label="Close" title="Close" onClick={onClose}><i className="fas fa-times" aria-hidden="true" /></button>
+                            </div>
+                        </div>
+                        <div className="story-content">
+                            {story.media_type === 'video'
+                                ? <video src={story.media_url} className="story-media" autoPlay muted playsInline />
+                                : <img src={story.media_url} alt={story.caption || `A story by ${group.user.name}`} className="story-media" />}
+                            {story.caption && <div className="story-caption">{story.caption}</div>}
+                        </div>
+                        <button type="button" className="story-nav-left" aria-label="Previous story" onClick={back} />
+                        <button type="button" className="story-nav-right" aria-label="Next story" onClick={next} />
+                        <div className="story-actions-bottom">
+                            <button type="button" className="story-reply-btn" onClick={() => setReplying(true)}>
+                                <i className="far fa-comment" aria-hidden="true" /> {story.reply_count > 0 ? `Replies (${story.reply_count})` : 'Reply'}
+                            </button>
+                        </div>
+                    </div>
+                    {ad && (
+                        <button
+                            type="button"
+                            className="story-ad-card"
+                            onClick={() => {
+                                if (!ad.link_url) return;
+                                axios.post(route('fan.ads.click', ad.id)).catch(() => {});
+                                window.open(ad.link_url, '_blank', 'noopener');
+                            }}
+                        >
+                            <span className="story-ad-badge">Sponsored</span>
+                            {ad.image_url && <img src={ad.image_url} alt="" className="story-ad-image" />}
+                            <span className="story-ad-content">
+                                <strong className="story-ad-title">{ad.title}</strong>
+                                {ad.description && <span className="story-ad-description">{ad.description}</span>}
+                                {ad.partner_name && <span className="story-ad-partner">by {ad.partner_name}</span>}
+                            </span>
+                        </button>
+                    )}
+                </div>,
+                document.body,
+            )}
+            {replying && <Replies story={story} onClose={() => setReplying(false)} />}
+            {sharing && <ShareModal isOpen onClose={() => setSharing(false)} shareType="story" shareId={story.id} shareContent={story.caption || 'Shared story'} />}
+        </>
+    );
+}
+
+function Replies({ story, onClose }) {
+    const [replies, setReplies] = useState(null);
+    const form = useForm({ content: '' });
+    const load = () => axios.get(route('fan.stories.replies', story.id)).then(({ data }) => setReplies(data)).catch(() => setReplies([]));
+    useEffect(() => { load(); }, [story.id]);
+    const send = (e) => {
+        e.preventDefault();
+        form.post(route('fan.stories.reply', story.id), { preserveScroll: true, preserveState: true, onSuccess: () => { form.reset(); load(); } });
+    };
+    return (
+        <TfeModal
+            open
+            onClose={onClose}
+            label="Story"
+            title="Replies"
+            footer={(
+                <>
+                    <button type="button" className="tfe-btn" onClick={onClose}>Close</button>
+                    <button type="submit" form="story-reply-form" className="tfe-btn tfe-btn--filled" disabled={form.processing || !form.data.content.trim()}>{form.processing ? 'Sending…' : 'Reply'}</button>
+                </>
+            )}
+        >
+            {replies === null ? <p className="dash-note" role="status">Loading replies…</p> : <CommentList comments={replies} empty="No replies yet." />}
+            <form id="story-reply-form" onSubmit={send}>
+                <div className="tfe-form-field">
+                    <label className="tfe-form-label" htmlFor="story-reply">Your reply</label>
+                    <textarea id="story-reply" className="tfe-textarea" rows={3} value={form.data.content} onChange={(e) => form.setData('content', e.target.value)} />
+                    {form.errors.content && <p className="tfe-form-error">{form.errors.content}</p>}
+                </div>
+            </form>
+        </TfeModal>
+    );
+}
+
+function StoryDialog({ onClose }) {
+    const { data, setData, post, processing, errors } = useForm({ media: null, caption: '' });
+    return (
+        <TfeModal
+            open
+            onClose={onClose}
+            label="Stories"
+            title="New story"
+            subheading="It stays up for 24 hours."
+            footer={(
+                <>
+                    <button type="button" className="tfe-btn" onClick={onClose}>Cancel</button>
+                    <button type="submit" form="story-create-form" className="tfe-btn tfe-btn--filled" disabled={processing || !data.media}>{processing ? 'Posting…' : 'Share story'}</button>
+                </>
+            )}
+        >
+            <form id="story-create-form" onSubmit={(e) => { e.preventDefault(); post(route('fan.stories.store'), { forceFormData: true, onSuccess: onClose }); }}>
+                <div className="tfe-form-field">
+                    <FilePond
+                        files={data.media ? [data.media] : []}
+                        onupdatefiles={(items) => setData('media', items[0]?.file || null)}
+                        allowMultiple={false}
+                        maxFiles={1}
+                        acceptedFileTypes={['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'video/mp4', 'video/mov', 'video/avi']}
+                        labelIdle='Drop a picture or clip here, or <span class="filepond--label-action">browse</span>'
+                        server={null}
+                        instantUpload={false}
+                    />
+                    {errors.media && <p className="tfe-form-error">{errors.media}</p>}
+                </div>
+                <div className="tfe-form-field">
+                    <label className="tfe-form-label" htmlFor="story-caption">Caption (optional)</label>
+                    <textarea id="story-caption" className="tfe-textarea" rows={3} maxLength={500} value={data.caption} onChange={(e) => setData('caption', e.target.value)} />
+                </div>
+            </form>
+        </TfeModal>
     );
 }

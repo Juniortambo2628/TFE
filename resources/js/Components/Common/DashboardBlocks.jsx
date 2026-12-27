@@ -18,12 +18,12 @@ export function DashboardSection({ title, note, href, actionLabel, children }) {
     );
 }
 
-/** Tiles to the pages a person opens most: [{ href, icon, label, description }]. */
+/** Tiles to the pages a person opens most: [{ href, icon, label, description, id? }]. */
 export function QuickActionTiles({ actions }) {
     return (
         <div className="dash-tiles">
             {actions.map((a) => (
-                <Link key={a.href} href={a.href} className="dash-tile">
+                <Link key={a.href} id={a.id} href={a.href} className="dash-tile">
                     <span className="dash-tile__icon"><i className={`fas ${a.icon}`} aria-hidden="true" /></span>
                     <span className="dash-tile__label">{a.label}</span>
                     <span className="dash-tile__text">{a.description}</span>
@@ -79,5 +79,21 @@ export function FactList({ facts }) {
                 </div>
             ))}
         </dl>
+    );
+}
+
+/** How far along something is, 0–100: a bar with its words above it. */
+export function Meter({ label, value, percent }) {
+    const pct = Math.max(0, Math.min(100, Math.round(percent) || 0));
+    return (
+        <div className="dash-meter">
+            <div className="dash-meter__words">
+                <span>{label}</span>
+                <span>{value ?? `${pct}%`}</span>
+            </div>
+            <div className="dash-meter__track" role="progressbar" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+                <span style={{ width: `${pct}%` }} />
+            </div>
+        </div>
     );
 }

@@ -1,292 +1,130 @@
 import React from 'react';
+import { Link } from '@inertiajs/react';
 import FanLayout from '@/Layouts/FanLayout';
-import { Head, Link, router } from '@inertiajs/react';
-import { useTournament } from '@/Context/TournamentContext';
-import DashboardHero from '@/Components/Common/DashboardHero';
+import DashboardPage from '@/Components/Common/DashboardPage';
+import { DashboardSection, QuickActionTiles, RecordList } from '@/Components/Common/DashboardBlocks';
+import { Figures } from '@/Components/Common/RecordsPage';
 import PartnerCarousel from '@/Components/Common/PartnerCarousel';
+import ActiveLoanTile from '@/Components/Fan/ActiveLoanTile';
 import FanTutorial from '@/Components/Fan/FanTutorial';
 import MatchCard from '@/Components/Fan/MatchCard';
-import StatCard from '@/Components/Common/StatCard';
-import ActiveLoanTile from '@/Components/Fan/ActiveLoanTile';
-import QuickActionsGrid from '@/Components/Common/QuickActionsGrid';
-import ContentCard from '@/Components/Common/ContentCard';
-import PillBadge from '@/Components/Common/PillBadge';
-import { formatDateTime, formatMoney, paidLine } from '@/lib/utils';
+import { useTournament } from '@/Context/TournamentContext';
+import { formatDateTime, formatMoney, moneyList, statusLabel } from '@/lib/utils';
 
-// Sprint 33 — map partner_status onto a PillBadge variant so the
-// Planned Budget tile can show status inline instead of stacking it
-// as subtext.
-function pillForPartnerStatus(status) {
-    if (!status) return { label: 'Pending', variant: 'pending' };
-    const s = status.toLowerCase();
-    if (s === 'approved') return { label: 'Approved', variant: 'approved' };
-    if (s === 'modified') return { label: 'Modified', variant: 'info' };
-    if (s === 'rejected') return { label: 'Rejected', variant: 'rejected' };
-    return { label: 'Pending', variant: 'pending' };
-}
-
-export default function Dashboard({ auth, nextAction = null, activeBudget, activeLoan = null, stats, recentPayments, recentBookings, activities, suggestedMatches = [], isConcluded = false, nextActiveTournament = null }) {
+/** Where the fan's trip stands: the next step first, then what they open most and what happened lately. */
+export default function Dashboard({ auth, nextAction = null, activeBudget, activeLoan = null, stats, recentPayments = [], activities = [], suggestedMatches = [], isConcluded = false, nextActiveTournament = null }) {
     const { tournament, switchTournament } = useTournament();
+    const name = tournament?.short_name || tournament?.name || 'the tournament';
+    const paid = stats.paid_by_currency || {};
 
-    // Four stops, not twenty-five (Sprint 66): testers met a "Step 1 of 25"
-    // overlay on top of the dashboard before they could use it. The tour now
-    // points at the few things that move a trip forward; the sidebar labels
-    // explain the rest themselves.
-    const tutorialSteps = [
-        {
-            target: 'dashboard-hero-section',
-            title: 'Welcome',
-            content: `This is your home for ${tournament?.short_name || tournament?.name || 'the tournament'}. The card at the top always shows the one thing to do next.`,
-        },
-        {
-            target: 'qa-budget',
-            title: 'Plan a trip',
-            content: 'Get an estimate and the partner packages that fit — book in a few taps.',
-        },
-        {
-            target: 'sidebar-item-my-itineraries',
-            title: 'Your plans',
-            content: 'Saved plans and partner quotes live here. Accept a quote and pay in one step.',
-        },
-        {
-            target: 'header-notifications-btn',
-            title: 'Updates',
-            content: 'Quotes, payments and booking reminders arrive here.',
-        },
+    // Four stops, not twenty-five (Sprint 66): the few things that move a
+    // trip forward. The sidebar labels explain the rest.
+    const tour = [
+        { target: 'fan-next-step', title: 'Welcome', content: `This is your home for ${name}. The top of this card always shows the one thing to do next.` },
+        { target: 'qa-budget', title: 'Plan a trip', content: 'Get an estimate and the partner packages that fit, and book in a few taps.' },
+        { target: 'sidebar-item-my-itineraries', title: 'Your plans', content: 'Saved plans and partner quotes live here. Accept a quote and pay in one step.' },
+        { target: 'header-notifications-btn', title: 'Updates', content: 'Quotes, payments and booking reminders arrive here.' },
     ];
 
     return (
         <FanLayout title="Dashboard">
-             <FanTutorial steps={tutorialSteps} />
-            {/* Wrapper for the dashboard content to match legacy structure if needed */}
-            <div className=""> 
-                
-            <DashboardHero role="fan" 
-                id="dashboard-hero-section"
-                title={isConcluded 
-                    ? `${tournament?.name || 'Tournament'} — Results`
-                    : `Welcome back, ${auth.user.name.split(' ')[0]}!`
-                }
-                subtitle={isConcluded
-                    ? `This tournament has concluded. Here's your overview.`
-                    : `Your ${tournament?.short_name || 'tournament'} journey is on track. Here's your current overview.`
-                }
-                bgImage="/assets/img/fan/backgrounds/stadium_hero.png"
-            />
-
-            {nextAction && <NextActionCard action={nextAction} />}
-
-            {/* Concluded tournament nudge — token-driven, matches the new
-                slab treatment used elsewhere on the dashboard. */}
-            {isConcluded && nextActiveTournament && (
-                <ContentCard
-                    className="mb-4"
-                    title="Ready for the next tournament?"
-                    subtitle={`${nextActiveTournament.name} is next — start planning now.`}
-                    action={
-                        <button
-                            type="button"
-                            onClick={() => switchTournament(nextActiveTournament.id, '/fan/dashboard')}
-                            className="tfe-quick-action"
-                            style={{ padding: '8px 14px' }}
-                        >
-                            <span className="tfe-quick-action__label">Switch to {nextActiveTournament.short_name || nextActiveTournament.name}</span>
-                        </button>
-                    }
-                >
-                    <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: '0.82rem' }}>
-                        Your current tournament has concluded. Jump into the next one to keep planning.
+            <FanTutorial steps={tour} />
+            <DashboardPage
+                hero={{
+                    title: `Welcome back, ${auth.user.name.split(' ')[0]}`,
+                    subtitle: isConcluded ? `${name} is over. Here is how yours went.` : `Your trip to ${name} at a glance.`,
+                }}
+                summary={<Figures items={[
+                    { label: 'Planned', value: activeBudget ? formatMoney(activeBudget.total_cost, activeBudget.currency || 'USD') : '—', hint: activeBudget && statusLabel(activeBudget.partner_status || 'pending') },
+                    { label: 'Paid', value: Object.keys(paid).length ? moneyList(paid) : '—' },
+                    { label: 'Bookings', value: stats.bookings },
+                    { label: 'Tribes', value: stats.joined_tribes_count || 0 },
+                ]} />}
+                toolbar={{ actions: [
+                    { id: 'plan', label: 'Plan a trip', icon: 'fa-calculator', variant: 'primary', hidden: isConcluded, href: route('fan.budget-calculator', {}, false) },
+                    { id: 'journey', label: 'Journey', icon: 'fa-route', href: route('fan.journey', {}, false) },
+                ] }}
+                card={{ title: 'Your trip' }}
+            >
+                <div className="dash-blocks">
+                    <div id="fan-next-step">
+                        {isConcluded && nextActiveTournament ? (
+                            <Next icon="fa-trophy" title={`${nextActiveTournament.name} is next`} text="Switch to it and start planning.">
+                                <button type="button" className="tfe-btn tfe-btn--filled" onClick={() => switchTournament(nextActiveTournament.id, '/fan/dashboard')}>
+                                    Switch to {nextActiveTournament.short_name || nextActiveTournament.name}
+                                </button>
+                            </Next>
+                        ) : nextAction && <NextStep action={nextAction} />}
                     </div>
-                </ContentCard>
-            )}
 
-            {/* Summary Cards */}
-            <div className="tfe-stat-grid">
-                <StatCard
-                    label="Planned Budget"
-                    value={activeBudget ? formatMoney(activeBudget.total_cost, activeBudget.currency || 'USD') : formatMoney(0, 'USD')}
-                    icon="fa-wallet"
-                    accent="red"
-                    pill={pillForPartnerStatus(activeBudget?.partner_status)}
-                />
+                    {activeLoan && <ActiveLoanTile loan={activeLoan} />}
 
-                <StatCard
-                    label="Total Paid"
-                    value={formatMoney(stats.paid)}
-                    icon="fa-credit-card"
-                    accent="teal"
-                    subtext={paidLine(stats.payments_count, stats.paid)}
-                />
+                    <DashboardSection title="Open">
+                        <QuickActionTiles actions={[
+                            ...(isConcluded ? [] : [{ id: 'qa-budget', label: 'Budget calculator', description: 'Plan and price a trip', icon: 'fa-calculator', href: route('fan.budget-calculator') }]),
+                            { label: 'Tickets', description: 'Seats for matchday', icon: 'fa-ticket-alt', href: route('fan.tickets.index') },
+                            { label: 'Wallet', description: 'Savings and payments', icon: 'fa-wallet', href: route('fan.wallet') },
+                            ...(isConcluded ? [] : [
+                                { label: 'Predict & win', description: 'Call the scores', icon: 'fa-futbol', href: route('fan.predict-win') },
+                                { label: 'Events', description: 'Watch parties and meetups', icon: 'fa-calendar', href: route('fan.events') },
+                            ]),
+                            { label: 'Store', description: 'Fan gear', icon: 'fa-tshirt', href: route('fan.store') },
+                        ]} />
+                    </DashboardSection>
 
-                <StatCard
-                    label="Active Bookings"
-                    value={stats.bookings}
-                    icon="fa-ticket-alt"
-                    accent="amber"
-                    subtext={stats.bookings === 1 ? '1 confirmed trip' : `${stats.bookings} confirmed trips`}
-                />
+                    <div className="dash-blocks__pair">
+                        <DashboardSection title="Activity" href={activities.length ? route('fan.activities') : null} actionLabel="See all">
+                            <RecordList
+                                rows={activities.map((a) => ({ id: a.id, href: a.href, icon: 'fa-suitcase', title: a.title, text: `${a.description} · ${a.date}`, end: formatMoney(a.amount, a.currency) }))}
+                                empty="Bookings show up here."
+                                emptyIcon="fa-clock"
+                            />
+                        </DashboardSection>
+                        <DashboardSection title="Payments" href={recentPayments.length ? route('fan.wallet') : null} actionLabel="See all">
+                            <RecordList
+                                rows={recentPayments.map((p) => ({ id: p.id, href: p.href, icon: p.method === 'mpesa' ? 'fa-mobile-alt' : 'fa-credit-card', title: p.description || 'Payment', text: `${formatDateTime(p.paid_at)} · ${p.reference}`, end: formatMoney(p.amount, p.currency) }))}
+                                empty="What you pay on TFE shows up here."
+                                emptyIcon="fa-receipt"
+                            />
+                        </DashboardSection>
+                    </div>
 
-                <StatCard
-                    label="Joined Tribes"
-                    value={stats.joined_tribes_count || 0}
-                    icon="fa-users"
-                    accent="violet"
-                    subtext="Active communities"
-                />
-            </div>
-
-            {/* Sprint 16 — active-loan tile. Only renders when the fan has
-                an in-flight application; falls back gracefully otherwise. */}
-            {activeLoan && <ActiveLoanTile loan={activeLoan} />}
-
-                {/* Suggested Matches Section */}
-                {(() => {
-                    const teamSupport = auth.user?.team_support;
-                    if (!teamSupport || suggestedMatches.length === 0) return null;
-
-                    return (
-                        <div className="suggested-matches-section">
-                            <div className="card-header">
-                                <h3>Suggested Matches</h3>
-                                <span className="match-count">{suggestedMatches.length} matches</span>
-                            </div>
-
+                    {suggestedMatches.length > 0 && (
+                        <DashboardSection title={`${auth.user.team_support}’s matches`} href={route('fan.match-schedule')} actionLabel="All matches">
                             <div className="suggested-matches-grid">
-                                {suggestedMatches.map((match) => (
-                                    <MatchCard 
-                                        key={match.id}
-                                        match={match}
-                                        mode="suggested"
-                                        showAction={true}
-                                    />
-                                ))}
+                                {suggestedMatches.map((m) => <MatchCard key={m.id} match={m} mode="suggested" showAction />)}
                             </div>
-                        </div>
-                    );
-                })()}
+                        </DashboardSection>
+                    )}
 
-                {/* Content Cards Grid */}
-                <div className="content-cards-grid mt-4">
-                    {/* Quick Actions */}
-                    <ContentCard id="quick-actions-card" title="Quick Actions">
-                        <QuickActionsGrid
-                            actions={[
-                                { id: 'qa-wallet',  label: 'My Wallet',  icon: 'fa-credit-card', href: route('fan.wallet') },
-                                { id: 'qa-travel',  label: 'Travel Info', icon: 'fa-plane',       href: route('fan.journey') },
-                                { id: 'qa-store',   label: 'Fan Store',   icon: 'fa-tshirt',      href: route('fan.store') },
-                                ...(!isConcluded ? [
-                                    { id: 'qa-predict', label: 'Predict & Win', icon: 'fa-futbol',    href: route('fan.predict-win') },
-                                    { id: 'qa-events',  label: 'Events',        icon: 'fa-calendar',  href: route('fan.events') },
-                                    { id: 'qa-budget',  label: 'Budget Calc',   icon: 'fa-calculator', href: route('fan.budget-calculator') },
-                                ] : []),
-                            ]}
-                        />
-                    </ContentCard>
-
-                    {/* Recent Activity */}
-                    <ContentCard
-                        title="Recent Activity"
-                        action={
-                            <Link href={route('fan.activities')} className="tfe-pill tfe-pill--info" style={{ textDecoration: 'none' }}>
-                                View all →
-                            </Link>
-                        }
-                    >
-                        <div className="activity-list">
-                            {activities && activities.length > 0 ? (
-                                activities.map(activity => (
-                                    <Link key={activity.id} href={activity.href || route('fan.journey')} className="activity-item activity-item--link">
-                                        <div className="activity-icon">
-                                            <i className={`fas ${activity.type === 'payment' ? 'fa-credit-card' : 'fa-ticket-alt'}`}></i>
-                                        </div>
-                                        <div className="activity-info">
-                                            <div className="activity-title">{activity.title}</div>
-                                            <div className="activity-label">{activity.description}</div>
-                                        </div>
-                                        <div className="activity-details">
-                                            <div className="activity-amount">{formatMoney(activity.amount, activity.currency)}</div>
-                                            <div className="activity-date">{activity.date}</div>
-                                        </div>
-                                    </Link>
-                                ))
-                            ) : (
-                                <div className="empty-state">
-                                    <i className="fas fa-clock"></i>
-                                    <h4>No Recent Activity</h4>
-                                    <p>Your recent activity will appear here.</p>
-                                </div>
-                            )}
-                        </div>
-                    </ContentCard>
-
-                    {/* Payment History */}
-                    <ContentCard
-                        title="Payment History"
-                        subtitle={recentPayments?.length ? 'Your latest payments, for trips and tickets' : null}
-                    >
-                        <div className="payments-list">
-                             {recentPayments && recentPayments.length > 0 ? (
-                                 recentPayments.map(payment => (
-                                     <Link key={payment.id} href={payment.href || route('fan.wallet')} className="payment-item">
-                                        <span className="payment-item__icon" aria-hidden="true">
-                                            <i className={`fas ${payment.method === 'mpesa' ? 'fa-mobile-alt' : 'fa-credit-card'}`} />
-                                        </span>
-                                        <div className="payment-info">
-                                            <div className="payment-title">{payment.description || 'Payment'}</div>
-                                            <div className="payment-package">{payment.reference}</div>
-                                        </div>
-                                        <div className="payment-details">
-                                            <div className="payment-amount">{formatMoney(payment.amount, payment.currency)}</div>
-                                            <div className="payment-date">{formatDateTime(payment.paid_at)}</div>
-                                        </div>
-                                    </Link>
-                                ))
-                            ) : (
-                                 <div className="empty-state">
-                                    <i className="fas fa-credit-card"></i>
-                                    <h4>No Payment History</h4>
-                                    <p>Your payment history will appear here.</p>
-                                </div>
-                            )}
-                        </div>
-                    </ContentCard>
+                    <PartnerCarousel />
                 </div>
-
-
-                {/* Partners Carousel */}
-                <PartnerCarousel />
-
-
-            </div>
+            </DashboardPage>
         </FanLayout>
     );
 }
 
-/**
- * The one thing to do next (Sprint 65) — computed server-side by
- * `DashboardController::nextAction()`, so there is one rule for it.
- */
-function NextActionCard({ action }) {
-    const icon = { pay: 'fas fa-lock', accept: 'fas fa-check-circle', wait: 'fas fa-hourglass-half', plan: 'fas fa-plane' }[action.kind] || 'fas fa-arrow-right';
-    const hoursLeft = action.expires_at
-        ? Math.max(0, Math.round((new Date(action.expires_at) - Date.now()) / 36e5))
-        : null;
-
+function Next({ icon, title, text, children }) {
     return (
-        <ContentCard className="mb-4 tfe-next-action">
-            <div className="d-flex flex-wrap align-items-center gap-3">
-                <i className={`${icon} fs-3`} aria-hidden="true"></i>
-                <div className="flex-grow-1">
-                    <div className="fw-bold text-white">{action.title}</div>
-                    <div className="tfe-form-help">
-                        {action.amount ? formatMoney(action.amount, action.currency) : null}
-                        {hoursLeft !== null && ` · held for ${hoursLeft}h more`}
-                    </div>
-                </div>
-                <Link href={action.href} className={`tfe-btn ${action.kind === 'wait' ? '' : 'tfe-btn--filled'}`}>
-                    {action.cta}
-                </Link>
+        <div className="dash-next">
+            <i className={`fas ${icon}`} aria-hidden="true" />
+            <div className="dash-next__words">
+                <strong>{title}</strong>
+                {text && <span>{text}</span>}
             </div>
-        </ContentCard>
+            {children}
+        </div>
+    );
+}
+
+/** The one thing to do next: NextStep::forFan's, so there is one rule for it. */
+function NextStep({ action }) {
+    const icon = { pay: 'fa-lock', accept: 'fa-check-circle', wait: 'fa-hourglass-half', plan: 'fa-plane' }[action.kind] || 'fa-arrow-right';
+    const hours = action.expires_at ? Math.max(0, Math.round((new Date(action.expires_at) - Date.now()) / 36e5)) : null;
+    const text = [action.amount && formatMoney(action.amount, action.currency), hours !== null && (hours < 1 ? 'held for less than an hour' : `held for ${hours}h more`)].filter(Boolean).join(' · ');
+    return (
+        <Next icon={icon} title={action.title} text={text}>
+            <Link href={action.href} className={`tfe-btn${action.kind === 'wait' ? '' : ' tfe-btn--filled'}`}>{action.cta}</Link>
+        </Next>
     );
 }

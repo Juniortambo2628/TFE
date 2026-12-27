@@ -5,36 +5,40 @@ namespace App\Http\Controllers\Fan;
 use App\Http\Controllers\Controller;
 use App\Models\LoanApplication;
 use App\Models\SavingsGoal;
+use App\Support\FanPayments;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
+/**
+ * A fan's money at a glance: what they are saving for, what they have paid
+ * through TFE, and the financing a partner approved. TFE holds none of it.
+ */
 class WalletController extends Controller
 {
     public function index()
     {
-        $user = Auth::user();
-        $userId = $user->id;
-
-        // Fetch Savings (Escrow)
-        $savingsGoals = SavingsGoal::where('user_id', $userId)->get();
-        $totalSavings = $savingsGoals->sum('current_amount');
-        $totalTarget = $savingsGoals->sum('target_amount');
-
-        // Fetch Loan Applications
-        $loans = LoanApplication::where('user_id', $userId)->get();
-        $approvedLoans = $loans->where('status', 'APPROVED')->sum('amount');
-
-        // Transactions live on partner platforms; TFE holds none of its own.
-        $walletData = [
-            'balance' => $totalSavings,
-            'savings' => $totalSavings,
-            'goalTarget' => $totalTarget > 0 ? $totalTarget : 500000,
-            'loanBalance' => $approvedLoans,
-            'transactions' => [],
-        ];
+        $userId = Auth::id();
+        $goals = SavingsGoal::where('user_id', $userId)->get();
+        // Never one sum across currencies.
+        $byCurrency = fn (string $column) => $goals
+            ->groupBy(fn ($g) => $g->currency ?: 'USD')
+            ->map(fn ($group) => (float) $group->sum($column))
+            ->filter(fn ($sum) => $sum > 0);
 
         return Inertia::render('Fan/Wallet', [
-            'walletData' => $walletData,
+            'saved' => (object) $byCurrency('current_amount')->all(),
+            'target' => (object) $byCurrency('target_amount')->all(),
+            'goals' => $goals->map(fn ($g) => [
+                'id' => $g->id,
+                'name' => $g->name,
+                'current_amount' => (float) $g->current_amount,
+                'target_amount' => (float) $g->target_amount,
+                'currency' => $g->currency ?: 'USD',
+            ])->values(),
+            // Loans are USD platform-wide.
+            'financing' => (float) LoanApplication::where('user_id', $userId)
+                ->whereIn('status', ['APPROVED', 'DISBURSED'])->sum('amount'),
+            'payments' => FanPayments::recent($userId, 50),
         ]);
     }
 }

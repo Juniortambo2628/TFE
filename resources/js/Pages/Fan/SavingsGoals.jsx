@@ -1,202 +1,94 @@
 import React, { useState } from 'react';
-import { Head, router } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import FanLayout from '@/Layouts/FanLayout';
-import DashboardHero from '@/Components/Common/DashboardHero';
-import SummaryTiles from '@/Components/Common/SummaryTiles';
 import TfeModal from '@/Components/Common/TfeModal';
-import { formatDay, formatMoney } from '@/lib/utils';
-import { SUPPORTED_CURRENCIES } from '@/Data/BudgetPricingData';
-import { useTournament } from '@/Context/TournamentContext';
+import { FieldGrid } from '@/Components/Common/FormFields';
+import { Meter } from '@/Components/Common/DashboardBlocks';
+import RecordsPage, { NameCell } from '@/Components/Common/RecordsPage';
 import BankConnectDialog from '@/Components/Fan/BankConnectDialog';
-import { Link } from '@inertiajs/react';
 import useUndoableRemoval from '@/hooks/useUndoableRemoval';
+import { SUPPORTED_CURRENCIES } from '@/Data/BudgetPricingData';
+import { formatDay, formatMoney, moneyList } from '@/lib/utils';
 
-export default function SavingsGoals({ auth, goals: allGoals, bankLinks = {}, bank = null }) {
-    // Undo instead of confirm() (Sprint 69): nothing is deleted until the
-    // toast's window closes.
-    const { isHidden, remove: removeLater } = useUndoableRemoval();
-    const goals = (allGoals || []).filter((g) => !isHidden(g.id));
-    // Sprint 67 — the goal whose "Save with the bank" consent dialog is open.
+const FORM = 'savings-goal-form';
+
+/** Sums per currency: a USD goal and a KES goal are never one figure. */
+const sumBy = (goals, key) => goals.reduce((sums, g) => {
+    const currency = g.currency || 'USD';
+    return { ...sums, [currency]: (sums[currency] || 0) + Number(g[key] || 0) };
+}, {});
+
+/** What the fan is saving for, each goal in its own currency, with an account at the bank behind it if they want one. */
+export default function SavingsGoals({ goals: allGoals = [], bankLinks = {}, bank = null }) {
+    const { isHidden, remove } = useUndoableRemoval();
+    const goals = allGoals.filter((g) => !isHidden(g.id));
     const [connectFor, setConnectFor] = useState(null);
-    const { tournament } = useTournament();
-    const [showForm, setShowForm] = useState(false);
-    // Sprint 30 — a goal saves for one specific currency; a fan planning
-    // a EUR trip should see their target in EUR, not the platform default.
-    const [form, setForm] = useState({ name: '', target_amount: '', target_date: '', currency: 'USD' });
-    const [processing, setProcessing] = useState(false);
-
-    const submit = (e) => {
-        e.preventDefault();
-        setProcessing(true);
-        router.post(route('fan.savings-goals.store'), form, {
-            onFinish: () => setProcessing(false),
-            onSuccess: () => {
-                setForm({ name: '', target_amount: '', target_date: '', currency: 'USD' });
-                setShowForm(false);
-            },
-        });
-    };
-
-    const remove = (goal) => removeLater(goal.id, {
-        message: `"${goal.name}" deleted`,
-        url: route('fan.savings-goals.destroy', goal.id),
-    });
-
-    const totalSaved = goals.reduce((sum, g) => sum + parseFloat(g.current_amount || 0), 0);
-    const totalTarget = goals.reduce((sum, g) => sum + parseFloat(g.target_amount || 0), 0);
-    // The aggregate tiles sum across every goal; when the fan mixes
-    // currencies the sum is only meaningful once they agree, so we
-    // label the totals in whichever currency their goals use most.
-    const primaryCurrency = goals?.[0]?.currency || 'USD';
+    const [adding, setAdding] = useState(false);
+    const linkOf = (g) => (bankLinks[g.id]?.status === 'active' ? bankLinks[g.id] : null);
 
     return (
-        <FanLayout title="Savings Goals">
-            <Head title="Savings Goals" />
-
-            <div className="pb-12">
-                <DashboardHero role="fan"
-                    title="Savings Goals"
-                    subtitle={`Set targets and track your ${tournament?.short_name || 'tournament'} savings progress.`}
-                    breadcrumbs={[{ label: 'Wallet', href: route('fan.wallet') }, { label: 'Savings' }]}
-                    bgImage="/assets/img/fan/backgrounds/finance_hero.png"
-                />
-
-                <div className="container px-4 mx-auto -mt-8">
-                    <SummaryTiles
-                        className="mb-4"
-                        items={[
-                            { label: 'Total Saved',  value: formatMoney(totalSaved, primaryCurrency),  icon: 'fa-piggy-bank', accent: 'teal',  subtext: 'Across every goal' },
-                            { label: 'Total Target', value: formatMoney(totalTarget, primaryCurrency), icon: 'fa-bullseye',   accent: 'blue',  subtext: 'What you’re aiming for' },
-                            { label: 'Goals',        value: goals.length,                              icon: 'fa-flag',       accent: 'rose',  subtext: 'Open plans' },
-                        ]}
-                    />
-
-                    <div className="d-flex justify-content-between align-items-center mb-4">
-                        <h2 className="text-xl font-bold text-white m-0">My Goals</h2>
-                        <button
-                            type="button"
-                            onClick={() => setShowForm(true)}
-                            className="tfe-btn tfe-btn--filled"
-                        >
-                            <i className="fas fa-plus me-2"></i> New Goal
-                        </button>
-                    </div>
-
-                    <TfeModal open={showForm} title="Create savings goal" onClose={() => setShowForm(false)} size="md">
-                        <form onSubmit={submit}>
-                            <div className="tfe-form-field">
-                                <label className="tfe-form-label">Goal name</label>
-                                <input
-                                    type="text"
-                                    className="tfe-input"
-                                    value={form.name}
-                                    onChange={e => setForm({ ...form, name: e.target.value })}
-                                    placeholder={`e.g. ${tournament?.short_name || 'Tournament'} Tickets Fund`}
-                                    required
-                                />
-                            </div>
-                            <div className="row g-3 mt-1">
-                                <div className="col-8">
-                                    <label className="tfe-form-label">Target amount</label>
-                                    <input
-                                        type="number"
-                                        className="tfe-input"
-                                        value={form.target_amount}
-                                        onChange={e => setForm({ ...form, target_amount: e.target.value })}
-                                        placeholder="e.g. 5000"
-                                        required
-                                        min="1000"
-                                    />
-                                </div>
-                                <div className="col-4">
-                                    <label className="tfe-form-label">Currency</label>
-                                    <select
-                                        className="tfe-select"
-                                        value={form.currency}
-                                        onChange={e => setForm({ ...form, currency: e.target.value })}
-                                    >
-                                        {SUPPORTED_CURRENCIES.map(c => (
-                                            <option key={c.code} value={c.code}>{c.code}</option>
-                                        ))}
-                                    </select>
-                                </div>
-                                <div className="col-12">
-                                    <label className="tfe-form-label">Target date <span className="tfe-form-help">(optional)</span></label>
-                                    <input
-                                        type="date"
-                                        className="tfe-input"
-                                        value={form.target_date}
-                                        onChange={e => setForm({ ...form, target_date: e.target.value })}
-                                    />
-                                </div>
-                            </div>
-                            <div className="d-flex justify-content-end gap-2 mt-4">
-                                <button type="button" className="tfe-btn" onClick={() => setShowForm(false)}>
-                                    Cancel
-                                </button>
-                                <button type="submit" className="tfe-btn tfe-btn--filled" disabled={processing}>
-                                    {processing ? 'Creating…' : 'Create goal'}
-                                </button>
-                            </div>
-                        </form>
-                    </TfeModal>
-
-                    {goals.length === 0 ? (
-                        <div className="bg-zinc-900/50 backdrop-blur-md border border-white/10 rounded-2xl p-12 text-center">
-                            <i className="fas fa-piggy-bank text-4xl text-white/20 mb-4"></i>
-                            <p className="text-white/60">No savings goals yet. Create one to start tracking!</p>
-                        </div>
-                    ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            {goals.map(goal => {
-                                const progress = goal.target_amount > 0
-                                    ? Math.min((parseFloat(goal.current_amount) / parseFloat(goal.target_amount)) * 100, 100)
-                                    : 0;
-                                return (
-                                    <div key={goal.id} className="bg-zinc-900/50 backdrop-blur-md border border-white/10 rounded-2xl p-6">
-                                        <div className="flex justify-between items-start mb-3">
-                                            <div>
-                                                <h3 className="text-white font-semibold">{goal.name}</h3>
-                                                <p className="text-white/60 text-xs">
-                                                    {goal.target_date ? `Target: ${formatDay(goal.target_date)}` : 'No deadline'}
-                                                </p>
-                                            </div>
-                                            <button type="button" onClick={() => remove(goal)} className="tfe-btn tfe-btn--sm tfe-btn--icon" aria-label={`Delete ${goal.name}`}>
-                                                <i className="fas fa-trash" aria-hidden="true"></i>
-                                            </button>
-                                        </div>
-                                        <div className="flex justify-between items-end mb-2">
-                                            <span className="text-white font-bold">{formatMoney(goal.current_amount, goal.currency || 'USD')}</span>
-                                            <span className="text-white/60 text-xs">of {formatMoney(goal.target_amount, goal.currency || 'USD')}</span>
-                                        </div>
-                                        <div className="h-2 bg-white/5 rounded-full overflow-hidden">
-                                            <div className="h-full bg-blue-500 rounded-full transition-all duration-500"
-                                                style={{ width: `${progress}%` }} />
-                                        </div>
-                                        <p className="text-white/60 text-xs mt-2 text-right">{Math.round(progress)}%</p>
-
-                                        {/* Sprint 67 — a real account at the bank behind the goal. */}
-                                        <div className="mt-3 pt-3 border-t border-white/10">
-                                            {bankLinks[goal.id]?.status === 'active' ? (
-                                                <Link href={route('fan.bank-savings.show', bankLinks[goal.id].id)} className="tfe-btn tfe-btn--sm w-100 justify-content-center">
-                                                    <i className="fas fa-university" aria-hidden="true"></i> Saving with {bank?.label} · view account
-                                                </Link>
-                                            ) : bank && (
-                                                <button type="button" className="tfe-btn tfe-btn--sm w-100 justify-content-center" onClick={() => setConnectFor(goal)}>
-                                                    <i className="fas fa-university" aria-hidden="true"></i> Save for this in a bank account
-                                                </button>
-                                            )}
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    )}
-                </div>
-            </div>
-            {connectFor && (
-                <BankConnectDialog key={connectFor.id} goal={connectFor} bank={bank} onClose={() => setConnectFor(null)} />
-            )}
+        <FanLayout title="Savings goals">
+            <RecordsPage
+                hero={{
+                    title: 'Savings goals',
+                    subtitle: 'What you are saving for, and how far along you are.',
+                    breadcrumbs: [{ label: 'Wallet', href: route('fan.wallet', {}, false) }, { label: 'Savings goals' }],
+                }}
+                figures={goals.length > 0 && [
+                    { label: 'Saved', value: moneyList(sumBy(goals, 'current_amount')) },
+                    { label: 'Saving for', value: moneyList(sumBy(goals, 'target_amount')) },
+                    { label: 'Goals', value: goals.length },
+                ]}
+                label="Savings goals"
+                rows={goals}
+                columns={[
+                    { id: 'name', label: 'Goal', primary: true, render: (g) => <NameCell name={g.name} sub={linkOf(g) ? `Saving with ${bank?.label}` : g.target_date ? `By ${formatDay(g.target_date)}` : 'No date set'} icon="fa-piggy-bank" /> },
+                    { id: 'progress', label: 'Progress', phone: true, render: (g) => <Meter label={formatMoney(g.current_amount, g.currency || 'USD')} percent={(g.current_amount / g.target_amount) * 100} /> },
+                    { id: 'target', label: 'Target', width: '9rem', align: 'right', render: (g) => formatMoney(g.target_amount, g.currency || 'USD') },
+                ]}
+                record={(g) => ({
+                    label: g.name,
+                    actions: [
+                        { id: 'account', label: 'Open bank account', icon: 'fa-university', variant: 'primary', hidden: !linkOf(g), href: linkOf(g) && route('fan.bank-savings.show', linkOf(g).id, false) },
+                        { id: 'connect', label: 'Save in a bank account', icon: 'fa-university', variant: 'primary', hidden: !!linkOf(g) || !bank, onClick: () => setConnectFor(g) },
+                        { id: 'delete', label: 'Delete', icon: 'fa-trash', variant: 'danger', onClick: () => remove(g.id, { message: `"${g.name}" deleted`, url: route('fan.savings-goals.destroy', g.id) }) },
+                    ],
+                })}
+                actions={[{ id: 'new', label: 'New goal', icon: 'fa-plus', variant: 'primary', onClick: () => setAdding(true) }]}
+                empty={{ icon: 'fa-piggy-bank', title: 'No goals yet', body: 'Add one from the toolbar: a name, an amount and, if you like, a date.' }}
+            >
+                {adding && <GoalDialog onClose={() => setAdding(false)} />}
+                {connectFor && <BankConnectDialog key={connectFor.id} goal={connectFor} bank={bank} onClose={() => setConnectFor(null)} />}
+            </RecordsPage>
         </FanLayout>
+    );
+}
+
+function GoalDialog({ onClose }) {
+    const form = useForm({ name: '', target_amount: '', currency: 'USD', target_date: '' });
+    return (
+        <TfeModal
+            open
+            onClose={onClose}
+            label="Savings goal"
+            title="New goal"
+            footer={(
+                <>
+                    <button type="button" className="tfe-btn" onClick={onClose}>Cancel</button>
+                    <button type="submit" form={FORM} className="tfe-btn tfe-btn--filled" disabled={form.processing}>
+                        {form.processing ? 'Adding…' : 'Add goal'}
+                    </button>
+                </>
+            )}
+        >
+            <form id={FORM} onSubmit={(e) => { e.preventDefault(); form.post(route('fan.savings-goals.store'), { preserveScroll: true, onSuccess: onClose }); }}>
+                <FieldGrid form={form} prefix="goal" fields={[
+                    { name: 'name', label: 'Goal', required: true, placeholder: 'Final tickets', wide: true },
+                    { name: 'target_amount', label: 'Amount', type: 'number', min: 1000, required: true, help: 'At least 1,000.' },
+                    { name: 'currency', label: 'Currency', type: 'select', options: SUPPORTED_CURRENCIES.map((c) => ({ value: c.code, label: c.code })) },
+                    { name: 'target_date', label: 'By (optional)', type: 'date' },
+                ]} />
+            </form>
+        </TfeModal>
     );
 }

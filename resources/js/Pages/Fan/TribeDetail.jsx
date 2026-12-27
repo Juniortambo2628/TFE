@@ -1,592 +1,332 @@
 import React, { useState } from 'react';
+import { Link, router, useForm } from '@inertiajs/react';
 import FanLayout from '@/Layouts/FanLayout';
-import { Head, Link, useForm, router } from '@inertiajs/react';
-import '../../../css/fan/tribes.css';
-import DashboardHero from '@/Components/Common/DashboardHero';
-import SummaryTiles from '@/Components/Common/SummaryTiles';
+import DashboardPage from '@/Components/Common/DashboardPage';
+import { FactList } from '@/Components/Common/DashboardBlocks';
+import { FieldGrid, SaveBar } from '@/Components/Common/FormFields';
+import { EmptyRecords, Figures, Pill } from '@/Components/Common/RecordsPage';
+import CommentList, { ReplyBar } from '@/Components/Fan/CommentList';
 import ConfirmationDialog from '@/Components/ConfirmationDialog';
 import TfeModal from '@/Components/Common/TfeModal';
-import ImageUpload from '@/Components/Common/ImageUpload';
-import { PRIVACY } from './Tribes';
+import '../../../css/fan/tribes.css';
+import { PRIVACY, PRIVACY_OPTIONS } from './Tribes';
 
-export default function TribeDetail({ auth, tribe, members, posts, joinRequests = [] }) {
-    const [showEditModal, setShowEditModal] = useState(false);
-    const [confirmLeave, setConfirmLeave] = useState(false);
-    const [confirmDeleteTribe, setConfirmDeleteTribe] = useState(false);
-    const [postToDelete, setPostToDelete] = useState(null);
-    const [memberToRemove, setMemberToRemove] = useState(null);
-    const [showPostForm, setShowPostForm] = useState(false);
-    const [replyingTo, setReplyingTo] = useState(null);
+const SETTINGS = 'tribe-settings';
+const TOPIC = 'tribe-topic';
 
+export default function TribeDetail({ tribe, members, posts, joinRequests = [] }) {
     const privacy = PRIVACY[tribe.privacy] || PRIVACY.public;
+    const [writing, setWriting] = useState(false);
+    // { title, description, confirmText, url, method } of the thing being confirmed
+    const [asking, setAsking] = useState(null);
 
-    const postForm = useForm({ title: '', content: '' });
-    const replyForm = useForm({ content: '' });
-    const editForm = useForm({
-        name: tribe.name,
-        description: tribe.description || '',
-        privacy: tribe.privacy,
-        banner: null,
-        avatar: null,
-    });
-
-    const handleCreatePost = (e) => {
+    const settings = useForm({ name: tribe.name, description: tribe.description || '', privacy: tribe.privacy, banner: null, avatar: null });
+    const save = (e) => {
         e.preventDefault();
-        postForm.post(route('fan.tribes.posts.store', tribe.id), {
-            preserveScroll: true,
-            onSuccess: () => {
-                postForm.reset();
-                setShowPostForm(false);
-            },
-        });
-    };
-
-    const handleReply = (e, postId) => {
-        e.preventDefault();
-        replyForm.post(route('fan.tribes.posts.reply', [tribe.id, postId]), {
-            preserveScroll: true,
-            onSuccess: () => {
-                replyForm.reset();
-                setReplyingTo(null);
-            },
-        });
-    };
-
-    const handleUpdateTribe = (e) => {
-        e.preventDefault();
-        // _method spoofing + forceFormData so the two image fields arrive as
-        // real uploads on a PUT route.
-        router.post(route('fan.tribes.update', tribe.id), {
-            _method: 'put',
-            name: editForm.data.name,
-            description: editForm.data.description || '',
-            privacy: editForm.data.privacy,
-            ...(editForm.data.banner ? { banner: editForm.data.banner } : {}),
-            ...(editForm.data.avatar ? { avatar: editForm.data.avatar } : {}),
-        }, {
+        // PUT cannot carry a file, so it goes up as a POST that says it is one.
+        settings.transform(({ banner, avatar, ...d }) => ({ ...d, _method: 'put', ...(banner && { banner }), ...(avatar && { avatar }) }));
+        settings.post(route('fan.tribes.update', tribe.id), {
             forceFormData: true,
             preserveScroll: true,
-            onSuccess: () => setShowEditModal(false),
+            onSuccess: () => {
+                const saved = { ...settings.data, banner: null, avatar: null };
+                settings.setDefaults(saved);
+                settings.setData(saved);
+            },
         });
     };
 
-    const act = (url, options = {}) => router.post(url, {}, { preserveScroll: true, ...options });
-    const remove = (url, options = {}) => router.delete(url, { preserveScroll: true, ...options });
-
-    const handleToggleRole = (userId) => act(route('fan.tribes.members.toggle-role', [tribe.id, userId]));
-    const handleTogglePin = (postId) => act(route('fan.tribes.posts.pin', [tribe.id, postId]));
-    const handleJoin = () => act(route('fan.tribes.join', tribe.id));
-    const handleLeave = () => act(route('fan.tribes.leave', tribe.id), { onSuccess: () => setConfirmLeave(false) });
-    const handleApprove = (id) => act(route('fan.tribes.requests.approve', [tribe.id, id]));
-    const handleReject = (id) => act(route('fan.tribes.requests.reject', [tribe.id, id]));
-    const handleDeleteReply = (replyId) => remove(route('fan.tribes.replies.destroy', [tribe.id, replyId]));
-
-    const handleDeletePost = () => {
-        if (!postToDelete) return;
-        remove(route('fan.tribes.posts.destroy', [tribe.id, postToDelete]), {
-            onSuccess: () => setPostToDelete(null),
-        });
-    };
-
-    const handleRemoveMember = () => {
-        if (!memberToRemove) return;
-        remove(route('fan.tribes.members.remove', [tribe.id, memberToRemove.id]), {
-            onSuccess: () => setMemberToRemove(null),
-        });
-    };
-
-    const handleDeleteTribe = () => {
-        remove(route('fan.tribes.destroy', tribe.id), { preserveScroll: false });
+    const act = (name, params) => router.post(route(name, params), {}, { preserveScroll: true });
+    const run = () => {
+        const options = { preserveScroll: true, onFinish: () => setAsking(null) };
+        return asking.method === 'delete' ? router.delete(asking.url, options) : router.post(asking.url, {}, options);
     };
 
     return (
         <FanLayout title={tribe.name}>
-            <Head title={tribe.name} />
-
-            <DashboardHero
-                role="fan"
-                title={tribe.name}
-                subtitle={`${privacy.label} tribe • Created ${tribe.created_at}`}
-                breadcrumbs={[
-                    { label: 'Tribes', href: route('fan.tribes') },
-                    { label: tribe.name },
-                ]}
-                bgImage={tribe.banner || '/assets/img/fan/backgrounds/gaming_hero.png'}
-            >
-                {tribe.is_member ? (
-                    <>
-                        {tribe.is_admin && (
-                            <button type="button" className="tfe-btn tfe-btn--sm tfe-btn--filled" onClick={() => setShowEditModal(true)}>
-                                <i className="fas fa-cog" /> Manage
+            <DashboardPage
+                hero={{
+                    title: tribe.name,
+                    subtitle: tribe.description || `${privacy.label} tribe`,
+                    breadcrumbs: [{ label: 'Tribes', href: route('fan.tribes', {}, false) }, { label: tribe.name }],
+                }}
+                summary={<Figures items={[
+                    { label: 'Members', value: tribe.member_count },
+                    { label: 'Discussions', value: tribe.posts_count },
+                    { label: 'Views', value: tribe.view_count },
+                ]} />}
+                toolbar={{
+                    actions: [
+                        { id: 'write', label: 'New discussion', icon: 'fa-plus', variant: 'primary', hidden: !tribe.is_member, onClick: () => setWriting(true) },
+                        {
+                            id: 'join',
+                            label: tribe.privacy === 'private' ? 'Ask to join' : 'Join tribe',
+                            icon: 'fa-sign-in-alt',
+                            variant: 'primary',
+                            hidden: tribe.is_member || tribe.privacy === 'invite_only',
+                            onClick: () => act('fan.tribes.join', tribe.id),
+                        },
+                        {
+                            id: 'leave',
+                            label: 'Leave',
+                            icon: 'fa-sign-out-alt',
+                            hidden: !tribe.is_member,
+                            onClick: () => setAsking({
+                                title: `Leave ${tribe.name}?`,
+                                description: 'You will lose access to member-only discussions.',
+                                confirmText: 'Leave',
+                                method: 'post',
+                                url: route('fan.tribes.leave', tribe.id),
+                            }),
+                        },
+                    ],
+                }}
+                sectionsTitle="Tribe"
+                sections={[
+                    {
+                        id: 'discussions',
+                        label: 'Discussions',
+                        icon: 'fa-comments',
+                        count: tribe.posts_count,
+                        render: () => <Discussions tribe={tribe} posts={posts} act={act} ask={setAsking} />,
+                    },
+                    {
+                        id: 'members',
+                        label: 'Members',
+                        icon: 'fa-users',
+                        count: tribe.member_count,
+                        render: () => <Members tribe={tribe} members={members} act={act} ask={setAsking} />,
+                    },
+                    tribe.is_admin && {
+                        id: 'requests',
+                        label: 'Join requests',
+                        icon: 'fa-user-clock',
+                        badge: joinRequests.length || undefined,
+                        render: () => <Requests tribe={tribe} requests={joinRequests} act={act} />,
+                    },
+                    {
+                        id: 'about',
+                        label: 'About',
+                        icon: 'fa-circle-info',
+                        render: () => (
+                            <>
+                                <p className="dash-text">{tribe.description || 'No description yet.'}</p>
+                                <FactList facts={[
+                                    ['Privacy', `${privacy.label}: ${privacy.blurb.toLowerCase()}`],
+                                    ['Founded by', tribe.creator?.name],
+                                    ['Created', tribe.created_at],
+                                ]} />
+                            </>
+                        ),
+                    },
+                    tribe.is_admin && {
+                        id: 'settings',
+                        label: 'Settings',
+                        icon: 'fa-gear',
+                        actions: tribe.is_owner && (
+                            <button
+                                type="button"
+                                className="tfe-btn tfe-btn--sm"
+                                onClick={() => setAsking({
+                                    title: `Delete ${tribe.name}?`,
+                                    description: 'Every discussion, reply and membership goes with it. This cannot be undone.',
+                                    confirmText: 'Delete tribe',
+                                    method: 'delete',
+                                    url: route('fan.tribes.destroy', tribe.id),
+                                })}
+                            >
+                                <i className="fas fa-trash" aria-hidden="true" /> Delete tribe
                             </button>
-                        )}
-                        <button type="button" className="tfe-btn tfe-btn--sm" onClick={() => setConfirmLeave(true)}>
-                            <i className="fas fa-sign-out-alt" /> Leave
-                        </button>
-                    </>
-                ) : (
-                    tribe.privacy !== 'invite_only' && (
-                        <button type="button" className="tfe-btn tfe-btn--sm tfe-btn--filled" onClick={handleJoin}>
-                            <i className="fas fa-sign-in-alt" />{' '}
-                            {tribe.privacy === 'private' ? 'Request to Join' : 'Join Tribe'}
-                        </button>
-                    )
-                )}
-            </DashboardHero>
-
-            <SummaryTiles
-                className="mb-4"
-                items={[
-                    { label: 'Members', value: tribe.member_count, icon: 'fa-users', accent: 'red', subtext: 'Active Fans' },
-                    { label: 'Discussions', value: tribe.posts_count, icon: 'fa-comments', accent: 'blue', subtext: 'Total Posts' },
-                    { label: 'Views', value: tribe.view_count, icon: 'fa-eye', accent: 'rose', subtext: 'Engagement' },
-                ]}
+                        ),
+                        render: () => (
+                            <form id={SETTINGS} onSubmit={save}>
+                                <FieldGrid form={settings} prefix="tribe" fields={[
+                                    { name: 'name', label: 'Tribe name', required: true },
+                                    { name: 'privacy', label: 'Privacy', type: 'select', options: PRIVACY_OPTIONS },
+                                    { name: 'description', label: 'Description', type: 'textarea', rows: 4, wide: true },
+                                    { name: 'banner', label: 'Cover', type: 'image', current: tribe.banner, hint: '1200×400 is best, up to 4MB' },
+                                    { name: 'avatar', label: 'Badge', type: 'image', current: tribe.avatar, hint: 'Square, up to 2MB' },
+                                ]} />
+                            </form>
+                        ),
+                        footer: <SaveBar form={SETTINGS} processing={settings.processing} dirty={settings.isDirty} />,
+                    },
+                ].filter(Boolean)}
             />
 
-            <div className="tribe-layout">
-                <div className="tribe-main">
-                    {/* ── About ───────────────────────────────────────── */}
-                    <section className="tfe-slab">
-                        <div className="tfe-slab__header">
-                            <h3 className="tfe-slab__title">About this tribe</h3>
-                        </div>
-                        <div className="tfe-slab__body">
-                            <p className="tribe-about">
-                                {tribe.description || 'No description provided yet.'}
-                            </p>
-                            <div className="tribe-about__meta">
-                                <span className="tfe-pill tfe-pill--info">
-                                    <i className={`fas ${privacy.icon}`} /> {privacy.label}
-                                </span>
-                                <span className="tribe-about__creator">
-                                    Founded by {tribe.creator?.name || 'Unknown'}
-                                </span>
-                            </div>
-                        </div>
-                    </section>
-
-                    {/* ── Discussions ─────────────────────────────────── */}
-                    <section className="tfe-slab">
-                        <div className="tfe-slab__header">
-                            <h3 className="tfe-slab__title">Discussions</h3>
-                            {tribe.is_member && !showPostForm && (
-                                <button
-                                    type="button"
-                                    className="tfe-btn tfe-btn--sm tfe-btn--filled"
-                                    onClick={() => setShowPostForm(true)}
-                                >
-                                    <i className="fas fa-plus" /> New Discussion
-                                </button>
-                            )}
-                        </div>
-
-                        {showPostForm && (
-                            <div className="tribe-post-form">
-                                <form onSubmit={handleCreatePost}>
-                                    <div className="tfe-form-field">
-                                        <label className="tfe-form-label" htmlFor="tribe-post-title">
-                                            Title <span className="tribe-optional">(optional)</span>
-                                        </label>
-                                        <input
-                                            id="tribe-post-title"
-                                            type="text"
-                                            className="tfe-input"
-                                            placeholder="What is this about?"
-                                            value={postForm.data.title}
-                                            onChange={(e) => postForm.setData('title', e.target.value)}
-                                        />
-                                    </div>
-                                    <div className="tfe-form-field">
-                                        <label className="tfe-form-label" htmlFor="tribe-post-content">Message</label>
-                                        <textarea
-                                            id="tribe-post-content"
-                                            className="tfe-textarea"
-                                            placeholder="Share it with the tribe…"
-                                            rows={4}
-                                            value={postForm.data.content}
-                                            onChange={(e) => postForm.setData('content', e.target.value)}
-                                            required
-                                        />
-                                        {postForm.errors.content && (
-                                            <div className="tfe-form-error">{postForm.errors.content}</div>
-                                        )}
-                                    </div>
-                                    <div className="tribe-post-form__foot">
-                                        <button type="button" className="tfe-btn" onClick={() => setShowPostForm(false)}>
-                                            Cancel
-                                        </button>
-                                        <button type="submit" className="tfe-btn tfe-btn--filled" disabled={postForm.processing}>
-                                            <i className="fas fa-paper-plane" /> Post
-                                        </button>
-                                    </div>
-                                </form>
-                            </div>
-                        )}
-
-                        <div className="tfe-slab__body tfe-slab__body--flush">
-                            {posts.length > 0 ? (
-                                <ul className="tribe-threads">
-                                    {posts.map((post) => (
-                                        <li key={post.id} className="tribe-thread">
-                                            <div className="tribe-thread__head">
-                                                <div className="tribe-thread__heading">
-                                                    {post.is_pinned && (
-                                                        <span className="tfe-pill tfe-pill--pending">
-                                                            <i className="fas fa-thumbtack" /> Pinned
-                                                        </span>
-                                                    )}
-                                                    <Link
-                                                        href={route('fan.tribes.posts.show', [tribe.id, post.id])}
-                                                        className="tribe-thread__title"
-                                                    >
-                                                        {post.title || 'Discussion'}
-                                                    </Link>
-                                                    <span className="tribe-thread__byline">
-                                                        by {post.author.name} · {post.created_at}
-                                                    </span>
-                                                </div>
-                                                <div className="tribe-thread__tools">
-                                                    <span className="tribe-thread__counts">
-                                                        <i className="fas fa-eye" /> {post.view_count}
-                                                        <i className="fas fa-comment" /> {post.replies_count}
-                                                    </span>
-                                                    {tribe.is_admin && (
-                                                        <button
-                                                            type="button"
-                                                            className={`tfe-btn tfe-btn--sm tfe-btn--icon${post.is_pinned ? ' is-active' : ''}`}
-                                                            onClick={() => handleTogglePin(post.id)}
-                                                            aria-label={post.is_pinned ? 'Unpin discussion' : 'Pin discussion'}
-                                                            title={post.is_pinned ? 'Unpin' : 'Pin'}
-                                                        >
-                                                            <i className="fas fa-thumbtack" />
-                                                        </button>
-                                                    )}
-                                                    {post.can_delete && (
-                                                        <button
-                                                            type="button"
-                                                            className="tfe-btn tfe-btn--sm tfe-btn--icon"
-                                                            onClick={() => setPostToDelete(post.id)}
-                                                            aria-label="Delete discussion"
-                                                            title="Delete"
-                                                        >
-                                                            <i className="fas fa-trash" />
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            </div>
-
-                                            <p className="tribe-thread__body">{post.content}</p>
-
-                                            {post.replies.length > 0 && (
-                                                <ul className="tribe-replies">
-                                                    {post.replies.map((reply) => (
-                                                        <li key={reply.id} className="tribe-reply">
-                                                            <div className="tribe-reply__meta">
-                                                                <strong>{reply.author}</strong>
-                                                                <span>{reply.created_at}</span>
-                                                                {reply.can_delete && (
-                                                                    <button
-                                                                        type="button"
-                                                                        className="tribe-reply__remove"
-                                                                        onClick={() => handleDeleteReply(reply.id)}
-                                                                        aria-label="Delete reply"
-                                                                        title="Delete reply"
-                                                                    >
-                                                                        <i className="fas fa-times" />
-                                                                    </button>
-                                                                )}
-                                                            </div>
-                                                            <p className="tribe-reply__body">{reply.content}</p>
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            )}
-
-                                            {post.replies_count > post.replies.length && (
-                                                <Link
-                                                    href={route('fan.tribes.posts.show', [tribe.id, post.id])}
-                                                    className="tribe-thread__more"
-                                                >
-                                                    Read all {post.replies_count} replies
-                                                </Link>
-                                            )}
-
-                                            {tribe.is_member && (
-                                                replyingTo === post.id ? (
-                                                    <form onSubmit={(e) => handleReply(e, post.id)} className="tribe-reply-form">
-                                                        <textarea
-                                                            className="tfe-textarea"
-                                                            placeholder="Write a reply…"
-                                                            rows={2}
-                                                            value={replyForm.data.content}
-                                                            onChange={(e) => replyForm.setData('content', e.target.value)}
-                                                            required
-                                                        />
-                                                        <div className="tribe-reply-form__foot">
-                                                            <button type="button" className="tfe-btn tfe-btn--sm" onClick={() => setReplyingTo(null)}>
-                                                                Cancel
-                                                            </button>
-                                                            <button type="submit" className="tfe-btn tfe-btn--sm tfe-btn--filled" disabled={replyForm.processing}>
-                                                                <i className="fas fa-reply" /> Reply
-                                                            </button>
-                                                        </div>
-                                                    </form>
-                                                ) : (
-                                                    <button
-                                                        type="button"
-                                                        className="tfe-btn tfe-btn--sm tribe-thread__reply-cta"
-                                                        onClick={() => {
-                                                            replyForm.reset();
-                                                            setReplyingTo(post.id);
-                                                        }}
-                                                    >
-                                                        <i className="fas fa-reply" /> Reply
-                                                    </button>
-                                                )
-                                            )}
-                                        </li>
-                                    ))}
-                                </ul>
-                            ) : (
-                                <div className="tfe-empty">
-                                    <div className="tfe-empty__icon"><i className="fas fa-comments" /></div>
-                                    <h4 className="tfe-empty__title">No discussions yet</h4>
-                                    <p className="tfe-empty__body">
-                                        {tribe.is_member
-                                            ? 'Start the first conversation in this tribe.'
-                                            : 'Join the tribe to start a conversation.'}
-                                    </p>
-                                    {tribe.is_member && (
-                                        <button type="button" className="tfe-btn tfe-empty__action" onClick={() => setShowPostForm(true)}>
-                                            <i className="fas fa-plus" /> New Discussion
-                                        </button>
-                                    )}
-                                </div>
-                            )}
-                        </div>
-                    </section>
-                </div>
-
-                <aside className="tribe-aside">
-                    {/* ── Join requests (admins) ──────────────────────── */}
-                    {tribe.is_admin && joinRequests.length > 0 && (
-                        <section className="tfe-slab">
-                            <div className="tfe-slab__header">
-                                <h3 className="tfe-slab__title">Join requests</h3>
-                                <span className="tfe-pill tfe-pill--pending">{joinRequests.length}</span>
-                            </div>
-                            <div className="tfe-slab__body tfe-slab__body--flush">
-                                <ul className="tribe-requests">
-                                    {joinRequests.map((req) => (
-                                        <li key={req.id} className="tribe-request">
-                                            <div className="tribe-request__who">
-                                                <strong>{req.user.name}</strong>
-                                                <span>{req.created_at}</span>
-                                            </div>
-                                            {req.message && <p className="tribe-request__msg">“{req.message}”</p>}
-                                            <div className="tribe-request__actions">
-                                                <button type="button" className="tfe-btn tfe-btn--sm tfe-btn--filled" onClick={() => handleApprove(req.id)}>
-                                                    <i className="fas fa-check" /> Approve
-                                                </button>
-                                                <button type="button" className="tfe-btn tfe-btn--sm" onClick={() => handleReject(req.id)}>
-                                                    Decline
-                                                </button>
-                                            </div>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        </section>
-                    )}
-
-                    {/* ── Members ─────────────────────────────────────── */}
-                    <section className="tfe-slab">
-                        <div className="tfe-slab__header">
-                            <h3 className="tfe-slab__title">Members</h3>
-                            <span className="tfe-pill tfe-pill--info">{tribe.member_count}</span>
-                        </div>
-                        <div className="tfe-slab__body tfe-slab__body--flush">
-                            <ul className="tribe-members">
-                                {members.map((member) => (
-                                    <li key={member.id} className="tribe-member">
-                                        <div className="tribe-member__who">
-                                            <span className="tribe-member__name">{member.name}</span>
-                                            <span className="tribe-member__joined">Joined {member.joined_at}</span>
-                                        </div>
-                                        <div className="tribe-member__tools">
-                                            {member.is_owner ? (
-                                                <span className="tfe-pill tfe-pill--upcoming">Owner</span>
-                                            ) : member.role === 'admin' ? (
-                                                <span className="tfe-pill tfe-pill--approved">Admin</span>
-                                            ) : null}
-
-                                            {tribe.is_admin && !member.is_owner && (
-                                                <>
-                                                    <button
-                                                        type="button"
-                                                        className="tfe-btn tfe-btn--sm tfe-btn--icon"
-                                                        onClick={() => handleToggleRole(member.id)}
-                                                        aria-label={member.role === 'admin' ? 'Demote to member' : 'Promote to admin'}
-                                                        title={member.role === 'admin' ? 'Remove admin' : 'Make admin'}
-                                                    >
-                                                        <i className={`fas fa-user-${member.role === 'admin' ? 'minus' : 'shield'}`} />
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        className="tfe-btn tfe-btn--sm tfe-btn--icon"
-                                                        onClick={() => setMemberToRemove(member)}
-                                                        aria-label={`Remove ${member.name}`}
-                                                        title="Remove from tribe"
-                                                    >
-                                                        <i className="fas fa-user-xmark" />
-                                                    </button>
-                                                </>
-                                            )}
-                                        </div>
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                    </section>
-
-                    {/* ── Danger zone (owner) ─────────────────────────── */}
-                    {tribe.is_owner && (
-                        <section className="tfe-slab">
-                            <div className="tfe-slab__header">
-                                <h3 className="tfe-slab__title">Danger zone</h3>
-                            </div>
-                            <div className="tfe-slab__body">
-                                <p className="tribe-danger__copy">
-                                    Deleting the tribe removes every discussion, reply and membership. It cannot be undone.
-                                </p>
-                                <button type="button" className="tfe-btn tfe-btn--sm" onClick={() => setConfirmDeleteTribe(true)}>
-                                    <i className="fas fa-trash" /> Delete Tribe
-                                </button>
-                            </div>
-                        </section>
-                    )}
-                </aside>
-            </div>
-
-            {/* ── Manage modal ───────────────────────────────────────── */}
-            <TfeModal open={showEditModal} title="Tribe settings" onClose={() => setShowEditModal(false)} size="lg">
-                <form onSubmit={handleUpdateTribe}>
-                    <h4 className="tfe-form-section">Details</h4>
-
-                    <div className="tfe-form-field">
-                        <label className="tfe-form-label" htmlFor="edit-tribe-name">Tribe name</label>
-                        <input
-                            id="edit-tribe-name"
-                            type="text"
-                            className="tfe-input"
-                            value={editForm.data.name}
-                            onChange={(e) => editForm.setData('name', e.target.value)}
-                            required
-                        />
-                        {editForm.errors.name && <div className="tfe-form-error">{editForm.errors.name}</div>}
-                    </div>
-
-                    <div className="tfe-form-field">
-                        <label className="tfe-form-label" htmlFor="edit-tribe-description">Description</label>
-                        <textarea
-                            id="edit-tribe-description"
-                            className="tfe-textarea"
-                            rows="4"
-                            value={editForm.data.description}
-                            onChange={(e) => editForm.setData('description', e.target.value)}
-                        />
-                    </div>
-
-                    <div className="tfe-form-field">
-                        <label className="tfe-form-label" htmlFor="edit-tribe-privacy">Privacy</label>
-                        <select
-                            id="edit-tribe-privacy"
-                            className="tfe-select"
-                            value={editForm.data.privacy}
-                            onChange={(e) => editForm.setData('privacy', e.target.value)}
-                        >
-                            {Object.entries(PRIVACY).map(([value, meta]) => (
-                                <option key={value} value={value}>{meta.label} — {meta.blurb}</option>
-                            ))}
-                        </select>
-                    </div>
-
-                    <h4 className="tfe-form-section">Imagery</h4>
-
-                    <div className="tribe-image-fields">
-                        <div className="tfe-form-field">
-                            <label className="tfe-form-label">Cover image</label>
-                            <ImageUpload
-                                value={tribe.banner}
-                                onFile={(file) => editForm.setData('banner', file)}
-                                onClear={() => editForm.setData('banner', null)}
-                                hint="1200×400 recommended — JPG, PNG or WebP, up to 4MB"
-                            />
-                            {editForm.errors.banner && <div className="tfe-form-error">{editForm.errors.banner}</div>}
-                        </div>
-
-                        <div className="tfe-form-field">
-                            <label className="tfe-form-label">Tribe badge</label>
-                            <ImageUpload
-                                value={tribe.avatar}
-                                onFile={(file) => editForm.setData('avatar', file)}
-                                onClear={() => editForm.setData('avatar', null)}
-                                hint="Square — JPG, PNG or WebP, up to 2MB"
-                            />
-                            {editForm.errors.avatar && <div className="tfe-form-error">{editForm.errors.avatar}</div>}
-                        </div>
-                    </div>
-
-                    <div className="tribes-modal__foot">
-                        <button type="button" className="tfe-btn" onClick={() => setShowEditModal(false)}>
-                            Cancel
-                        </button>
-                        <button type="submit" className="tfe-btn tfe-btn--filled" disabled={editForm.processing}>
-                            Save Changes
-                        </button>
-                    </div>
-                </form>
-            </TfeModal>
-
+            {writing && <TopicDialog tribe={tribe} onClose={() => setWriting(false)} />}
             <ConfirmationDialog
-                open={confirmLeave}
-                onOpenChange={setConfirmLeave}
-                title={`Leave ${tribe.name}?`}
-                description="You will lose access to member-only discussions."
-                onConfirm={handleLeave}
-                confirmText="Leave Tribe"
-                variant="destructive"
-            />
-
-            <ConfirmationDialog
-                open={!!postToDelete}
-                onOpenChange={(open) => !open && setPostToDelete(null)}
-                title="Delete discussion?"
-                description="The discussion and all of its replies will be removed. This cannot be undone."
-                onConfirm={handleDeletePost}
-                confirmText="Delete"
-                variant="destructive"
-            />
-
-            <ConfirmationDialog
-                open={!!memberToRemove}
-                onOpenChange={(open) => !open && setMemberToRemove(null)}
-                title={memberToRemove ? `Remove ${memberToRemove.name}?` : 'Remove member?'}
-                description="They will lose access to this tribe's discussions. They can rejoin if the tribe is public."
-                onConfirm={handleRemoveMember}
-                confirmText="Remove"
-                variant="destructive"
-            />
-
-            <ConfirmationDialog
-                open={confirmDeleteTribe}
-                onOpenChange={setConfirmDeleteTribe}
-                title={`Delete ${tribe.name}?`}
-                description="Every discussion, reply and membership will be permanently deleted."
-                onConfirm={handleDeleteTribe}
-                confirmText="Delete Tribe"
+                open={!!asking}
+                onOpenChange={(open) => !open && setAsking(null)}
+                title={asking?.title}
+                description={asking?.description}
+                confirmText={asking?.confirmText}
+                onConfirm={run}
                 variant="destructive"
             />
         </FanLayout>
+    );
+}
+
+function Discussions({ tribe, posts, act, ask }) {
+    if (!posts.length) {
+        return <EmptyRecords icon="fa-comments" title="No discussions yet" body={tribe.is_member ? 'Start the first one from the toolbar.' : 'Join the tribe to start one.'} />;
+    }
+    return (
+        <ul className="tribe-threads">
+            {posts.map((post) => (
+                <li key={post.id} className="tribe-thread">
+                    <div className="tribe-thread__head">
+                        <div className="tribe-thread__heading">
+                            {post.is_pinned && <Pill tone="pending"><i className="fas fa-thumbtack" aria-hidden="true" /> Pinned</Pill>}
+                            <Link href={route('fan.tribes.posts.show', [tribe.id, post.id])} className="tribe-thread__title">{post.title || 'Discussion'}</Link>
+                            <span className="tribe-thread__byline">by {post.author.name} · {post.created_at}</span>
+                        </div>
+                        <div className="tribe-thread__tools">
+                            <span className="tribe-thread__counts">{post.view_count} views · {post.replies_count} replies</span>
+                            {tribe.is_admin && (
+                                <button
+                                    type="button"
+                                    className={`tfe-btn tfe-btn--sm tfe-btn--icon${post.is_pinned ? ' is-active' : ''}`}
+                                    onClick={() => act('fan.tribes.posts.pin', [tribe.id, post.id])}
+                                    aria-label={post.is_pinned ? 'Unpin discussion' : 'Pin discussion'}
+                                    title={post.is_pinned ? 'Unpin' : 'Pin'}
+                                >
+                                    <i className="fas fa-thumbtack" aria-hidden="true" />
+                                </button>
+                            )}
+                            {post.can_delete && (
+                                <button
+                                    type="button"
+                                    className="tfe-btn tfe-btn--sm tfe-btn--icon"
+                                    onClick={() => ask({
+                                        title: 'Delete this discussion?',
+                                        description: 'It goes with all of its replies. This cannot be undone.',
+                                        confirmText: 'Delete',
+                                        method: 'delete',
+                                        url: route('fan.tribes.posts.destroy', [tribe.id, post.id]),
+                                    })}
+                                    aria-label="Delete discussion"
+                                    title="Delete"
+                                >
+                                    <i className="fas fa-trash" aria-hidden="true" />
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                    <p className="tribe-thread__body">{post.content}</p>
+                    {post.replies.length > 0 && (
+                        <CommentList
+                            comments={post.replies}
+                            onDelete={(id) => router.delete(route('fan.tribes.replies.destroy', [tribe.id, id]), { preserveScroll: true })}
+                        />
+                    )}
+                    {post.replies_count > post.replies.length && (
+                        <Link href={route('fan.tribes.posts.show', [tribe.id, post.id])} className="tribe-thread__more">Read all {post.replies_count} replies</Link>
+                    )}
+                    {tribe.is_member && <Reply tribe={tribe} post={post} />}
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+/** The reply box of one discussion, opened by its button. */
+function Reply({ tribe, post }) {
+    const [open, setOpen] = useState(false);
+    const form = useForm({ content: '' });
+    if (!open) {
+        return (
+            <button type="button" className="tfe-btn tfe-btn--sm tribe-thread__reply-cta" onClick={() => setOpen(true)}>
+                <i className="fas fa-reply" aria-hidden="true" /> Reply
+            </button>
+        );
+    }
+    const send = (e) => {
+        e.preventDefault();
+        form.post(route('fan.tribes.posts.reply', [tribe.id, post.id]), { preserveScroll: true, onSuccess: () => { form.reset(); setOpen(false); } });
+    };
+    return <ReplyBar form={form} onSubmit={send} />;
+}
+
+function Members({ tribe, members, act, ask }) {
+    return (
+        <ul className="tribe-members">
+            {members.map((m) => (
+                <li key={m.id} className="tribe-member">
+                    <div className="tribe-member__who">
+                        <span className="tribe-member__name">{m.name}</span>
+                        <span className="tribe-member__joined">Joined {m.joined_at}</span>
+                    </div>
+                    <div className="tribe-member__tools">
+                        {m.is_owner ? <Pill tone="upcoming">Owner</Pill> : m.role === 'admin' && <Pill tone="approved">Admin</Pill>}
+                        {tribe.is_admin && !m.is_owner && (
+                            <>
+                                <button type="button" className="tfe-btn tfe-btn--sm" onClick={() => act('fan.tribes.members.toggle-role', [tribe.id, m.id])}>
+                                    {m.role === 'admin' ? 'Remove as admin' : 'Make admin'}
+                                </button>
+                                <button
+                                    type="button"
+                                    className="tfe-btn tfe-btn--sm"
+                                    aria-label={`Remove ${m.name}`}
+                                    onClick={() => ask({
+                                        title: `Remove ${m.name}?`,
+                                        description: "They will lose access to this tribe's discussions. They can rejoin if the tribe is public.",
+                                        confirmText: 'Remove',
+                                        method: 'delete',
+                                        url: route('fan.tribes.members.remove', [tribe.id, m.id]),
+                                    })}
+                                >
+                                    Remove
+                                </button>
+                            </>
+                        )}
+                    </div>
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+function Requests({ tribe, requests, act }) {
+    if (!requests.length) return <EmptyRecords icon="fa-user-clock" title="No requests" body="Fans who ask to join a private tribe are listed here." />;
+    return (
+        <ul className="tribe-requests">
+            {requests.map((r) => (
+                <li key={r.id} className="tribe-request">
+                    <div className="tribe-request__who"><strong>{r.user.name}</strong><span>{r.created_at}</span></div>
+                    {r.message && <p className="tribe-request__msg">“{r.message}”</p>}
+                    <div className="tribe-request__actions">
+                        <button type="button" className="tfe-btn tfe-btn--sm tfe-btn--filled" onClick={() => act('fan.tribes.requests.approve', [tribe.id, r.id])}>Approve</button>
+                        <button type="button" className="tfe-btn tfe-btn--sm" onClick={() => act('fan.tribes.requests.reject', [tribe.id, r.id])}>Decline</button>
+                    </div>
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+function TopicDialog({ tribe, onClose }) {
+    const form = useForm({ title: '', content: '' });
+    return (
+        <TfeModal
+            open
+            onClose={onClose}
+            label={tribe.name}
+            title="New discussion"
+            footer={(
+                <>
+                    <button type="button" className="tfe-btn" onClick={onClose}>Cancel</button>
+                    <button type="submit" form={TOPIC} className="tfe-btn tfe-btn--filled" disabled={form.processing}>{form.processing ? 'Posting…' : 'Post'}</button>
+                </>
+            )}
+        >
+            <form id={TOPIC} onSubmit={(e) => { e.preventDefault(); form.post(route('fan.tribes.posts.store', tribe.id), { preserveScroll: true, onSuccess: onClose }); }}>
+                <FieldGrid form={form} prefix="topic" columns={1} fields={[
+                    { name: 'title', label: 'Title (optional)', placeholder: 'What is this about?' },
+                    { name: 'content', label: 'Message', type: 'textarea', rows: 5, required: true },
+                ]} />
+            </form>
+        </TfeModal>
     );
 }

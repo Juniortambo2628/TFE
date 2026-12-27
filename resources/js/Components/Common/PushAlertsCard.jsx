@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { usePage } from '@inertiajs/react';
 import axios from 'axios';
-import ContentCard from '@/Components/Common/ContentCard';
+import { DashboardSection } from '@/Components/Common/DashboardBlocks';
 import { currentSubscription, pushSupport, turnOff, turnOn } from '@/lib/webPush';
 
 /**
@@ -9,7 +9,7 @@ import { currentSubscription, pushSupport, turnOff, turnOn } from '@/lib/webPush
  * a fan can want alerts on their phone and not on a shared laptop. Renders
  * nothing when push is not configured on the server.
  */
-export default function PushAlertsCard({ className = 'mt-4' }) {
+export default function PushAlertsCard() {
     const { webPushKey } = usePage().props;
     const [support, setSupport] = useState('unsupported');
     const [on, setOn] = useState(false);
@@ -45,11 +45,8 @@ export default function PushAlertsCard({ className = 'mt-4' }) {
     };
 
     return (
-        <ContentCard
-            className={className}
-            title="Alerts on this device"
-            subtitle="A notification when a partner quotes your trip, a payment lands or a hold is about to lapse. Only this browser or phone; turn it on wherever you want them."
-        >
+        <DashboardSection title="Alerts on this device">
+            <p className="dash-text">A notification when a partner quotes your trip, a payment lands or a hold is about to lapse. Only this browser or phone; turn it on wherever you want them.</p>
             {support === 'install-first' ? (
                 <p className="mb-0">On iPhone, add TFE to your Home Screen first (Share, then Add to Home Screen), open it from there, and turn alerts on.</p>
             ) : support === 'blocked' ? (
@@ -68,6 +65,6 @@ export default function PushAlertsCard({ className = 'mt-4' }) {
                 </div>
             )}
             {error && <div className="tfe-form-error mt-2">{error}</div>}
-        </ContentCard>
+        </DashboardSection>
     );
 }

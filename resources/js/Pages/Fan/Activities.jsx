@@ -1,105 +1,44 @@
-import React from 'react';
+import React, { useState } from 'react';
 import FanLayout from '@/Layouts/FanLayout';
-import { Head, Link } from '@inertiajs/react';
-import DashboardHero from '@/Components/Common/DashboardHero';
-import { formatMoney } from '@/lib/utils';
-import { useTournament } from '@/Context/TournamentContext';
+import RecordsPage, { NameCell, Pill } from '@/Components/Common/RecordsPage';
+import { formatMoney, statusLabel } from '@/lib/utils';
 
-export default function Activities({ auth, activities }) {
-    const { tournament } = useTournament();
+const KINDS = { booking: 'Booking', rsvp: 'Event' };
+const TONE = { confirmed: 'approved', attending: 'approved', cancelled: 'rejected', not_attending: 'rejected' };
+
+const COLUMNS = [
+    { id: 'title', label: 'What', primary: true, render: (a) => <NameCell name={a.title} sub={KINDS[a.type]} icon={a.icon} /> },
+    { id: 'status', label: 'Status', width: '10rem', phone: true, render: (a) => <Pill tone={TONE[a.status] || 'pending'}>{statusLabel(a.status)}</Pill> },
+    { id: 'amount', label: 'Amount', width: '9rem', align: 'right', render: (a) => (a.amount > 0 ? formatMoney(a.amount, a.currency) : '') },
+    { id: 'date', label: 'Date', width: '9rem', render: (a) => a.date },
+];
+
+/** Everything the fan has booked or signed up for, newest first. */
+export default function Activities({ activities = [] }) {
+    const [kind, setKind] = useState('all');
+    const count = (k) => activities.filter((a) => a.type === k).length;
     return (
-        <FanLayout title="My Activity">
-            <Head title="Activity History" />
-            
-            <div className="container-fluid p-0">
-                <DashboardHero role="fan" 
-                    title="Activity History"
-                    subtitle="Track your recent interactions, bookings, and payments"
-                    breadcrumbs={[
-                        { label: 'Activity' }
-                    ]}
-                    bgImage="/assets/img/fan/backgrounds/gaming_hero.png"
-                />
-
-
-                <div className="px-4 pb-5">
-                    <div className="content-card">
-                        <div className="card-header d-flex justify-content-between align-items-center">
-                            <div className="d-flex align-items-center gap-2">
-                                <i className="fas fa-history"></i>
-                                <h3 className="m-0">Full Activity Log</h3>
-                            </div>
-                        </div>
-                        
-                        <div className="activity-list p-3">
-                            {activities && activities.length > 0 ? (
-                                <div className="d-flex flex-column gap-3">
-                                    {activities.map((activity, index) => (
-                                        <div key={activity.id} className="activity-item-full d-flex gap-4 p-4 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all">
-                                            <div className={`activity-icon-large d-flex align-items-center justify-content-center rounded-circle`} 
-                                                 style={{ 
-                                                     width: '60px', 
-                                                     height: '60px', 
-                                                     background: activity.type === 'payment' ? 'rgba(0, 210, 255, 0.1)' : activity.type === 'booking' ? 'rgba(255, 45, 85, 0.1)' : 'rgba(255, 215, 0, 0.1)',
-                                                     color: activity.type === 'payment' ? '#00d2ff' : activity.type === 'booking' ? '#ff2d55' : '#ffd700',
-                                                     fontSize: '1.5rem',
-                                                     flexShrink: 0
-                                                 }}>
-                                                <i className={`fas ${activity.icon}`}></i>
-                                            </div>
-                                            
-                                            <div className="activity-content-full flex-grow-1">
-                                                <div className="d-flex justify-content-between align-items-start mb-2">
-                                                    <div>
-                                                        <h4 className="h5 fw-bold text-white mb-1">{activity.title}</h4>
-                                                        <div className="text-white-50">{activity.description}</div>
-                                                    </div>
-                                                    <div className="text-end">
-                                                        <div className="text-white fw-bold h5 mb-1">
-                                                            {activity.amount > 0 ? formatMoney(activity.amount) : 'Social'}
-                                                        </div>
-                                                        <div className="small text-white-50">{activity.date}</div>
-                                                    </div>
-                                                </div>
-                                                
-                                                <div className="activity-footer-full mt-3 d-flex gap-3">
-                                                    <Link
-                                                        href={activity.type === 'booking' ? route('fan.journey') : route('fan.events')}
-                                                        className="tfe-btn tfe-btn--sm"
-                                                    >
-                                                        Details
-                                                    </Link>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            ) : (
-                                <div className="text-center py-5">
-                                    <i className="fas fa-history fa-4x text-white-50 mb-3 opacity-20"></i>
-                                    <h4 className="text-white">No activity yet</h4>
-                                    <p className="text-white-50">{`Your personal activity history will appear here once you start exploring the ${tournament?.short_name || 'tournament'} journey.`}</p>
-                                    <Link href={route('fan.dashboard')} className="tfe-btn tfe-btn--filled mt-3">Back to Dashboard</Link>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <style dangerouslySetInnerHTML={{ __html: `
-                .activity-item-full {
-                    animation: fadeInUp 0.5s ease forwards;
-                    opacity: 0;
-                }
-                @keyframes fadeInUp {
-                    from { opacity: 0; transform: translateY(20px); }
-                    to { opacity: 1; transform: translateY(0); }
-                }
-                .activity-item-full:nth-child(2) { animation-delay: 0.1s; }
-                .activity-item-full:nth-child(3) { animation-delay: 0.2s; }
-                .activity-item-full:nth-child(4) { animation-delay: 0.3s; }
-                .activity-item-full:nth-child(5) { animation-delay: 0.4s; }
-            `}} />
+        <FanLayout title="Activity">
+            <RecordsPage
+                hero={{ title: 'Activity', subtitle: 'What you have booked and signed up for.', breadcrumbs: [{ label: 'Activity' }] }}
+                label="Activity"
+                rows={activities.filter((a) => kind === 'all' || a.type === kind)}
+                columns={COLUMNS}
+                record={(a) => ({ label: a.title, actions: [{ id: 'open', label: 'Open', icon: 'fa-arrow-right', variant: 'primary', href: new URL(a.href).pathname }] })}
+                panel={{
+                    id: 'activity',
+                    title: 'Show',
+                    icon: 'fa-clock-rotate-left',
+                    items: [
+                        { id: 'all', label: 'Everything', icon: 'fa-list', count: activities.length },
+                        { id: 'booking', label: 'Bookings', icon: 'fa-suitcase', count: count('booking') },
+                        { id: 'rsvp', label: 'Events', icon: 'fa-calendar', count: count('rsvp') },
+                    ],
+                    activeId: kind,
+                    onChange: setKind,
+                }}
+                empty={{ icon: 'fa-clock', title: 'Nothing here yet', body: 'Bookings and events you join appear here.' }}
+            />
         </FanLayout>
     );
 }
