@@ -47,8 +47,9 @@ export default function CapacityBar({
                 <span>{formatNumber(sold)} of {formatNumber(capacity)} booked</span>
                 <span className={textClass}>{value}%</span>
             </div>
-            <div className="progress" style={{ height: trackHeight, background: 'rgba(255,255,255,0.08)' }}>
-                <div className={`progress-bar ${barClass}`} style={{ width: `${value}%` }} />
+            {/* Not Bootstrap's .progress: dashboards load its utilities only, and the bar drew nothing. */}
+            <div className="overflow-hidden rounded-pill" style={{ height: trackHeight, background: 'rgba(255,255,255,0.08)' }}>
+                <div className={`h-100 rounded-pill ${barClass}`} style={{ width: `${value}%` }} />
             </div>
             {seatsLeftLabel && (
                 isSoldOut ? (
