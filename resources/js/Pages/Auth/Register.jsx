@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link, useForm, usePage } from '@inertiajs/react';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { AuthField, AuthSubmit, GoogleButton } from '@okjt/dashboard';
+import { AuthCheck, AuthField, AuthSubmit, GoogleButton } from '@okjt/dashboard';
 import AgreeToTerms from '@/Components/Auth/AgreeToTerms';
-import { AuthCheck, AuthNote, StepButtons } from '@/Components/Auth/AuthPieces';
+import { AuthNote, StepButtons } from '@/Components/Auth/AuthPieces';
 import StepFlow from '@/Components/Common/StepFlow';
 import TeamField from '@/Components/Common/TeamField';
 import { useTournament } from '@/Context/TournamentContext';
@@ -189,10 +189,10 @@ export default function Register() {
                         </div>
                         <AgreeToTerms id="terms" checked={data.terms_agreed} error={errors.terms_agreed || errors.privacy_consent}
                             onChange={(on) => setData((d) => ({ ...d, terms_agreed: on, privacy_consent: on }))} />
-                        <AuthCheck id="marketing" checked={data.marketing_consent} onChange={(on) => setData('marketing_consent', on)}>
+                        <AuthCheck id="marketing" checked={data.marketing_consent} onChange={(e) => setData('marketing_consent', e.target.checked)}>
                             I would like to receive marketing communications
                         </AuthCheck>
-                        <AuthCheck id="community" checked={data.community_consent} onChange={(on) => setData('community_consent', on)}>
+                        <AuthCheck id="community" checked={data.community_consent} onChange={(e) => setData('community_consent', e.target.checked)}>
                             I would like to join the fan community
                         </AuthCheck>
                     </div>

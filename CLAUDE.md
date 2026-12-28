@@ -2304,8 +2304,7 @@ every action on the floating toolbar, including the picked row's.
   `Pages/Admin/Dashboard.jsx`. Styles for what goes in the card:
   `dashboard-blocks.css`.
 - **On a small screen a panel's `content` is a toolbar button** that opens it
-  in a dialog (`contentLabel`, `contentIcon`). The kit opened a sheet over the
-  section just picked. Kit candidate.
+  (`contentLabel`, `contentIcon`: the kit's `panel.contentButton`).
 - An editor's edit goes as a POST with `_method: put` (`RecordFormDialog`),
   since it may carry a file: a plain POST to a PUT route answers 405.
 - Lists search, filter and page on the server; a search over one page of the
@@ -2325,8 +2324,8 @@ every action on the floating toolbar, including the picked row's.
   which follows the ACCOUNT and must use the same scope as the page a result
   opens. Results link by PATH; a list opened on one record reads `?search=`
   (`hooks/useUrlSearch`).
-- Sidebar "new" counts go through a small `api` stand-in in `KitShell`,
-  since the kit reads them from its collaboration API, which TFE has not got.
+- Sidebar "new" counts are the menu items' `badge`, set in `KitShell` from
+  `sectionCounts` (TFE has not got the kit's collaboration API).
 - **`User::KINDS` / `ofKind()` / `kind()`** is the one split of accounts into
   fan, partner, institution, admin. Each person is in exactly one.
 - An admin cannot remove their own admin access or account.
@@ -2359,11 +2358,10 @@ every action on the floating toolbar, including the picked row's.
   config's `content` list (Tailwind skips `node_modules` there).
 - `resources/css/kit-shell.css` fits TFE's pieces into the frame:
   `MobileActionBar` above the kit's tab bar (`--okjt-tabbar-h`) with the
-  toolbar above it, Back arrow-only and the badge hidden on phones. It also hides the kit's
-  current-item dot (red means "new" only on TFE). **Kit candidates**: a shell
-  option to leave that dot out; `badge` on a nav item (TFE's activity
-  counts; the Messages row has no count in the kit sidebar yet); a
-  `pageSkeleton` for router waits (an Inertia visit), not only Suspense.
+  toolbar above it, Back arrow-only and the badge hidden on phones. The
+  sidebar has no current-item dot (`currentDot: false`): red means "new" only
+  on TFE. **Kit candidate**: a `pageSkeleton` for router waits (an Inertia
+  visit), not only Suspense.
 
 - **Partners** (`Layouts/PartnerKitShell`, `SHELLS.Partner`): the menu is
   `partnerMenu(user)` from `Components/Partner/menu.js`, the ONE list
@@ -2373,10 +2371,10 @@ every action on the floating toolbar, including the picked row's.
   `kit-shell.css` on `html:has(.tfe-kit-shell[data-role=…])` (amber for
   partners, teal for institutions): on `<html>`, because the kit portals its
   tab bar and dialogs to `<body>`, outside the shell element.
-- **Kit versions** (Dec 2026): ui 0.16.0, dashboard 0.34.0, laravel-kit 0.51.0.
+- **Kit versions** (Dec 2026): ui 0.16.1, site 0.16.0, dashboard 0.35.0, laravel-kit 0.55.0.
   Text on a role accent is the kit's `--color-on-accent`, near-black for
   partners and institutions (`kit-shell.css`). Still missing in the kit: the
-  candidates above.
+  candidate above.
 - The kit's `bold` look for dark dashboards is set once, in `KitShell`'s
   `componentDefaults`. A page passes Font Awesome classes wherever the kit
   takes an icon (`iconFor`). A breadcrumb link or a toolbar action's `href` is
@@ -2410,11 +2408,12 @@ on purpose: it stands for a bank's own site.
   field also needs its group in `Admin/Content.jsx`.
 - **Colours** are `okjt.config.js` `theme.colors` (dark). `accent` and `muted`
   are also shadcn's names, so theirs are in `site-kit.css`. The hero dims its
-  photo there and in `public-pages.css`, since it may be a daylight stadium or
-  a tournament's own logo.
-- **Scene lengths** are shortened in `public-pages.css` (`.tfe-short-scene`,
-  `.tfe-short-rail`, `.tfe-closing-card`), only where motion is allowed: with
-  reduced motion the kit draws them flat.
+  photo (`scrim`), since it may be a daylight stadium; a partner's or
+  tournament's own picture is dimmed more, in `public-pages.css`.
+- **Scene lengths** are the kit's `length` on `FlyThrough`, `CardRail` and
+  `ExpandCard`; with reduced motion it draws them flat.
+- **Back and the signed-in cluster** are `site.HeaderStart` / `HeaderEnd`; the
+  tab bar's Menu is `toggleSiteMenu()`.
 - Never wrap the kit's `SectionNav` in a div: it only sticks inside its parent.
 - **Check a phone with `isMobile`.** A plain 390px window hides an overflow
   that makes a real phone lay the page out wider; `a11y.spec.js` measures
@@ -2432,7 +2431,7 @@ All nine `Pages/Auth/*` are drawn by `Layouts/AuthLayout`, which is the kit's
   routes, so two-factor, login history and `intended()` stay the server's. A new
   kit call needs its route in `ROUTES` there.
 - **The others use the kit's fields** (`AuthField`, `AuthSubmit`, `AuthError`,
-  `TwoFactorForm`, `GoogleButton`) and `Components/Auth` for what it has not got.
+  `AuthSelect`, `AuthCheck`, `TwoFactorForm`, `GoogleButton`) and `Components/Auth` for what it has not got.
 - **A sign-up in steps has ONE submit button**; `submit` moves on until the last
   step. That makes Enter work and nothing can send the form early.
 - **The team is `Components/Common/TeamField`** here and on the fan profile.
@@ -2441,7 +2440,7 @@ All nine `Pages/Auth/*` are drawn by `Layouts/AuthLayout`, which is the kit's
 - `tests/e2e/auth.spec.js` covers refused answers and the school sign-up.
 
 `RecordsPage` drops a table's last columns when the card is narrow
-(`lib/fitColumns`): at 1280px the fixed columns left the name three letters.
+(the kit's `dropColumns`): at 1280px the fixed columns left the name three letters.
 
 ## Public section pages + heroes (post-Sprint 30)
 
@@ -2828,7 +2827,7 @@ tests/
   asserts every image path in the client exists on disk (Sprint 59).
 - Never keep a file in `public/` that no page uses, and never a document or a
   personal picture: anyone can download it. When you delete one, the deploy
-  runs `tfe:check-removed-assets`, which stops it if a saved setting, listing
+  runs `okjt:check-removed-assets`, which stops it if a saved setting, listing
   or profile on the server still uses that file (Dec 2026).
 - Never write to `fixtures` without calling `FixtureService::clearCache()`.
   `getFixtures()` caches an EMPTY list as readily as a full one, so the

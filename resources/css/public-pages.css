@@ -41,15 +41,7 @@
 .tfe-pub-search:focus-within { border-color: #fff; }
 .tfe-pub-search input { flex: 1; min-width: 0; height: 3.25rem; padding: 0; border: 0; background: none; color: #fff; outline: 0; box-shadow: none; }
 
-/* Scenes that only pass by take less scrolling than the kit's own.
-   With reduced motion the kit already draws them one screen high or less.
-   Kit candidate: a length on FlyThrough, CardRail and ExpandCard. */
-@media (prefers-reduced-motion: no-preference) {
-    .tfe-short-scene > section { height: 190vh; }
-    /* The rail's length is set on the element itself. */
-    .tfe-short-rail > section { height: 300vh !important; }
-    .tfe-closing-card > section { height: 160vh; }
-}
+/* With reduced motion the last card is still, and shorter. */
 @media (prefers-reduced-motion: reduce) {
     .tfe-closing-card > section { height: 70vh; }
 }
@@ -63,4 +55,4 @@
 
 /* A tournament's, partner's or listing's own picture may be a logo or a
    daylight photo, so its words need more than the site's own photos do. */
-.tfe-pub[data-accent] #hero::before { background: linear-gradient(to top, rgb(11 11 13 / 0.9) 10%, rgb(11 11 13 / 0.68) 60%, rgb(11 11 13 / 0.4)); }
+.tfe-pub[data-accent] #hero > [data-scrim] { background: linear-gradient(to top, rgb(11 11 13 / 0.9) 10%, rgb(11 11 13 / 0.68) 60%, rgb(11 11 13 / 0.4)); }

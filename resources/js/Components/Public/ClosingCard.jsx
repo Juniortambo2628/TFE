@@ -12,7 +12,7 @@ export default function ClosingCard({ copy, primary, secondary, image, large = f
     const { publicImages } = usePage().props;
     return (
         <div className="tfe-closing-card">
-            <ExpandCard image={assetPath(image || publicImages?.closing || '/assets/img/backdrops/night-stadium.jpg')}>
+            <ExpandCard length="160vh" image={assetPath(image || publicImages?.closing || '/assets/img/backdrops/night-stadium.jpg')}>
                 <div>
                     {copy.eyebrow && <Eyebrow>{copy.eyebrow}</Eyebrow>}
                     <h2 className={`mt-4 max-w-4xl ${large ? TITLE_XL : TITLE_APP} text-ink`}>

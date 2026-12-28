@@ -1,3 +1,4 @@
+@import '@okjt/dashboard/fit.css';
 @import './design-tokens.css';
 @import './form-baseline.css';
 @import './primitives.css';
@@ -92,9 +93,6 @@ body {
 /* source(none): scan only the `content` list in tailwind.config.js, as v3 did.
    v4's automatic detection reads the whole project, and with <html class="dark">
    the dark: variants it found elsewhere would start to apply. */
-/* Screens wide and tall enough for a kit page to fit the window, with only
-   its card scrolling. The kit's classes use `fit:`; a project defines it. */
-@custom-variant fit (@media (min-width: 1024px) and (min-height: 640px));
 /* The OKJT kit's components (the dashboards, and public pages on the site kit). */
 @source '../../node_modules/@okjt/ui/dist';
 @source '../../node_modules/@okjt/dashboard/dist';

@@ -323,9 +323,8 @@ pages follow when the kit's content editing exists.
   Bootstrap's in TFE.
 - [x] The dashboard theme's `accentSoft` is a pale red (the kit draws icons
   in it) and its text tones are at least 58% white (axe).
-- [ ] Kit candidates found: no option to leave out the current-item dot;
-  no per-item `badge` in `shell.nav`; `pageSkeleton` cannot see a router's
-  own wait (an Inertia visit).
+- [ ] Kit candidate left: `pageSkeleton` cannot see a router's own wait (an
+  Inertia visit). The others are in kit 0.54, and TFE uses them.
 
 **Partner** (the second):
 
@@ -385,10 +384,8 @@ frame is the kit's too, so TFE's own is deleted: `BaseLayout`, `AppSidebar`,
 `SplitEditorLayout`, and the stylesheets that were theirs. Bootstrap's grid and
 utilities still load on dashboards for what is inside the cards.
 
-What the kit lacks and TFE works round (kit candidates): the panel's content
-opens over the section just picked on a phone; the theme class arrives after
-the first paint; the current-item dot cannot be left out; no page skeleton for
-router waits.
+What TFE worked round here is in kit 0.54, except a page skeleton for router
+waits.
 
 ### Kit functions
 
@@ -408,13 +405,9 @@ Tribes, Learn, Listing and Tournament keep a plain middle between the same hero
 and closing card (`Layouts/PublicPage`). The CMS still edits the words. How it
 fits together is in `CLAUDE.md`, "Public pages on the OKJT site kit".
 
-Kit candidates found on the way: places for a project's own pieces at both
-ends of the header (`themeToggle` is the only one, and is drawn twice); a way
-to open the phone menu from a tab bar; a phone frame that does not take the
-text colour (white on a dark site); a length on `FlyThrough`, `CardRail` and
-`ExpandCard`; a scrim on `StudioHero` for bright photos; `ContactForm` error
-colours on a dark site; a table that drops columns before it squeezes the
-record's name (`lib/fitColumns`).
+What TFE worked round on the way is in kit 0.54, and TFE uses it (Dec 2026).
+Left: a phone frame that does not take the text colour, and `ContactForm` error
+colours on a dark site, each one line of CSS here.
 
 | Step | What | Kit parts |
 |---|---|---|
@@ -422,10 +415,6 @@ record's name (`lib/fitColumns`).
 | B (done) | Sections on Home and the walkthroughs | `StudioHero`, `Journey`, `FeatureExplorer`, `FaqSection`, `SectionNav`, `ShowcaseCarousel` |
 | C (done) | The other public pages | `PhotoHero`, `ImageCard`, `ContactForm`, `DetailDialog` |
 | D (done) | Sign-in and sign-up pages (`Layouts/AuthLayout`) | `AuthLayout`, `SignInPage`, `ForgotPasswordPage`, `ResetPasswordPage`, `TwoFactorForm`, `AuthField`, `GoogleButton` |
-
-Step D's kit candidates: `SignInPage` handing the typed email and "remember me"
-to a project's own passkey button; `AuthError` and the notice in theme colours
-(they are drawn for a white card); a select and a tick box beside `AuthField`.
 
 The landing template and the stylesheet switching are deleted (Dec 2026). Of
 Bootstrap, only the utilities and grid are left (`public/assets/bootstrap/`);

@@ -54,6 +54,7 @@ export default function Home({ content, facts = {}, partnerCounts = {}, partnerT
         <SiteFrame title="Plan your football trip" description={content.hero.tagline}>
             <CursorLight />
             <StudioHero
+                scrim
                 flash={false}
                 media={<StudioHeroPhotos image={here.image} />}
                 above={<div className="tfe-studio-crumbs tfe-studio-crumbs--end"><TournamentSwitcher variant="landing" /></div>}
@@ -89,7 +90,7 @@ export default function Home({ content, facts = {}, partnerCounts = {}, partnerT
 
             {grounds.length > 2 && (
                 <div className="tfe-short-scene">
-                    <FlyThrough id="grounds" images={grounds.slice(0, 9).map((g) => assetPath(g.image))}>
+                    <FlyThrough id="grounds" length="190vh" images={grounds.slice(0, 9).map((g) => assetPath(g.image))}>
                         <Eyebrow>{tournament.name}</Eyebrow>
                         <h2 className={`mt-4 ${TITLE_XL} text-ink`}>{(tournament.hosts || []).map((h) => <span key={h} className="block">{h}.</span>)}</h2>
                     </FlyThrough>
@@ -106,7 +107,7 @@ export default function Home({ content, facts = {}, partnerCounts = {}, partnerT
                     frame: { src: narrow ? a.phone : a.desktop, alt: `${a.label}: the screen on a ${narrow ? 'phone' : 'laptop'}` },
                 }))}
             />
-            <div className="tfe-short-rail"><CardRail id="journey" eyebrow={content.journey.eyebrow} title={content.journey.title} items={content.journey.steps} /></div>
+            <CardRail id="journey" length="300vh" eyebrow={content.journey.eyebrow} title={content.journey.title} items={content.journey.steps} />
 
             {(!featuredPackages || featuredPackages.length > 0) && (
                 <Section id="trips" eyebrow={content.trips.eyebrow} title={content.trips.title} text={content.trips.text}>

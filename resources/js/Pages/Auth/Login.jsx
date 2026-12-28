@@ -14,15 +14,8 @@ const Layout = authLayout({
 /**
  * What is typed so far. A security key that stores nothing itself is only
  * found by its owner's email.
- * Kit candidate: SignInPage hands these to a `passkey` function.
  */
-function typed() {
-    const email = document.getElementById('login-email')?.value.trim();
-    return {
-        query: email ? { email } : {},
-        body: { remember: Boolean(document.querySelector('.auth-page form input[type=checkbox]')?.checked) },
-    };
-}
+const typed = ({ email, remember }) => ({ query: email ? { email } : {}, body: { remember } });
 
 /** Signing in: the kit's page, with TFE's Google and passkey sign-in. */
 export default function Login({ status, canResetPassword }) {
@@ -37,7 +30,7 @@ export default function Login({ status, canResetPassword }) {
                 idPrefix="login"
                 emailAutoComplete="username"
                 google={<GoogleButton href={route('social.redirect', 'google')} />}
-                passkey={<PasskeyButton options="webauthn.login.options" verify="webauthn.login" label="Sign in with a passkey" extra={typed} />}
+                passkey={(values) => <PasskeyButton options="webauthn.login.options" verify="webauthn.login" label="Sign in with a passkey" extra={() => typed(values())} />}
                 forgotHint={canResetPassword && <Link href={route('password.request')} className="tfe-auth-link">Forgot your password?</Link>}
                 footer={<>Don't have an account? <Link href={route('register')} className="tfe-auth-link">Sign up here</Link></>}
             />
