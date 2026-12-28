@@ -19,10 +19,11 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 const FILES = ['bootstrap-utilities', 'bootstrap-grid'].map((f) => `public/new-landing-template/assets/css/${f}.css`);
 const KIT = ['node_modules/@okjt/ui/dist', 'node_modules/@okjt/dashboard/dist', 'node_modules/@okjt/site/dist'];
 
-/** What the kit draws: dashboard and public pages on its layouts, its frame, and what it puts on <body>. */
+/** What the kit draws: dashboard, public and sign-in pages on its layouts, its frame, and what it puts on <body>. */
 const AREAS = [
     '.tfe-kit-page',
     '.okjt-site',
+    '.auth-page',
     '.admin-sidebar',
     '#header',
     "[aria-label='Tools for this page']",

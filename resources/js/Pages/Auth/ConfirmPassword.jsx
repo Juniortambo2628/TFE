@@ -1,44 +1,20 @@
-import React from 'react';
-import { Link, router, useForm } from '@inertiajs/react';
-import axios from 'axios';
-import { startAuthentication } from '@simplewebauthn/browser';
+import { Link, useForm } from '@inertiajs/react';
+import { AuthField, AuthSubmit } from '@okjt/dashboard';
+import { AuthNote } from '@/Components/Auth/AuthPieces';
+import PasskeyButton from '@/Components/Auth/PasskeyButton';
 import AuthLayout from '@/Layouts/AuthLayout';
-import PasswordField from '@/Components/Common/PasswordField';
+
+const SHOWCASE = {
+    headline: 'A quick security check.',
+    line: "Confirm it's really you before we open this secure area.",
+};
 
 export default function ConfirmPassword({ hasPasskey = false, socialOnly = false }) {
-    const [passkeyBusy, setPasskeyBusy] = React.useState(false);
-    const [passkeyError, setPasskeyError] = React.useState(null);
-
-    // Sprint 68 — a fan with no password (Google sign-up, passkey-only)
-    // proves it's them with the passkey they already use to sign in.
-    const confirmWithPasskey = async () => {
-        setPasskeyBusy(true);
-        setPasskeyError(null);
-        try {
-            const options = await axios.get(route('passkey.confirm.options'));
-            const assertion = await startAuthentication({ optionsJSON: options.data });
-            router.post(route('passkey.confirm'), { credential: assertion }, {
-                onError: (err) => setPasskeyError(err.passkey || 'That passkey could not be verified.'),
-                onFinish: () => setPasskeyBusy(false),
-            });
-        } catch (error) {
-            if (error?.name !== 'NotAllowedError' && error?.name !== 'AbortError') {
-                setPasskeyError('Passkey check is unavailable right now. Use your password instead.');
-            }
-            setPasskeyBusy(false);
-        }
-    };
-
-    const { data, setData, post, processing, errors, reset } = useForm({
-        password: '',
-    });
+    const { data, setData, post, processing, errors, reset } = useForm({ password: '' });
 
     const submit = (e) => {
         e.preventDefault();
-
-        post(route('password.confirm'), {
-            onFinish: () => reset('password'),
-        });
+        post(route('password.confirm'), { onFinish: () => reset('password') });
     };
 
     return (
@@ -46,46 +22,27 @@ export default function ConfirmPassword({ hasPasskey = false, socialOnly = false
             head="Confirm Password"
             title="Confirm your password"
             subtitle="This is a secure area of the application. Please confirm your password before continuing."
-            backHref={route('index')}
-            heroHeadline="A quick security check."
-            heroTagline="Confirm it's really you before we open this secure area."
+            showcase={SHOWCASE}
         >
-            <form onSubmit={submit}>
-                <div className="tfe-auth__field">
-                    <label className="tfe-form-label" htmlFor="password">
-                        <i className="fas fa-lock"></i> Password
-                    </label>
-                    <PasswordField
-                        id="password"
-                        value={data.password}
-                        autoComplete="current-password"
-                        placeholder="••••••••"
-                        autoFocus
-                        onChange={(e) => setData('password', e.target.value)}
-                        required
-                    />
-                    {errors.password && <div className="tfe-form-error">{errors.password}</div>}
-                </div>
-
-                <button type="submit" className="tfe-auth__submit" disabled={processing}>
-                    <i className="fas fa-check"></i> Confirm
-                </button>
+            <form onSubmit={submit} className="space-y-5">
+                <AuthField id="password" label="Password" type="password" autoComplete="current-password" autoFocus required
+                    value={data.password} onChange={(e) => setData('password', e.target.value)} error={errors.password} />
+                <AuthSubmit loading={processing}>Confirm</AuthSubmit>
             </form>
 
+            {/* Someone with no password (Google sign-up, passkey only) proves
+                it's them with the passkey they already sign in with. */}
             {hasPasskey && (
-                <div className="tfe-auth__social">
-                    <button type="button" className="tfe-btn justify-content-center w-100" onClick={confirmWithPasskey} disabled={passkeyBusy}>
-                        <i className="fas fa-fingerprint" aria-hidden="true"></i> {passkeyBusy ? 'Waiting for your passkey…' : 'Confirm with a passkey'}
-                    </button>
-                    {passkeyError && <div className="tfe-form-error mt-2">{passkeyError}</div>}
+                <div className="mt-4">
+                    <PasskeyButton options="passkey.confirm.options" verify="passkey.confirm" label="Confirm with a passkey" />
                 </div>
             )}
 
             {socialOnly && !hasPasskey && (
-                <div className="tfe-auth__alt">
+                <AuthNote>
                     Signed up with Google? You have no TFE password to type here —{' '}
-                    <Link href={route('fan.security')}>add a passkey under Security</Link> (it takes a few seconds), then confirm with it.
-                </div>
+                    <Link href={route('fan.security')} className="tfe-auth-link">add a passkey under Security</Link> (it takes a few seconds), then confirm with it.
+                </AuthNote>
             )}
         </AuthLayout>
     );

@@ -34,10 +34,10 @@ test('a number counts up and keeps its unit; words stay as they are', () => {
     assert.deepEqual(toStat({ value: 'Free', label: 'x' }), { value: 'Free', label: 'x' });
 });
 
-test('a page on the site kit is drawn by SiteFrame or PublicPage and keeps the landing styles off', () => {
+test('a page on the site kit is drawn by the kit’s frames and keeps the landing styles off', () => {
     assert.ok(SITE_KIT_PAGES.length > 0);
     for (const name of SITE_KIT_PAGES) {
         assert.equal(shellFor(name), 'dashboard');
-        assert.match(readFileSync(`resources/js/Pages/${name}.jsx`, 'utf8'), /@\/Layouts\/(SiteFrame|PublicPage)'/, name);
+        assert.match(readFileSync(`resources/js/Pages/${name}.jsx`, 'utf8'), /@\/Layouts\/(SiteFrame|PublicPage|AuthLayout)'/, name);
     }
 });

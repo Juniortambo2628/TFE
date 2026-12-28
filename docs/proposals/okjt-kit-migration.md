@@ -400,7 +400,7 @@ router waits.
 | Bell and account menu | TFE's own inside the kit header; the kit's once its data can come from TFE's notifications |
 | Who is online, comments, Share, version history | need `okjt/laravel-kit`'s collaboration routes and tables on TFE's server (migrations 1 to 3). A step of its own after the admin pages |
 
-### Public pages: done but for sign-in
+### Public pages: done
 
 The owner chose Mkreativity's landing structure. Home and the three "For…"
 pages use the kit's studio scenes; Partners and hub, the five section pages,
@@ -421,7 +421,14 @@ record's name (`lib/fitColumns`).
 | A (done) | Frame: header, footer, search, theme | `SiteProvider`, `SiteLayout`, `SiteNav`, `SiteFooter`, `SiteSearch`, `Seo` |
 | B (done) | Sections on Home and the walkthroughs | `StudioHero`, `Journey`, `FeatureExplorer`, `FaqSection`, `SectionNav`, `ShowcaseCarousel` |
 | C (done) | The other public pages | `PhotoHero`, `ImageCard`, `ContactForm`, `DetailDialog` |
-| D | Sign-in pages | the kit's sign-in frame |
+| D (done) | Sign-in and sign-up pages (`Layouts/AuthLayout`) | `AuthLayout`, `SignInPage`, `ForgotPasswordPage`, `ResetPasswordPage`, `TwoFactorForm`, `AuthField`, `GoogleButton` |
+
+Step D's kit candidates: `SignInPage` handing the typed email and "remember me"
+to a project's own passkey button; `AuthError` and the notice in theme colours
+(they are drawn for a white card); a select and a tick box beside `AuthField`.
+
+Next clean-up: only the simulated bank still loads the landing template, so the
+template and the stylesheet switching (`lib/shellStyles`, `data-shell`) can go.
 
 Stay TFE's: the trip planner, the world map and seat map, partner hubs'
 colours, the tournament switcher. To settle in step A: `LandingContent`'s CMS

@@ -6,11 +6,11 @@ const active = (page) => page.evaluate(() => [...document.styleSheets]
     .map((s) => s.ownerNode.dataset.shell)
     .filter((v, i, a) => a.indexOf(v) === i));
 
-// The document is not reloaded between a public page and a dashboard, so the
-// stylesheets have to be swapped (lib/shellStyles).
+// The kit's pages (dashboards, the site, signing in) share one stylesheet set,
+// and the document is not reloaded between them.
 test('signing in and leaving for the site keep the right stylesheets', async ({ page }) => {
     await page.goto('/login');
-    await expect.poll(() => active(page)).toEqual(['public']);
+    await expect.poll(() => active(page)).toEqual(['dashboard']);
     await signIn(page, 'joseph@tfe.com');
     await expect(page.locator('.tfe-dv2').first()).toBeVisible();
     await expect.poll(() => active(page)).toEqual(['dashboard']);
