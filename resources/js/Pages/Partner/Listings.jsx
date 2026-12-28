@@ -3,6 +3,7 @@ import { router, useForm } from '@inertiajs/react';
 import PartnerLayout from '@/Layouts/PartnerLayout';
 import CapacityBar from '@/Components/Common/CapacityBar';
 import { FieldGrid } from '@/Components/Common/FormFields';
+import useUrlSearch from '@/hooks/useUrlSearch';
 import RecordsPage, { NameCell, Pill } from '@/Components/Common/RecordsPage';
 import TfeModal from '@/Components/Common/TfeModal';
 import ConfirmationDialog from '@/Components/ConfirmationDialog';
@@ -64,7 +65,7 @@ const STATES = {
 export default function Listings({ listings = [], tournaments = [], partner_type }) {
     const [editing, setEditing] = useState(null); // null | 'new' | listing.id
     const [state, setState] = useState('all');
-    const [search, setSearch] = useState('');
+    const [search, setSearch] = useUrlSearch();
     const [deleting, setDeleting] = useState(null); // the listing being asked about
     const [busy, setBusy] = useState(false);
 

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import PartnerLayout from '@/Layouts/PartnerLayout';
+import useUrlSearch from '@/hooks/useUrlSearch';
 import RecordsPage, { NameCell, Pill } from '@/Components/Common/RecordsPage';
 import { REQUEST_TONE } from '@/Components/Partner/requestTone';
 import { formatDate, formatMoney, formatNumber, statusLabel } from '@/lib/utils';
@@ -14,7 +15,7 @@ const STATUSES = {
 /** Every order for this partner's matches: paid, held while a fan pays, and refunds due. */
 export default function TicketSales({ sales = [] }) {
     const [status, setStatus] = useState('all');
-    const [search, setSearch] = useState('');
+    const [search, setSearch] = useUrlSearch();
     const q = search.trim().toLowerCase();
     const rows = sales.filter((s) => (status === 'all' || s.status === status)
         && (!q || [s.reference, s.match, s.item, s.user?.name, s.user?.email].some((v) => String(v || '').toLowerCase().includes(q))));

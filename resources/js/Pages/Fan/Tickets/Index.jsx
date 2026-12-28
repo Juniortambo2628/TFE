@@ -4,6 +4,7 @@ import { assetPath } from '@/lib/assets';
 import { Link, useForm } from '@inertiajs/react';
 import { toast } from 'sonner';
 import FanLayout from '@/Layouts/FanLayout';
+import useUrlSearch from '@/hooks/useUrlSearch';
 import DashboardPage from '@/Components/Common/DashboardPage';
 import { EmptyRecords, Figures } from '@/Components/Common/RecordsPage';
 import StadiumBowl from '@/Components/Common/StadiumBowl';
@@ -39,7 +40,7 @@ function fromPrice(ticket) {
 export default function TicketsIndex({ tickets = [], purchases = [] }) {
     const [buying, setBuying] = useState(null);
     const [stage, setStage] = useState('all');
-    const [query, setQuery] = useState('');
+    const [query, setQuery] = useUrlSearch();
     const stages = [...new Set(tickets.map((t) => t.stage).filter(Boolean))];
     const q = query.trim().toLowerCase();
     const shown = tickets.filter((t) => (stage === 'all' || t.stage === stage)

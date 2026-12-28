@@ -55,7 +55,7 @@ class RecordPagesTest extends TestCase
     public function test_lists_search_the_whole_table_and_not_one_page_of_it(): void
     {
         foreach (range(1, 25) as $i) {
-            Announcement::create(['title' => "Notice {$i}", 'content' => 'Text', 'is_active' => $i > 5]);
+            Announcement::create(['title' => "Notice {$i}", 'content' => 'Text', 'type' => 'info', 'is_active' => $i > 5]);
             News::create(['title' => "Story {$i}", 'content' => 'Text', 'category' => $i > 5 ? 'Teams' : null]);
         }
 

@@ -394,7 +394,7 @@ router waits.
 
 | Function | State |
 |---|---|
-| Header search (⌘K) over pages and records | admin: done. The other roles: pages only |
+| Header search (⌘K) over pages and records | done for every role |
 | "New" counts in the sidebar | done, from TFE's own `ActivityBadges` |
 | Folding sidebar, phone tabs, toolbar, row actions, filters, paging | done |
 | Bell and account menu | TFE's own inside the kit header; the kit's once its data can come from TFE's notifications |
