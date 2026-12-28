@@ -1,27 +1,41 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, useForm } from '@inertiajs/react';
-import AuthLayout from '@/Layouts/AuthLayout';
+import { AuthField, AuthSubmit } from '@okjt/dashboard';
+import AgreeToTerms from '@/Components/Auth/AgreeToTerms';
+import { AuthCheck, AuthSelect, StepButtons } from '@/Components/Auth/AuthPieces';
 import StepFlow from '@/Components/Common/StepFlow';
-import LegalDialog from '@/Components/Common/LegalDialog';
+import AuthLayout from '@/Layouts/AuthLayout';
 
-/**
- * Institution sign-up (Sprint 62).
- *
- * A separate front door from the fan form because the questions are
- * different, not merely more numerous. A fan is asked which team they
- * support; an institution is asked what it is, where it is, and who is
- * authorised to act for it.
- *
- * Gated steps, so `StepFlow` rather than a tab rail — you cannot claim
- * authority for an institution you have not yet named.
- */
 const STEPS = [
     { title: 'Institution', icon: 'fas fa-school' },
     { title: 'Appointed official', icon: 'fas fa-user-tie' },
     { title: 'Account', icon: 'fas fa-lock' },
 ];
 
+/** What each step asks: the page goes back to the first one with a refused answer. */
+const ASKED = [
+    ['institution_name', 'institution_type', 'registration_number', 'country', 'city'],
+    ['first_name', 'last_name', 'official_role', 'contact_phone'],
+];
+
+const SHOWCASE = {
+    headline: 'Bring the whole group.',
+    line: 'Plan, declare and book a group trip in one place — with the partners who handle them.',
+    chips: [
+        { icon: 'fas fa-school', label: 'Schools & clubs' },
+        { icon: 'fas fa-users', label: 'Group travel' },
+        { icon: 'fas fa-graduation-cap', label: 'Learning Hub' },
+    ],
+};
+
+/**
+ * Institution sign-up. A separate front door from the fan form because the
+ * questions differ: what the institution is, where it is, and who may act for
+ * it. Gated steps: nobody can claim authority for an institution they have
+ * not named yet.
+ */
 export default function RegisterInstitution({ institutionTypes = {} }) {
+    const [step, setStep] = useState(1);
     const { data, setData, post, processing, errors } = useForm({
         institution_name: '',
         institution_type: 'school',
@@ -41,299 +55,118 @@ export default function RegisterInstitution({ institutionTypes = {} }) {
         privacy_consent: false,
     });
 
-    const [step, setStep] = useState(1);
-    const [legalDoc, setLegalDoc] = useState(null);
+    const filled = (...names) => names.every((name) => data[name].trim());
+    const ready = [
+        filled('institution_name', 'institution_type', 'country'),
+        filled('first_name', 'last_name', 'official_role'),
+        filled('email', 'password', 'password_confirmation') && data.authority_confirmed && data.terms_agreed && data.privacy_consent,
+    ][step - 1];
 
-    const institutionReady = Boolean(
-        data.institution_name.trim() && data.institution_type && data.country.trim(),
-    );
-    const officialReady = Boolean(
-        data.first_name.trim() && data.last_name.trim() && data.official_role.trim(),
-    );
-    const accountReady = Boolean(
-        data.email.trim() && data.password && data.password_confirmation
-        && data.authority_confirmed && data.terms_agreed && data.privacy_consent,
-    );
+    const goTo = (next) => {
+        setStep(next);
+        window.scrollTo(0, 0);
+    };
 
     const submit = (e) => {
         e.preventDefault();
-        post(route('register.institution'));
+        if (!ready) return;
+        // One button for every step (and Enter): the earlier ones move on.
+        if (step < STEPS.length) {
+            goTo(step + 1);
+            return;
+        }
+        post(route('register.institution'), {
+            onError: (refused) => {
+                const at = ASKED.findIndex((names) => names.some((name) => refused[name]));
+                if (at >= 0) goTo(at + 1);
+            },
+        });
     };
+
+    const field = (name, id) => ({
+        id: `ri-${id}`,
+        value: data[name],
+        onChange: (e) => setData(name, e.target.value),
+        error: errors[name],
+    });
 
     return (
         <AuthLayout
+            head="Institution sign-up"
             title="Register your institution"
             subtitle="For schools, universities, academies, clubs and community groups travelling as a group."
-            head="Institution sign-up"
-            wide
-            heroHeadline="Bring the whole group."
-            heroTagline="Plan, declare and book a group trip in one place — with the partners who handle them."
-            chips={[
-                { icon: 'fas fa-school', label: 'Schools & clubs' },
-                { icon: 'fas fa-users', label: 'Group travel' },
-                { icon: 'fas fa-graduation-cap', label: 'Learning Hub' },
-            ]}
-            backHref="/register"
-            backLabel="Individual sign-up"
-            backIcon="fas fa-user"
+            showcase={SHOWCASE}
+            footer={(
+                <div className="grid gap-2">
+                    <p>Already registered? <Link href={route('login')} className="tfe-auth-link">Sign in</Link></p>
+                    <p>Travelling on your own? <Link href={route('register')} className="tfe-auth-link">Create a fan account</Link></p>
+                </div>
+            )}
         >
-            <StepFlow
-                variant="inline"
-                className="mb-4"
-                label={`Step ${step} of ${STEPS.length}`}
-                steps={STEPS}
-                cursor={step}
-            />
+            <StepFlow variant="inline" className="mb-6" label={`Step ${step} of ${STEPS.length}`} steps={STEPS} cursor={step} />
 
-            <form onSubmit={submit}>
+            <form onSubmit={submit} className="space-y-4">
                 {step === 1 && (
                     <>
-                        <div className="tfe-form-field">
-                            <label className="tfe-form-label" htmlFor="ri-name">Institution name</label>
-                            <input
-                                id="ri-name" type="text" className="tfe-input" autoFocus
-                                value={data.institution_name}
-                                onChange={(e) => setData('institution_name', e.target.value)}
-                                placeholder="Nairobi Girls High School"
-                            />
-                            {errors.institution_name && <div className="tfe-form-error">{errors.institution_name}</div>}
+                        <AuthField {...field('institution_name', 'name')} label="Institution name" placeholder="Nairobi Girls High School" autoFocus />
+                        <AuthSelect {...field('institution_type', 'type')} label="What kind of institution?">
+                            {Object.entries(institutionTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                        </AuthSelect>
+                        <div className="grid grid-cols-2 gap-3">
+                            <AuthField {...field('country', 'country')} label="Country" placeholder="Kenya" />
+                            <AuthField {...field('city', 'city')} label="City (optional)" placeholder="Nairobi" />
                         </div>
-
-                        <div className="tfe-form-grid tfe-form-grid--2">
-                            <div className="tfe-form-field">
-                                <label className="tfe-form-label" htmlFor="ri-type">What kind of institution?</label>
-                                <select
-                                    id="ri-type" className="tfe-select"
-                                    value={data.institution_type}
-                                    onChange={(e) => setData('institution_type', e.target.value)}
-                                >
-                                    {Object.entries(institutionTypes).map(([value, label]) => (
-                                        <option key={value} value={value}>{label}</option>
-                                    ))}
-                                </select>
-                                {errors.institution_type && <div className="tfe-form-error">{errors.institution_type}</div>}
-                            </div>
-
-                            <div className="tfe-form-field">
-                                <label className="tfe-form-label" htmlFor="ri-reg">
-                                    Registration number <span className="text-white-50">(optional)</span>
-                                </label>
-                                <input
-                                    id="ri-reg" type="text" className="tfe-input"
-                                    value={data.registration_number}
-                                    onChange={(e) => setData('registration_number', e.target.value)}
-                                    placeholder="Ministry or authority reference"
-                                />
-                                {/* Optional on purpose: a community group may
-                                    hold none, and a required field that forces
-                                    an invention is worse than no field. */}
-                                <div className="tfe-form-help">Speeds up verification. Leave blank if you have none.</div>
-                                {errors.registration_number && <div className="tfe-form-error">{errors.registration_number}</div>}
-                            </div>
-
-                            <div className="tfe-form-field">
-                                <label className="tfe-form-label" htmlFor="ri-country">Country</label>
-                                <input
-                                    id="ri-country" type="text" className="tfe-input"
-                                    value={data.country}
-                                    onChange={(e) => setData('country', e.target.value)}
-                                    placeholder="Kenya"
-                                />
-                                {errors.country && <div className="tfe-form-error">{errors.country}</div>}
-                            </div>
-
-                            <div className="tfe-form-field">
-                                <label className="tfe-form-label" htmlFor="ri-city">
-                                    City or town <span className="text-white-50">(optional)</span>
-                                </label>
-                                <input
-                                    id="ri-city" type="text" className="tfe-input"
-                                    value={data.city}
-                                    onChange={(e) => setData('city', e.target.value)}
-                                    placeholder="Nairobi"
-                                />
-                                {errors.city && <div className="tfe-form-error">{errors.city}</div>}
-                            </div>
+                        {/* Optional on purpose: a community group may hold none. */}
+                        <div>
+                            <AuthField {...field('registration_number', 'reg')} label="Registration number (optional)" placeholder="Ministry or authority reference" />
+                            <p className="tfe-auth-help">Speeds up verification. Leave blank if you have none.</p>
                         </div>
                     </>
                 )}
 
                 {step === 2 && (
                     <>
-                        <p className="tfe-form-help mb-3">
-                            The person authorised to plan and book on the institution's behalf. They are
-                            who a travel partner contacts, and who TFE reaches if there is a question or
-                            a dispute later.
+                        <p className="tfe-auth-text">
+                            The person authorised to plan and book on the institution's behalf. They are who a travel
+                            partner contacts, and who TFE reaches if there is a question or a dispute later.
                         </p>
-
-                        <div className="tfe-form-grid tfe-form-grid--2">
-                            <div className="tfe-form-field">
-                                <label className="tfe-form-label" htmlFor="ri-first">First name</label>
-                                <input
-                                    id="ri-first" type="text" className="tfe-input" autoFocus
-                                    value={data.first_name}
-                                    onChange={(e) => setData('first_name', e.target.value)}
-                                />
-                                {errors.first_name && <div className="tfe-form-error">{errors.first_name}</div>}
-                            </div>
-
-                            <div className="tfe-form-field">
-                                <label className="tfe-form-label" htmlFor="ri-last">Last name</label>
-                                <input
-                                    id="ri-last" type="text" className="tfe-input"
-                                    value={data.last_name}
-                                    onChange={(e) => setData('last_name', e.target.value)}
-                                />
-                                {errors.last_name && <div className="tfe-form-error">{errors.last_name}</div>}
-                            </div>
-
-                            <div className="tfe-form-field">
-                                <label className="tfe-form-label" htmlFor="ri-role">Their role</label>
-                                <input
-                                    id="ri-role" type="text" className="tfe-input"
-                                    value={data.official_role}
-                                    onChange={(e) => setData('official_role', e.target.value)}
-                                    placeholder="Deputy Head, Games"
-                                />
-                                {errors.official_role && <div className="tfe-form-error">{errors.official_role}</div>}
-                            </div>
-
-                            <div className="tfe-form-field">
-                                <label className="tfe-form-label" htmlFor="ri-phone">
-                                    Phone <span className="text-white-50">(optional)</span>
-                                </label>
-                                <input
-                                    id="ri-phone" type="tel" className="tfe-input"
-                                    value={data.contact_phone}
-                                    onChange={(e) => setData('contact_phone', e.target.value)}
-                                    placeholder="+254 20 555 0142"
-                                />
-                                {errors.contact_phone && <div className="tfe-form-error">{errors.contact_phone}</div>}
-                            </div>
+                        <div className="grid grid-cols-2 gap-3">
+                            <AuthField {...field('first_name', 'first')} label="First name" autoFocus />
+                            <AuthField {...field('last_name', 'last')} label="Last name" />
                         </div>
+                        <AuthField {...field('official_role', 'role')} label="Their role" placeholder="Deputy Head, Games" />
+                        <AuthField {...field('contact_phone', 'phone')} label="Phone (optional)" type="tel" placeholder="+254 20 555 0142" />
                     </>
                 )}
 
                 {step === 3 && (
                     <>
-                        <div className="tfe-form-field">
-                            <label className="tfe-form-label" htmlFor="ri-email">Institution email</label>
-                            <input
-                                id="ri-email" type="email" className="tfe-input" autoFocus
-                                value={data.email}
-                                onChange={(e) => setData('email', e.target.value)}
-                                placeholder="games@school.ac.ke"
-                            />
-                            <div className="tfe-form-help">
-                                Use the institution's own address, not a personal one — it is what a
-                                partner replies to, and what identifies the account later.
-                            </div>
-                            {errors.email && <div className="tfe-form-error">{errors.email}</div>}
+                        <div>
+                            <AuthField {...field('email', 'email')} label="Institution email" type="email" placeholder="games@school.ac.ke" autoFocus />
+                            <p className="tfe-auth-help">
+                                The institution's own address, not a personal one: it is what a partner replies to.
+                            </p>
                         </div>
-
-                        <div className="tfe-form-grid tfe-form-grid--2">
-                            <div className="tfe-form-field">
-                                <label className="tfe-form-label" htmlFor="ri-pass">Password</label>
-                                <input
-                                    id="ri-pass" type="password" className="tfe-input"
-                                    value={data.password}
-                                    onChange={(e) => setData('password', e.target.value)}
-                                />
-                                {errors.password && <div className="tfe-form-error">{errors.password}</div>}
-                            </div>
-
-                            <div className="tfe-form-field">
-                                <label className="tfe-form-label" htmlFor="ri-pass2">Confirm password</label>
-                                <input
-                                    id="ri-pass2" type="password" className="tfe-input"
-                                    value={data.password_confirmation}
-                                    onChange={(e) => setData('password_confirmation', e.target.value)}
-                                />
-                            </div>
+                        <div className="grid grid-cols-2 gap-3">
+                            <AuthField {...field('password', 'pass')} label="Password" type="password" autoComplete="new-password" />
+                            <AuthField {...field('password_confirmation', 'pass2')} label="Confirm password" type="password" autoComplete="new-password" />
                         </div>
-
-                        <div className="d-flex flex-column gap-3 mt-3">
-                            <label className="tfe-check">
-                                <input
-                                    type="checkbox"
-                                    checked={data.authority_confirmed}
-                                    onChange={(e) => setData('authority_confirmed', e.target.checked)}
-                                />
-                                <span>
-                                    <strong>I am authorised to act for this institution</strong>
-                                    <small className="text-white-50">
-                                        Group requests made from this account are made on the institution's
-                                        behalf. TFE verifies institutions before a group trip is confirmed.
-                                    </small>
-                                </span>
-                            </label>
-                            {errors.authority_confirmed && <div className="tfe-form-error">{errors.authority_confirmed}</div>}
-
-                            <label className="tfe-check">
-                                <input
-                                    type="checkbox"
-                                    checked={data.terms_agreed}
-                                    onChange={(e) => setData('terms_agreed', e.target.checked)}
-                                />
-                                <span>I agree to the platform's <button type="button" className="tfe-auth__inline-link" onClick={() => setLegalDoc('terms')}>terms and conditions</button>.</span>
-                            </label>
-                            {errors.terms_agreed && <div className="tfe-form-error">{errors.terms_agreed}</div>}
-
-                            <label className="tfe-check">
-                                <input
-                                    type="checkbox"
-                                    checked={data.privacy_consent}
-                                    onChange={(e) => setData('privacy_consent', e.target.checked)}
-                                />
-                                <span>I have read the <button type="button" className="tfe-auth__inline-link" onClick={() => setLegalDoc('privacy')}>privacy policy</button>.</span>
-                            </label>
-                            {errors.privacy_consent && <div className="tfe-form-error">{errors.privacy_consent}</div>}
-                        </div>
+                        <AuthCheck id="ri-authority" checked={data.authority_confirmed} onChange={(on) => setData('authority_confirmed', on)} error={errors.authority_confirmed}>
+                            <strong>I am authorised to act for this institution.</strong>{' '}
+                            Group requests from this account are made on its behalf, and TFE verifies it before a group trip is confirmed.
+                        </AuthCheck>
+                        <AgreeToTerms id="ri-terms" checked={data.terms_agreed} error={errors.terms_agreed || errors.privacy_consent}
+                            onChange={(on) => setData((d) => ({ ...d, terms_agreed: on, privacy_consent: on }))} />
                     </>
                 )}
 
-                <div className="d-flex justify-content-between align-items-center gap-2 mt-4">
-                    {step > 1 ? (
-                        <button type="button" className="tfe-btn" onClick={() => setStep(step - 1)}>
-                            Back
-                        </button>
-                    ) : (
-                        <Link href={route('register')} className="tfe-btn">
-                            Individual instead
-                        </Link>
-                    )}
-
-                    {/* Distinct keys: one shared <button> would flip to
-                        "submit" mid-click and send the form a step early
-                        (the bug Register.jsx already fixed this way). */}
-                    {step < STEPS.length ? (
-                        <button
-                            key="continue"
-                            type="button"
-                            className="tfe-btn tfe-btn--filled"
-                            disabled={step === 1 ? !institutionReady : !officialReady}
-                            onClick={() => setStep(step + 1)}
-                        >
-                            Continue
-                        </button>
-                    ) : (
-                        <button
-                            key="submit"
-                            type="submit"
-                            className="tfe-btn tfe-btn--filled"
-                            disabled={processing || !accountReady}
-                        >
-                            {processing ? 'Creating…' : 'Create institution account'}
-                        </button>
-                    )}
-                </div>
+                <StepButtons>
+                    {step > 1 && <button type="button" className="tfe-auth-button" onClick={() => goTo(step - 1)}>Back</button>}
+                    <AuthSubmit loading={processing} disabled={processing || !ready}>
+                        {step < STEPS.length ? 'Continue' : processing ? 'Creating…' : 'Create institution account'}
+                    </AuthSubmit>
+                </StepButtons>
             </form>
-
-            <LegalDialog doc={legalDoc} onChange={setLegalDoc} />
-
-            <p className="tfe-form-help text-center mt-4 mb-0">
-                Already registered? <Link href={route('login')} className="text-white">Sign in</Link>
-            </p>
         </AuthLayout>
     );
 }

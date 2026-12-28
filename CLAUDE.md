@@ -22,9 +22,9 @@ model in Sprint 1 — tournaments live in `config/tournaments.php` (`wc_2026`,
 The other OKJTech products (Naoa, Najenga, TenaFi) share a kit: `@okjt/ui`,
 `@okjt/site`, `@okjt/dashboard` and `okjt/laravel-kit`, in `packages/` of
 Juniortambo2628/OKJT. TFE is built from it: every
-dashboard page (**The dashboards are on the OKJT kit**) and every public page
-except sign-in and sign-up (**Public pages on the OKJT site kit**). What is
-left: `docs/proposals/okjt-kit-migration.md`.
+dashboard page (**The dashboards are on the OKJT kit**), every public page
+(**Public pages on the OKJT site kit**) and every sign-in page (**Sign-in pages
+on the kit**). What is left: `docs/proposals/okjt-kit-migration.md`.
 
 - **TFE gives to the kit.** Much of what the kit is gaining was built here first
   (`TfeModal`, `TabBar`, `StepFlow`, undo instead of "are you sure?",
@@ -1233,11 +1233,6 @@ tab rail implies you may jump, and that wizard will not let you.
 - Step counts other than four are fine — the sponsor pipeline is three, and
   the financing wizard is two or three depending on whether more than one
   finance partner is public.
-- `register-dark.css`'s `.progress-steps` / `.progress-bar` / `.progress-fill`
-  are **gone**. Note `.progress-steps .step.completed` was styled but never
-  applied — Register only ever set `active`, and `currentStep >= 1` is always
-  true, so step 1 read as active from the start and nothing distinguished a
-  finished step from the current one. StepFlow draws all three states.
 
 **The partner hub's steps come from the server.**
 `PartnerHubController::stepsFor($partnerType)` returns the pipeline that
@@ -2398,7 +2393,8 @@ every action on the floating toolbar, including the picked row's.
 ### Public pages on the OKJT site kit (Dec 2026)
 
 Every public page is on `@okjt/site`, laid out as Mkreativity's landing pages
-(the owner's choice). Sign-in and sign-up pages still use the landing template.
+(the owner's choice). Only the simulated bank (`Pages/SandboxBank`) still loads the
+landing template.
 
 - **Home and the three "For…" pages** are built from the kit's studio scenes
   (`StudioHero`, `StackCards`, `FlyThrough`, `CardDeck`, `CardRail`) straight
@@ -2429,6 +2425,26 @@ Every public page is on `@okjt/site`, laid out as Mkreativity's landing pages
 - **Check a phone with `isMobile`.** A plain 390px window hides an overflow
   that makes a real phone lay the page out wider; `a11y.spec.js` measures
   against the screen.
+
+### Sign-in pages on the kit (Dec 2026)
+
+All nine `Pages/Auth/*` are drawn by `Layouts/AuthLayout`, which is the kit's
+`AuthLayout` (from `@okjt/dashboard`) with TFE's logo and photo.
+
+- **Login, ForgotPassword and ResetPassword are the kit's whole pages**, inside
+  `<KitAuth>` with `layout={authLayout({ head, showcase })}`. Create that layout
+  outside the component: a new one each render loses what was typed.
+- **`lib/authApi` answers the kit's calls with Inertia visits** to TFE's own
+  routes, so two-factor, login history and `intended()` stay the server's. A new
+  kit call needs its route in `ROUTES` there.
+- **The others use the kit's fields** (`AuthField`, `AuthSubmit`, `AuthError`,
+  `TwoFactorForm`, `GoogleButton`) and `Components/Auth` for what it has not got.
+- **A sign-up in steps has ONE submit button**; `submit` moves on until the last
+  step. That makes Enter work and nothing can send the form early.
+- **The team is `Components/Common/TeamField`** here and on the fan profile.
+- Colours are the kit's variables, set on `.auth-page` in `auth.css`.
+  `scope-bootstrap.mjs` keeps Bootstrap off `.auth-page`.
+- `tests/e2e/auth.spec.js` covers refused answers and the school sign-up.
 
 `RecordsPage` drops a table's last columns when the card is narrow
 (`lib/fitColumns`): at 1280px the fixed columns left the name three letters.

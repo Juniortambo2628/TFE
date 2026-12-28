@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\InstitutionProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 /** Each page starts with its own stylesheet set (Dec 2026). */
@@ -16,9 +17,11 @@ class ShellStylesTest extends TestCase
 
     private const UTILITIES = '/ href="[^"]*bootstrap-utilities\.css(\?v=\d+)?"/';
 
-    public function test_a_public_page_loads_the_landing_styles_only(): void
+    /** The simulated bank is meant to look like somewhere else: the last page not on the kit. */
+    public function test_a_page_off_the_kit_loads_the_landing_styles_only(): void
     {
-        $html = $this->get('/login')->assertOk()->getContent();
+        $this->actingAs(User::factory()->create());
+        $html = $this->get(URL::signedRoute('sandbox-bank.onboard', ['name' => 'Fan']))->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression(self::LANDING, $html);
         $this->assertDoesNotMatchRegularExpression(self::UTILITIES, $html);
@@ -26,7 +29,7 @@ class ShellStylesTest extends TestCase
 
     public function test_a_page_on_the_site_kit_keeps_the_landing_styles_off(): void
     {
-        foreach (['/', '/about', '/partners', '/for-fans'] as $path) {
+        foreach (['/', '/about', '/partners', '/for-fans', '/login', '/register', '/register/institution', '/forgot-password'] as $path) {
             $html = $this->get($path)->assertOk()->getContent();
 
             $this->assertDoesNotMatchRegularExpression(self::LANDING, $html, $path);

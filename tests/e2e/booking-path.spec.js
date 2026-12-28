@@ -35,6 +35,8 @@ test('planner to paid booking works on a phone', async ({ page }, testInfo) => {
     // Register: the fields are on the page, and Next stays on screen.
     await page.waitForURL(/register/);
     await expect(page.locator('form input[type=text]').first()).toBeVisible();
+    // Once the card has slid in.
+    await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector('.auth-page > div')).opacity)).toBe('1');
     await onScreen(page.getByRole('button', { name: /Next/ }));
     const txt = page.locator('form input[type=text]');
     await txt.nth(0).fill('Wanjiru');

@@ -1,5 +1,12 @@
 import { Link, useForm } from '@inertiajs/react';
+import { AuthError, AuthSubmit } from '@okjt/dashboard';
+import { AuthNote } from '@/Components/Auth/AuthPieces';
 import AuthLayout from '@/Layouts/AuthLayout';
+
+const SHOWCASE = {
+    headline: 'One last step.',
+    line: 'Verify your email to unlock your full matchday experience.',
+};
 
 export default function VerifyEmail({ status, tripSaved = false }) {
     const { post, processing } = useForm({});
@@ -14,43 +21,21 @@ export default function VerifyEmail({ status, tripSaved = false }) {
             head="Email Verification"
             title="Verify your email"
             subtitle="Thanks for signing up! Please confirm your email by clicking the link we just sent you. Didn't get it? We'll happily send another."
-            backHref={route('login')}
-            backLabel="Back to Login"
-            backIcon="fas fa-arrow-left"
-            heroHeadline="One last step."
-            heroTagline="Verify your email to unlock your full matchday experience."
+            showcase={SHOWCASE}
+            footer={<Link href={route('logout')} method="post" as="button" className="tfe-auth-link">Log out</Link>}
         >
             {status === 'verification-link-sent' && (
-                <div className="tfe-auth__status">
-                    A new verification link has been sent to the email address you provided during registration.
-                </div>
+                <p className="tfe-auth-note" role="status">A new verification link has been sent to the email address you signed up with.</p>
             )}
-
-            {status === 'verification-link-failed' && (
-                <div className="tfe-auth__error" role="alert">
-                    We couldn't send the email just now. Please try again in a few minutes —
-                    if it keeps happening, contact us and we'll verify your account for you.
-                </div>
-            )}
-
-            {tripSaved && (
-                <div className="tfe-auth__alt mb-3">
-                    <i className="fas fa-receipt me-2" aria-hidden="true"></i>
-                    Your trip is saved. The link in the email brings you straight back to it.
-                </div>
-            )}
+            <AuthError>
+                {status === 'verification-link-failed'
+                    && "We couldn't send the email just now. Please try again in a few minutes — if it keeps happening, contact us and we'll verify your account for you."}
+            </AuthError>
+            {tripSaved && <AuthNote icon="fas fa-receipt">Your trip is saved. The link in the email brings you straight back to it.</AuthNote>}
 
             <form onSubmit={submit}>
-                <button type="submit" className="tfe-auth__submit" disabled={processing}>
-                    <i className="fas fa-paper-plane"></i> Resend Verification Email
-                </button>
+                <AuthSubmit loading={processing}>Resend verification email</AuthSubmit>
             </form>
-
-            <div className="tfe-auth__alt">
-                <Link href={route('logout')} method="post" as="button" className="tfe-auth__link">
-                    Log Out
-                </Link>
-            </div>
         </AuthLayout>
     );
 }

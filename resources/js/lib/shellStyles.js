@@ -16,7 +16,7 @@ export const DASHBOARD_FOLDERS = ['Fan', 'Admin', 'Partner', 'Institution'];
  * dashboards' set too: the landing template restyles headings, links and
  * sections, which the kit draws itself. Mirrors app.blade.php.
  */
-export const SITE_KIT_PAGES = ['Home', 'Walkthrough', 'Sections/About', 'Sections/Features', 'Sections/Services', 'Sections/News', 'Sections/Contact', 'PartnersIndex', 'PartnerHub', 'Tournaments/Show', 'Listings/Show', 'Learn/Index', 'Learn/Show', 'Community/Tribes', 'Community/TribeShow'];
+export const SITE_KIT_PAGES = ['Home', 'Walkthrough', 'Sections/About', 'Sections/Features', 'Sections/Services', 'Sections/News', 'Sections/Contact', 'PartnersIndex', 'PartnerHub', 'Tournaments/Show', 'Listings/Show', 'Learn/Index', 'Learn/Show', 'Community/Tribes', 'Community/TribeShow', 'Auth/Login', 'Auth/Register', 'Auth/RegisterInstitution', 'Auth/CompleteProfile', 'Auth/ForgotPassword', 'Auth/ResetPassword', 'Auth/VerifyEmail', 'Auth/ConfirmPassword', 'Auth/TwoFactorChallenge'];
 
 export function shellFor(component) {
     const name = String(component || '');

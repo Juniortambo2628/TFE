@@ -9,9 +9,8 @@ import { FieldGrid, SaveBar } from '@/Components/Common/FormFields';
 import IdentityPreview from '@/Components/Common/IdentityPreview';
 import PushAlertsCard from '@/Components/Common/PushAlertsCard';
 import TeamAvatar from '@/Components/Common/TeamAvatar';
-import TeamPickerDialog from '@/Components/Common/TeamPickerDialog';
+import TeamField from '@/Components/Common/TeamField';
 import TextAlertsCard from '@/Components/Fan/TextAlertsCard';
-import { useTournament } from '@/Context/TournamentContext';
 import { useTournamentTeams } from '@/Hooks/useTournamentTeams';
 import { MEDIA_ACCEPT } from '@/lib/media';
 import '../../../css/fan/profile.css';
@@ -30,14 +29,10 @@ export default function Profile(props) {
     return props.isOwnProfile === false ? <TheirProfile {...props} /> : <MyProfile {...props} />;
 }
 
-/** The nations to pick from, and the flag of one. */
+/** A nation's flag, by its name. */
 function useTeams() {
-    const { assetUrl } = usePage().props;
-    const teams = [
-        ...useTournamentTeams({ assetUrl }).map((t) => ({ name: t.value, iso: t.iso || '', flag: t.flag, icon: t.flag ? null : 'fas fa-futbol' })),
-        { name: 'Other', icon: 'fas fa-globe' },
-    ];
-    return { teams, flagOf: (name) => teams.find((t) => t.name === name)?.flag || null };
+    const teams = useTournamentTeams({ assetUrl: usePage().props.assetUrl });
+    return { flagOf: (name) => teams.find((t) => t.value === name)?.flag || null };
 }
 
 // "No photo" arrives as the placeholder's address (or, on old accounts, a 3D
@@ -45,9 +40,7 @@ function useTeams() {
 const photoOf = (url) => (url && !url.endsWith('.glb') && !/avatars\/default(-avatar)?\.png/.test(url) ? url : null);
 
 function MyProfile({ profile, socialStats, userTribes = [], userPosts = [], followers = [], followingList = [], textAlerts = null }) {
-    const { tournament } = useTournament();
-    const { teams, flagOf } = useTeams();
-    const [picking, setPicking] = useState(false);
+    const { flagOf } = useTeams();
     const [photo, setPhoto] = useState(null);
     const form = useForm({
         _method: 'put',
@@ -157,7 +150,7 @@ function MyProfile({ profile, socialStats, userTribes = [], userPosts = [], foll
                         { name: 'bio', label: 'About you', type: 'textarea', rows: 4, wide: true, placeholder: 'Tell fans about your journey…' },
                     ], (
                         <>
-                            <TeamField team={data.team_support} flag={flagOf(data.team_support)} note={`${tournament?.short_name || 'Tournament'} · frames your picture`} error={errors.team_support} onOpen={() => setPicking(true)} />
+                            <TeamField value={data.team_support} onChange={(name) => setData('team_support', name)} error={errors.team_support} />
                             <p className="dash-note">You sign in as {profile.email}. That cannot be changed here.</p>
                         </>
                     )),
@@ -186,15 +179,6 @@ function MyProfile({ profile, socialStats, userTribes = [], userPosts = [], foll
                     },
                     ...community({ userTribes, userPosts, followers, followingList, flagOf, mine: true }),
                 ]}
-            />
-            <TeamPickerDialog
-                open={picking}
-                onClose={() => setPicking(false)}
-                teams={teams}
-                value={data.team_support}
-                onSelect={(name) => setData('team_support', name)}
-                title="Who do you support?"
-                tournament={tournament?.short_name || ''}
             />
             <AvatarCropper
                 open={!!photo}
@@ -252,24 +236,6 @@ function Identity({ name, team, sub, stats, portrait }) {
                 { icon: 'fas fa-comment-alt', value: counted(stats.posts, 'post') },
             ]}
         />
-    );
-}
-
-/** The team is picked in a dialog: the flag it shows is what frames the picture. */
-function TeamField({ team, flag, note, error, onOpen }) {
-    return (
-        <div className="tfe-form-field">
-            <span className="tfe-form-label" id="profile-team">Supporting team</span>
-            <button type="button" className="tfe-team-field" aria-describedby="profile-team" onClick={onOpen}>
-                <span className="tfe-team-field__flag">{flag ? <img src={flag} alt="" /> : <i className="fas fa-futbol" aria-hidden="true" />}</span>
-                <span className="tfe-team-field__body">
-                    <span className="tfe-team-field__name">{team || 'No team chosen yet'}</span>
-                    <span className="tfe-team-field__hint">{note}</span>
-                </span>
-                <span className="tfe-team-field__cta">{team ? 'Change' : 'Choose'} <i className="fas fa-chevron-right" aria-hidden="true" /></span>
-            </button>
-            {error && <p className="tfe-form-error">{error}</p>}
-        </div>
     );
 }
 

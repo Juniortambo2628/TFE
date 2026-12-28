@@ -1,674 +1,99 @@
 /*
- * Auth experience (Sprint 31) — a shared split-screen shell for every
- * public auth page (Login, Register, ForgotPassword, ResetPassword,
- * ConfirmPassword, VerifyEmail, TwoFactorChallenge).
- *
- * Everything here is scoped under `.tfe-auth` so it never leaks onto
- * dashboards the way the old per-page login-dark/register-dark body
- * rules did. Colours + spacing come from design-tokens.css; inputs
- * reuse the `.tfe-input` glass primitive from primitives.css.
- *
- * The gradient CTA (`.tfe-auth__submit`) is a deliberate, isolated
- * exception to the "no colourful buttons" rule — that rule guards the
- * monochrome dashboards; the public auth surface is allowed one fun,
- * on-brand crimson CTA.
+ * The sign-in pages, on the OKJT kit's frame (Layouts/AuthLayout). The kit
+ * draws the card, the fields and the main button; this gives them TFE's dark
+ * colours and styles the few pieces the kit has not got (Components/Auth).
  */
+html:has(.auth-page) { color-scheme: dark; background: #0b0b0d; }
 
-.tfe-auth {
-  --auth-accent-1: #b80b1e;
-  --auth-accent-2: #ef4050;
-  --auth-radius: 20px;
-
-  position: fixed;
-  inset: 0;
-  background:
-    radial-gradient(120% 120% at 15% 0%, rgba(184, 11, 30, 0.12), transparent 45%),
-    var(--dash-bg, #070606);
-  color: #fff;
-  overflow: hidden;
-  /* Match the rest of the app (Tailwind font-sans / --font-display) instead
-     of forcing Inter, which wasn't loaded and fell back to the system font
-     — the source of the auth pages looking off-theme. */
-  font-family: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+.auth-page {
+    --color-paper: #131316;
+    --color-surface: #1b1b1f;
+    --color-line: #34343a;
+    --color-muted: #a3a3a9;
+    --color-accent: #ff4b52;
+    --color-tone-50: rgb(255 255 255 / 0.06);
+    --color-tone-200: #34343a;
+    --okjt-shadow: #000;
+    --partner-accent: #e31b23;
+    --okjt-auth-card: #131316;
+    --okjt-auth-button: #e31b23;
+    --okjt-auth-button-shadow: rgb(227 27 35 / 0.45);
+    --okjt-auth-placeholder: #8a8a91;
+    /* The kit's messages are drawn for a white card.
+       Kit candidate: AuthError and the notice take theme colours. */
+    --color-red-50: rgb(227 27 35 / 0.12);
+    --color-red-200: rgb(227 27 35 / 0.35);
+    --color-red-600: #ff8a8f;
+    --color-red-700: #ffb3b6;
+    --color-emerald-50: rgb(52 211 153 / 0.1);
+    --color-emerald-200: rgb(52 211 153 / 0.3);
+    --color-emerald-700: #6ee7b7;
 }
+.auth-page p, .auth-page ul { margin: 0; }
 
-/* The two-column shell lives in its own container so out-of-flow
-   siblings (the sonner <Toaster>, the absolute back pill) never
-   become stray grid items and skew the columns into a 2x2. */
-.tfe-auth__grid {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+/* A stacked mark: smaller than this its name cannot be read. */
+.tfe-auth-logo { height: 56px; width: auto; }
+
+/* ── The photo beside the form ─────────────────────────────────────────── */
+.tfe-auth-aside { display: none; }
+
+@media (min-width: 1024px) {
+    .tfe-auth-aside { position: relative; display: flex; align-items: flex-end; min-height: 640px; overflow: hidden; border-radius: 1.6rem; background: #0b0b0d; }
 }
-
-/* ── Left media panel ─────────────────────────────────────────────── */
-
-.tfe-auth__media {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-}
-
-.tfe-auth__media-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: scale(1.04);
-  animation: authKenburns 24s ease-in-out infinite alternate;
-}
-
-@keyframes authKenburns {
-  from { transform: scale(1.04); }
-  to { transform: scale(1.14); }
-}
-
-/* Legible gradient scrim over the photo */
-.tfe-auth__media::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(180deg, rgba(7, 6, 6, 0.35) 0%, rgba(7, 6, 6, 0.05) 35%, rgba(7, 6, 6, 0.85) 100%),
-    linear-gradient(90deg, rgba(184, 11, 30, 0.18), transparent 60%);
-  z-index: 1;
-}
-
-.tfe-auth__media-inner {
-  position: relative;
-  z-index: 2;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 40px 44px;
-}
-
-.tfe-auth__brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  color: #fff;
-  text-decoration: none;
-  width: fit-content;
-}
-
-.tfe-auth__brand img {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.55);
-  padding: 6px;
-  object-fit: contain;
-  backdrop-filter: blur(6px);
-}
-
-.tfe-auth__brand span {
-  font-weight: 700;
-  font-size: 1.05rem;
-  letter-spacing: 0.3px;
-}
-
-.tfe-auth__tagline {
-  max-width: 30ch;
-}
-
-/* Big brand mark sitting just above the headline — no background chip,
-   ~3x the old top-corner logo. */
-.tfe-auth__hero-logo {
-  display: block;
-  width: 132px;
-  height: 132px;
-  object-fit: contain;
-  margin-bottom: 16px;
-  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.55));
-}
-
-.tfe-auth__tagline .tfe-auth__headline {
-  font-size: clamp(1.8rem, 3vw, 2.6rem);
-  font-weight: 700;
-  line-height: 1.1;
-  margin: 0 0 12px;
-  color: #fff;
-  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.5);
-}
-
-.tfe-auth__tagline p {
-  margin: 0;
-  color: rgba(255, 255, 255, 0.82);
-  font-size: 1rem;
-  line-height: 1.5;
-}
-
-/* Floating glass stat chips — the "fun" touch */
-.tfe-auth__chips {
-  display: flex;
-  gap: 10px;
-  margin-top: 22px;
-  flex-wrap: wrap;
-}
-
-.tfe-auth__chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(10px);
-  font-size: 0.82rem;
-  font-weight: 600;
-}
-
-.tfe-auth__chip i {
-  color: var(--auth-accent-2);
-}
-
-/* ── Right form panel ─────────────────────────────────────────────── */
-
-.tfe-auth__panel {
-  position: relative;
-  overflow-y: auto;
-  /* Must be explicit: with overflow-y:auto the browser computes overflow-x
-     to `auto` too, so the decorative ::before glow (which bleeds past the
-     right edge) was producing a horizontal scrollbar. Clip it. */
-  overflow-x: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 48px 24px;
-}
-
-.tfe-auth__panel::before {
-  content: '';
-  position: absolute;
-  top: -20%;
-  right: -10%;
-  width: 60%;
-  height: 60%;
-  background: radial-gradient(closest-side, rgba(184, 11, 30, 0.16), transparent);
-  pointer-events: none;
-}
-
-.tfe-auth__card {
-  position: relative;
-  width: 100%;
-  max-width: 440px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: var(--auth-radius);
-  padding: 40px;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(14px);
-  animation: authFadeUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-/* Register needs a wider card for the multi-step grid */
-.tfe-auth--wide .tfe-auth__card {
-  max-width: 720px;
-}
-
-/* ── Fixed-height form card (Register) ────────────────────────────────
-   The card fits the viewport height; its head (progress) and foot
-   (Back/Next) stay pinned while the middle field area scrolls, so the
-   controls are always visible. Padding is tightened for a compact form. */
-.tfe-auth__card--fit {
-  display: flex;
-  flex-direction: column;
-  max-height: min(92vh, 900px);
-  overflow: hidden;
-  padding: 24px 30px;
-}
-
-.tfe-auth__card--fit .tfe-auth__card-brand { margin-bottom: 14px; }
-.tfe-auth__card--fit .tfe-auth__title { font-size: 1.4rem; margin-bottom: 2px; }
-.tfe-auth__card--fit .tfe-auth__subtitle { font-size: 0.85rem; margin-bottom: 14px; }
-
-.tfe-auth__form {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.tfe-auth__form-head { flex: 0 0 auto; }
-
-.tfe-auth__form-body {
-  flex: 1 1 auto;
-  overflow-y: auto;
-  min-height: 0;
-  padding: 4px 8px 8px 2px;
-  margin-right: -6px;
-}
-
-.tfe-auth__form-foot {
-  flex: 0 0 auto;
-}
-
-/* Register's step controls: Back is a .tfe-btn (a 36px pill) beside the
-   auth pages' .tfe-auth__submit (~50px, 12px corners), so the pair read as
-   two different families. Back takes the submit's shape and type — same
-   height (the row stretches both), corners, padding and size — and stays the
-   outlined secondary beside the filled primary. One explicit min-height
-   rather than align-items: stretch, which register-dark.css's
-   align-items: center outranks on load order. */
-.registration-bottom-controls .tfe-btn,
-.registration-bottom-controls .tfe-auth__submit {
-  min-height: 52px;
-}
-
-.registration-bottom-controls .tfe-btn {
-  height: auto;
-  padding: 14px 22px;
-  border-radius: 12px;
-  font-size: 0.98rem;
-  font-weight: 600;
-  justify-content: center;
-}
-
-/* Compact spacing overrides scoped to the fitted register card. */
-/* Margin only — the fit card tightens spacing, it does not restyle the
-   StepFlow primitive itself. */
-.tfe-auth__card--fit .tfe-stepflow { margin-bottom: 0.5rem !important; }
-.tfe-auth__card--fit .social-login-section { margin-bottom: 0.75rem !important; }
-.tfe-auth__card--fit .social-login-section .divider { margin: 0.85rem 0 !important; }
-.tfe-auth__card--fit .form-step h3 { margin-bottom: 1rem !important; font-size: 1rem; }
-.tfe-auth__card--fit .form-step .row { --bs-gutter-y: 0.65rem; }
-.tfe-auth__card--fit .registration-bottom-controls { margin-top: 0.85rem !important; padding-top: 0.85rem !important; }
-
-@keyframes authFadeUp {
-  from { opacity: 0; transform: translateY(18px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-/* Mobile brand — shown when the media panel collapses away */
-.tfe-auth__card-brand {
-  display: none;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 24px;
-}
-
-.tfe-auth__card-brand img {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: #000;
-  padding: 6px;
-  object-fit: contain;
-}
-
-.tfe-auth__title {
-  font-size: 1.7rem;
-  font-weight: 700;
-  margin: 0 0 6px;
-  letter-spacing: 0.2px;
-  color: #fff;
-}
-
-.tfe-auth__subtitle {
-  color: var(--text-secondary, #a0a0a0);
-  font-size: 0.95rem;
-  margin: 0 0 28px;
-  line-height: 1.5;
-}
-
-/* ── Form bits (reuse .tfe-input / .tfe-form-label) ───────────────── */
-
-.tfe-auth__field {
-  margin-bottom: 18px;
-}
-
-.tfe-auth .tfe-form-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.tfe-auth .tfe-form-label i {
-  color: var(--auth-accent-2);
-  font-size: 0.85em;
-}
-
-/* Give auth inputs a slightly taller, pill-leaning glass field */
-.tfe-auth .tfe-input,
-.tfe-auth .tfe-select,
-.tfe-auth .tfe-textarea {
-  padding: 13px 16px;
-  border-radius: 12px;
-  font-size: 0.95rem;
-}
-
-/* Password field with a show/hide toggle */
-.tfe-auth__password {
-  position: relative;
-}
-
-.tfe-auth__password .tfe-input {
-  padding-right: 46px;
-}
-
-.tfe-auth__eye {
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: transparent;
-  border: 0;
-  color: var(--text-muted, #888);
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: color 0.15s ease, background 0.15s ease;
-}
-
-.tfe-auth__eye:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.tfe-auth__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 22px;
-}
-
-.tfe-auth__remember {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--text-secondary, #a0a0a0);
-  font-size: 0.9rem;
-  cursor: pointer;
-  user-select: none;
-}
-
-.tfe-auth__remember input {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--auth-accent-1);
-}
-
-.tfe-auth__link {
-  color: var(--text-secondary, #a0a0a0);
-  text-decoration: none;
-  font-size: 0.9rem;
-  transition: color 0.15s ease;
-}
-
-.tfe-auth__link:hover {
-  color: var(--auth-accent-2);
-}
-
-/* Gradient CTA — the one fun, on-brand button */
-.tfe-auth__submit {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  width: 100%;
-  padding: 14px 22px;
-  border: 0;
-  border-radius: 12px;
-  background: linear-gradient(90deg, var(--auth-accent-1), var(--auth-accent-2));
-  background-size: 180% 100%;
-  color: #fff;
-  font-weight: 700;
-  font-size: 0.98rem;
-  cursor: pointer;
-  box-shadow: 0 10px 30px rgba(184, 11, 30, 0.32);
-  transition: transform 0.18s ease, box-shadow 0.18s ease, background-position 0.4s ease;
-}
-
-.tfe-auth__submit:hover:not(:disabled) {
-  transform: translateY(-2px);
-  background-position: 100% 0;
-  box-shadow: 0 16px 40px rgba(184, 11, 30, 0.42);
-}
-
-.tfe-auth__submit:active:not(:disabled) {
-  transform: translateY(0);
-}
-
-.tfe-auth__submit:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-/* Divider */
-.tfe-auth__divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 22px 0;
-  color: var(--text-muted, #888);
-  font-size: 0.78rem;
-  letter-spacing: 0.08em;
-}
-
-.tfe-auth__divider::before,
-.tfe-auth__divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: rgba(255, 255, 255, 0.08);
-}
-
-/* Social / secondary buttons reuse .tfe-btn from primitives.css */
-.tfe-auth__social {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-/* A link-looking button inside a sentence (the legal documents). */
-.tfe-auth__inline-link {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: #ff4b52;
-    font: inherit;
-    text-decoration: underline;
-    cursor: pointer;
-}
-
-.tfe-auth__alt {
-  text-align: center;
-  margin-top: 22px;
-  color: var(--text-secondary, #a0a0a0);
-  font-size: 0.92rem;
-}
-
-.tfe-auth__alt a {
-  color: var(--auth-accent-2);
-  text-decoration: none;
-  font-weight: 600;
-}
-
-.tfe-auth__alt a:hover {
-  text-decoration: underline;
-}
-
-.tfe-auth__status {
-  background: rgba(16, 185, 129, 0.12);
-  border: 1px solid rgba(16, 185, 129, 0.3);
-  color: #6ee7b7;
-  border-radius: 10px;
-  padding: 10px 14px;
-  font-size: 0.85rem;
-  margin-bottom: 18px;
-  text-align: center;
-}
-
-.tfe-auth__error {
-  background: rgba(239, 68, 68, 0.12);
-  border: 1px solid rgba(239, 68, 68, 0.35);
-  color: #fca5a5;
-  border-radius: 10px;
-  padding: 10px 14px;
-  font-size: 0.85rem;
-  margin-bottom: 18px;
-  text-align: center;
-}
-
-/* Back-to-home pill, floats top-left over the whole shell */
-.tfe-auth__back {
-  position: absolute;
-  top: 20px;
-  left: 20px;
-  z-index: 10;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: rgba(255, 255, 255, 0.85);
-  text-decoration: none;
-  font-size: 0.85rem;
-  backdrop-filter: blur(8px);
-  transition: transform 0.15s ease, background 0.15s ease;
-}
-
-.tfe-auth__back:hover {
-  transform: translateY(-1px);
-  background: rgba(0, 0, 0, 0.55);
-  color: #fff;
-}
-
-/* ── Responsive ───────────────────────────────────────────────────── */
-
-@media (max-width: 900px) {
-  .tfe-auth {
-    position: relative;
-    min-height: 100vh;
-    overflow: visible;
-  }
-
-  .tfe-auth__grid {
-    position: relative;
-    grid-template-columns: 1fr;
-  }
-
-  .tfe-auth__media {
-    display: none;
-  }
-
-  .tfe-auth__card-brand {
-    display: flex;
-  }
-
-  .tfe-auth__panel {
-    padding: 72px 18px 40px;
-  }
-}
-
-@media (max-width: 520px) {
-  .tfe-auth__card {
-    padding: 28px 20px;
-  }
-
-  .tfe-auth__social {
-    grid-template-columns: 1fr;
-  }
-
-  /* iOS zoom guard */
-  .tfe-auth .tfe-input,
-  .tfe-auth .tfe-select {
-    font-size: 16px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tfe-auth__media-img,
-  .tfe-auth__card,
-  .tfe-auth__submit {
-    animation: none;
-    transition: none;
-  }
-}
-
-/* Phones — the register card flows with the page (UX review, 2 Nov 2026,
- * booking-path pass). The fitted card above caps itself at 92vh and scrolls
- * only its middle, which on a 390x760 phone left the field area a few pixels
- * tall: step 1 showed the Google button and a big Next, and none of the
- * fields Next needed. The page scrolls instead, and the Back/Next row sticks
- * to the bottom of the screen so it is never out of reach. */
-@media (max-width: 767.98px) {
-  /* The panel was a scroll container (overflow-y:auto, there to clip the
-     decorative ::before glow) that grows with its content and so never
-     scrolls — and a sticky child measures against its nearest scroll
-     container, not the screen, so the Back/Next row never stuck (the
-     shell <main> trap, Sprint 56). `clip` trims the glow without making a
-     scroll container; the page itself scrolls. */
-  .tfe-auth__panel {
-    overflow: visible;
-    overflow-x: clip;
-  }
-
-  /* Anything the browser scrolls to — a tabbed-to field, the terms checkbox,
-     a field with an error — stops above the pinned Back/Next row rather
-     than underneath it. */
-  html:has(.tfe-auth__card--fit) {
-    scroll-padding-bottom: 130px;
-  }
-
-  .tfe-auth__card--fit {
-    max-height: none;
-    overflow: visible;
-  }
-
-  .tfe-auth__card--fit .tfe-auth__form-body {
-    overflow: visible;
-    margin-right: 0;
-    padding-right: 2px;
-  }
-
-  .tfe-auth__card--fit .tfe-auth__form-foot {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    margin: 0 -20px;
-    padding: 0 20px calc(12px + env(safe-area-inset-bottom, 0px));
-    /* Opaque, not rgba: inside the card's backdrop-filter a 0.97 alpha
-       still let the consent text read through the buttons. */
-    background: #0e0e10;
-    box-shadow: 0 -12px 24px rgba(0, 0, 0, 0.45);
-  }
-
-  /* One row, not register-dark.css's stacked column: stacked, Back and
-     "Complete Registration" pinned a quarter of the screen. Back keeps its
-     size, the step's main button takes the rest; on step 1 the empty
-     placeholder where Back would be takes no room. */
-  .tfe-auth__card--fit .registration-bottom-controls {
-    flex-direction: row;
-    gap: 10px;
-    margin-top: 0 !important;
-    padding-top: 12px !important;
-  }
-
-  .tfe-auth__card--fit .registration-bottom-controls > div:empty {
-    display: none;
-  }
-
-  .tfe-auth__card--fit .registration-bottom-controls .tfe-auth__submit {
-    flex: 1 1 auto;
-    min-width: 0 !important; /* beats the inline minWidth: 180px */
-    white-space: nowrap;
-  }
-
-  /* Both buttons share one size on phones too. */
-  .tfe-auth__card--fit .registration-bottom-controls .tfe-auth__submit,
-  .tfe-auth__card--fit .registration-bottom-controls .tfe-btn {
-    min-height: 48px;
-    padding: 12px 16px;
-    font-size: 0.95rem;
-  }
+.tfe-auth-aside__photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tfe-auth-aside::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgb(11 11 13 / 0.92) 8%, rgb(11 11 13 / 0.45) 45%, transparent 75%); }
+.tfe-auth-aside__words { position: relative; z-index: 1; padding: 2.5rem; color: #fff; }
+.tfe-auth-aside__headline { font-size: 2.25rem; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; max-width: 14ch; }
+.auth-page .tfe-auth-aside__line { margin-top: 0.75rem; max-width: 40ch; color: rgb(255 255 255 / 0.8); }
+.tfe-auth-aside__chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.25rem; }
+.tfe-auth-aside__chips span { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.85rem; border-radius: 999px; background: rgb(255 255 255 / 0.12); font-size: 0.8rem; font-weight: 500; }
+
+/* ── What the kit has no part for ──────────────────────────────────────── */
+.tfe-auth-link { padding: 0; border: 0; background: none; color: #fff; font-weight: 600; text-decoration: underline; text-decoration-color: rgb(255 255 255 / 0.35); text-underline-offset: 3px; cursor: pointer; }
+.tfe-auth-link:hover { color: #fff; text-decoration-color: currentColor; }
+
+/* The other button: beside, or under, the kit's red one. */
+.tfe-auth-button { display: flex; align-items: center; justify-content: center; gap: 0.6rem; width: 100%; height: 3rem; padding: 0 1.25rem; border: 1px solid var(--color-line); border-radius: 999px; background: var(--color-surface); color: #fff; font-size: 0.875rem; font-weight: 600; transition: background-color 0.15s ease; }
+.tfe-auth-button:hover { background: #26262b; }
+.tfe-auth-button:disabled { opacity: 0.6; }
+.tfe-auth-passkey { margin-bottom: 0.75rem; }
+.auth-page :is(.tfe-auth-link, .tfe-auth-button, .tfe-auth-suggest button):focus-visible { outline: 2px solid #ff4b52; outline-offset: 3px; }
+
+.auth-page .tfe-auth-select { width: 100%; height: 3rem; padding: 0 2.5rem 0 1.25rem; border: 1px solid var(--color-line); border-radius: 999px; background-color: var(--color-surface); color: #fff; font-size: 0.875rem; }
+.auth-page .tfe-auth-select:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 4px rgb(255 75 82 / 0.15); }
+.tfe-auth-select option { background: #1b1b1f; color: #fff; }
+
+.tfe-auth-check { display: flex; align-items: flex-start; gap: 0.7rem; color: var(--color-soft); font-size: 0.875rem; line-height: 1.5; cursor: pointer; }
+.tfe-auth-check input { flex: none; width: 1.15rem; height: 1.15rem; margin-top: 0.1rem; accent-color: #e31b23; }
+.tfe-auth-check strong { color: #fff; font-weight: 600; }
+
+.auth-page .tfe-auth-error { margin-top: 0.4rem; color: var(--color-red-600); font-size: 0.75rem; }
+.auth-page .tfe-auth-help { margin-top: 0.4rem; padding-left: 1.25rem; color: var(--color-muted); font-size: 0.75rem; }
+.auth-page .tfe-auth-text { color: var(--color-soft); font-size: 0.875rem; line-height: 1.6; }
+.auth-page .tfe-auth-text ul { margin-top: 0.4rem; padding-left: 1.15rem; list-style: disc; }
+.auth-page .tfe-auth-heading { margin: 0; color: #fff; font-size: 1.05rem; font-weight: 600; }
+.auth-page .tfe-auth-note { display: flex; gap: 0.7rem; margin: 0 0 1.25rem; padding: 0.85rem 1.1rem; border-radius: 1rem; background: rgb(255 255 255 / 0.06); color: var(--color-soft); font-size: 0.875rem; line-height: 1.5; }
+.tfe-auth-note i { margin-top: 0.25rem; }
+form + .tfe-auth-note { margin-top: 1.25rem; }
+
+.tfe-auth-or { display: flex; align-items: center; gap: 0.9rem; color: var(--color-faint); font-size: 0.75rem; }
+.tfe-auth-or::before, .tfe-auth-or::after { content: ''; flex: 1; height: 1px; background: var(--color-line); }
+
+.tfe-auth-suggest { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+.tfe-auth-suggest button { min-height: 28px; padding: 0.25rem 0.7rem; border: 1px solid var(--color-line); border-radius: 999px; background: transparent; color: var(--color-soft); font-size: 0.75rem; }
+.tfe-auth-suggest button:hover { background: rgb(255 255 255 / 0.08); color: #fff; }
+
+/* The form column is narrow at every width, so the steps show their short form. */
+.auth-page .tfe-stepflow :is(.tfe-stepflow__label, .tfe-stepflow__steps) { display: none; }
+.auth-page .tfe-stepflow__compact { display: inline-flex; }
+
+/* Never leave the field in use under the Back / Next row. */
+html:has(.tfe-auth-steps) { scroll-padding-bottom: 6rem; }
+
+/* Back and Next. On a phone they stay on screen while the fields scroll. */
+.tfe-auth-steps { display: flex; gap: 0.75rem; padding-top: 0.5rem; }
+.tfe-auth-steps > .tfe-auth-button { flex: 0 0 auto; width: auto; min-width: 6rem; }
+
+@media (max-width: 1023.98px) {
+    .tfe-auth-steps { position: sticky; bottom: 0; z-index: 2; margin: 0 -0.5rem; padding: 0.75rem 0.5rem calc(0.75rem + env(safe-area-inset-bottom)); background: linear-gradient(to top, #131316 75%, transparent); }
 }
