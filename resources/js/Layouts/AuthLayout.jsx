@@ -42,8 +42,7 @@ function Showcase({ headline, line, chips }) {
  *   showcase          { headline, line, chips } on the photo
  *
  * Fields and buttons are the kit's too (AuthField, AuthSubmit, AuthError);
- * what it has not got is in Components/Auth. A page drawn here is listed in
- * lib/shellStyles SITE_KIT_PAGES (and app.blade.php).
+ * what it has not got is in Components/Auth.
  */
 function Frame({ head, showcase: { headline, line, chips = CHIPS } = {}, title, children, ...props }) {
     return (

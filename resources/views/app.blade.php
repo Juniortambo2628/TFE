@@ -35,36 +35,19 @@
         <link rel="preload" href="{{ asset('assets/webfonts/fa-solid-900.woff2') }}" as="font" type="font/woff2" crossorigin>
         <link rel="stylesheet" href="{{ asset('assets/libs/font-awesome.min.css') }}">
 
-        {{-- Landing template styles bleed into dashboard pages (body
-             background, huge TFE watermark, flat hero cards) — only load
-             on public/marketing pages, not on Fan/Admin/Partner dashboards. --}}
-        {{-- Both sets are always here, in their place in the cascade; the one
-             this page does not need carries data-href, so it is not
-             downloaded. lib/shellStyles.js switches them when an Inertia
-             visit goes from one kind of page to the other. --}}
-        @php
-            $isDashboard = in_array(explode('/', $page['component'] ?? '')[0], ['Fan', 'Admin', 'Partner', 'Institution'], true)
-                // Public pages on the OKJT site kit take the same set.
-                || in_array($page['component'] ?? '', ['Home', 'Walkthrough', 'Sections/About', 'Sections/Features', 'Sections/Services', 'Sections/News', 'Sections/Contact', 'PartnersIndex', 'PartnerHub', 'Tournaments/Show', 'Listings/Show', 'Learn/Index', 'Learn/Show', 'Community/Tribes', 'Community/TribeShow', 'Auth/Login', 'Auth/Register', 'Auth/RegisterInstitution', 'Auth/CompleteProfile', 'Auth/ForgotPassword', 'Auth/ResetPassword', 'Auth/VerifyEmail', 'Auth/ConfirmPassword', 'Auth/TwoFactorChallenge'], true);
-        @endphp
-        <link rel="stylesheet" data-shell="public" {{ $isDashboard ? 'data-href' : 'href' }}="{{ asset('new-landing-template/assets/css/styles.css') }}">
-
-        {{-- Sprint 32 — Bootstrap utilities + grid on dashboards.
-             The dashboard JSX is peppered with `d-flex`, `flex-column`,
-             `justify-content-*`, `align-items-*`, `p-*`, `gap-*`, `row g-*`
-             and `col-md-*` classes that were no-ops on Fan/Admin/Partner
-             surfaces because the full landing stylesheet is gated above.
-             We deliberately load only the utilities + grid modules so we
-             get layout classes without pulling in Bootstrap's reset,
-             typography, or component styles — those clobber the fan
-             design tokens (learned the hard way in Sprint 11). --}}
-        <link rel="stylesheet" data-shell="dashboard" {{ $isDashboard ? 'href' : 'data-href' }}="{{ asset('new-landing-template/assets/css/bootstrap-utilities.css') }}?v={{ filemtime(public_path('new-landing-template/assets/css/bootstrap-utilities.css')) }}">
-        <link rel="stylesheet" data-shell="dashboard" {{ $isDashboard ? 'href' : 'data-href' }}="{{ asset('new-landing-template/assets/css/bootstrap-grid.css') }}?v={{ filemtime(public_path('new-landing-template/assets/css/bootstrap-grid.css')) }}">
+        {{-- Bootstrap's utilities and grid only (`d-flex`, `gap-*`, `row`,
+             `col-md-*`…), for the markup that uses them: never its reset or
+             component styles, which fight the design tokens. Every page takes
+             the same set. Here, before Vite's styles, is their place in the
+             cascade. scripts/scope-bootstrap.mjs keeps them off the OKJT kit. --}}
+        @foreach (['utilities', 'grid'] as $sheet)
+            <link rel="stylesheet" href="{{ asset("assets/bootstrap/bootstrap-{$sheet}.css") }}?v={{ filemtime(public_path("assets/bootstrap/bootstrap-{$sheet}.css")) }}">
+        @endforeach
         {{-- Bootstrap's `.border` is `!important` and paints #dee2e6, so
-             a Tailwind `border border-white/10` on a dashboard came out
-             as a light-grey outline on the dark canvas. Point its colour
-             at the theme hairline instead. --}}
-        <style data-shell="dashboard" @unless ($isDashboard) media="not all" @endunless>:root { --bs-border-color: var(--border-divider, rgba(255, 255, 255, 0.1)); --bs-border-color-translucent: var(--border-divider, rgba(255, 255, 255, 0.1)); }</style>
+             a Tailwind `border border-white/10` came out as a light-grey
+             outline on the dark canvas. Point its colour at the theme
+             hairline instead. --}}
+        <style>:root { --bs-border-color: var(--border-divider, rgba(255, 255, 255, 0.1)); --bs-border-color-translucent: var(--border-divider, rgba(255, 255, 255, 0.1)); }</style>
 
         <!-- Scripts -->
         @routes

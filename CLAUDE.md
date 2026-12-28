@@ -164,10 +164,10 @@ Details are in **The dashboards are on the OKJT kit** below; in short:
   `tests/JS/dashboardPages.test.mjs` (every page uses the layout and none
   leaves the panel or card out) and the measured check in
   `tests/e2e/a11y.spec.js` (every page, desktop and phone).
-- The landing template stylesheet only loads on public pages. Both sheet sets
-  are in `<head>` with `data-shell`, and `lib/shellStyles.js` switches them:
-  never load one behind an `@if` on the page, since the blade runs once and an
-  Inertia visit keeps the first page's `<head>`.
+- **Every page takes the same stylesheets** (Dec 2026): Bootstrap's utilities
+  and grid (`public/assets/bootstrap/`), then Vite's. The landing template is
+  gone. Never load a sheet behind an `@if` on the page: the blade runs once and
+  an Inertia visit keeps the first page's `<head>`. Guarded by `PageStylesTest`.
 - **No inline styles** on shared components. Colour lives in CSS variables
   scoped by `data-role` or `--partner-accent`.
 
@@ -2184,8 +2184,8 @@ into `.tfe-input` rendered as a white box on the dark canvas. Adding
 `resources/css/form-baseline.css` (imported from `app.css` between the tokens
 and the primitives) is now the platform default for every form control. It is
 deliberately kept at **element specificity (0,0,1)**, so it is a floor and
-never a ceiling — `.tfe-input` (0,1,1), `.admin-form-input` (0,1,0), the
-landing template's own field classes and any Tailwind utility all still win.
+never a ceiling — `.tfe-input` (0,1,1), `.admin-form-input` (0,1,0) and
+any Tailwind utility all still win.
 
 **Do not raise the specificity in that file and do not reach for `!important`.**
 If a field needs a different look, give it a class. There is an escape hatch
@@ -2393,8 +2393,8 @@ every action on the floating toolbar, including the picked row's.
 ### Public pages on the OKJT site kit (Dec 2026)
 
 Every public page is on `@okjt/site`, laid out as Mkreativity's landing pages
-(the owner's choice). Only the simulated bank (`Pages/SandboxBank`) still loads the
-landing template.
+(the owner's choice). Only the simulated bank (`Pages/SandboxBank`) is not on the kit,
+on purpose: it stands for a bank's own site.
 
 - **Home and the three "For…" pages** are built from the kit's studio scenes
   (`StudioHero`, `StackCards`, `FlyThrough`, `CardDeck`, `CardRail`) straight
@@ -2406,9 +2406,8 @@ landing template.
 - **`SiteFrame`** is the kit's header, footer and head tags plus TFE's planner,
   tab bar, install prompt, cookie notice, Back and signed-in cluster. Never
   use `SiteLayout` alone.
-- **A new page goes in `SITE_KIT_PAGES`** (`lib/shellStyles.js`) AND
-  `app.blade.php`, so it takes the dashboards' stylesheets and not the landing
-  template's. `ShellStylesTest` and `siteKit.test.mjs` guard it.
+- `siteKit.test.mjs` fails on a public page that is not on `SiteFrame`,
+  `PublicPage` or `AuthLayout`.
 - **Give the kit PATHS**: `actionPath()` (`lib/siteKit`) turns a config action
   into one. A link to `/?plan=1` opens the planner in place; `plannerPath()`
   starts it on a stadium or tournament.
@@ -2631,8 +2630,8 @@ tests/
 
 - Never inline the accent colour into JSX on a shared component — put it on
   `data-role` or `--partner-accent` and let the CSS handle it.
-- Never load `new-landing-template/assets/css/styles.css` on a dashboard —
-  it clobbers header + body backgrounds.
+- Never load Bootstrap's reset or component styles, or a bought template's
+  stylesheet: they fight the kit and the tokens on every page.
 - Never call `Listing::factory()` before `HasFactory` sees a
   `Database\Factories\ListingFactory` class — the file was renamed for a
   reason.
@@ -2681,8 +2680,8 @@ tests/
   every component class still wins. Give the field a class instead (Sprint 48).
 - Never use a Bootstrap **component** class (`badge bg-*`, `btn btn-*`,
   `spinner-border`, `border-secondary`) on a dashboard surface. Dashboards load
-  `bootstrap-utilities.css` + `bootstrap-grid.css` only (the blade gate in
-  `app.blade.php`, Sprint 32), so layout utilities — `d-flex`, `gap-*`, `p-*`,
+  `bootstrap-utilities.css` + `bootstrap-grid.css` only (`app.blade.php`,
+  Sprint 32), so layout utilities — `d-flex`, `gap-*`, `p-*`,
   `row`, `col-md-*` — DO resolve, but component styles do not and the element
   renders unstyled. That is the bare "#1" on the Predict leaderboard and the
   colour-bar tournament pill (Sprint 48), and the invisible passkey spinner on
@@ -2690,7 +2689,7 @@ tests/
 - Never colour a border with a Tailwind utility on a dashboard
   (`border border-white/10`, `border-transparent`, `border-red-500`).
   `bootstrap-utilities.css` owns `.border` there and sets it `!important`,
-  so the Tailwind colour never applies. Until the blade gate pointed
+  so the Tailwind colour never applies. Until `app.blade.php` pointed
   `--bs-border-color` at `--border-divider`, every one rendered as a
   light-grey #dee2e6 outline (the Share dialog, Wallet, Savings Goals).
   The floor is a hairline now, but a selected or hover colour still loses —

@@ -1735,8 +1735,8 @@ label.tfe-modal-row__title { cursor: pointer; }
    The standings row used by Fan/PredictWin, and the rank chip inside it.
 
    These replace a raw Bootstrap `badge bg-warning text-dark` / `bg-secondary`
-   pair. Bootstrap's badge utilities are not loaded on the dashboards (the
-   landing template stylesheet is gated to public pages), so that markup
+   pair. Bootstrap's component styles are not loaded (only its utilities and
+   grid are), so that markup
    rendered as a bare number with no chip around it — visibly not part of
    the system.
 
@@ -2131,9 +2131,8 @@ label.tfe-modal-row__title { cursor: pointer; }
    carries its own appearance wherever it is mounted. */
 
 /* Multi-column field rows (Sprint 56). Dashboard forms were laying these out
-   with Bootstrap's `row g-3` / `col-md-*`, which the dashboards are not
-   supposed to reach for — the landing stylesheet is gated to public pages, so
-   a Bootstrap class is a coin toss on a dashboard. Columns collapse to one
+   with Bootstrap's `row g-3` / `col-md-*`, a second layout
+   system with its own breakpoints and gutters. Columns collapse to one
    below 768px. */
 .tfe-form-grid {
     display: grid;

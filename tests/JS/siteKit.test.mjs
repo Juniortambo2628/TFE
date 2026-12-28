@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { PLANNER_PATH, actionPath, isPlannerLink, plannerDetail, plannerPath, toStat } from '../../resources/js/lib/siteKit.js';
-import { SITE_KIT_PAGES, shellFor } from '../../resources/js/lib/shellStyles.js';
 
 const ORIGIN = 'https://tfe.test';
 
@@ -34,10 +33,15 @@ test('a number counts up and keeps its unit; words stay as they are', () => {
     assert.deepEqual(toStat({ value: 'Free', label: 'x' }), { value: 'Free', label: 'x' });
 });
 
-test('a page on the site kit is drawn by the kit’s frames and keeps the landing styles off', () => {
-    assert.ok(SITE_KIT_PAGES.length > 0);
-    for (const name of SITE_KIT_PAGES) {
-        assert.equal(shellFor(name), 'dashboard');
-        assert.match(readFileSync(`resources/js/Pages/${name}.jsx`, 'utf8'), /@\/Layouts\/(SiteFrame|PublicPage|AuthLayout)'/, name);
+// Dashboards have their own check (dashboardPages.test.mjs); the simulated bank
+// is meant to look like somewhere else.
+const OFF_THE_SITE = ['Fan', 'Admin', 'Partner', 'Institution', 'SandboxBank'];
+
+test('every public page is drawn by one of the kit’s frames', () => {
+    const pages = readdirSync('resources/js/Pages', { recursive: true })
+        .filter((file) => file.endsWith('.jsx') && !OFF_THE_SITE.includes(file.split('/')[0]));
+    assert.ok(pages.length > 20);
+    for (const file of pages) {
+        assert.match(readFileSync(`resources/js/Pages/${file}`, 'utf8'), /@\/Layouts\/(SiteFrame|PublicPage|AuthLayout)'/, file);
     }
 });
