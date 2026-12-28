@@ -400,18 +400,25 @@ router waits.
 | Bell and account menu | TFE's own inside the kit header; the kit's once its data can come from TFE's notifications |
 | Who is online, comments, Share, version history | need `okjt/laravel-kit`'s collaboration routes and tables on TFE's server (migrations 1 to 3). A step of its own after the admin pages |
 
-### Public pages: not on the kit yet
+### Public pages: the walkthroughs are the sample
 
-They take one helper from `@okjt/ui` (`installChunkReload`) and nothing from
-`@okjt/site`, so no site-kit update reaches them. 15 pages (Home, Walkthrough,
-Partners and hub, five section pages, Tribes, Learn, Listing, Tournament) and
-nine sign-in pages are TFE's own. Phase 5 waited for the kit's editable
-content; laravel-kit now has it (page copy, photos, FAQs), so it can start.
+`/for-fans`, `/for-partners` and `/for-schools` are on `@okjt/site` (Dec 2026):
+the kit's header, footer, hero, steps bar, chapters and closing, with TFE's
+copy (`LandingContent`, so the CMS still edits it) and colours. The frame is
+`Layouts/SiteFrame`, ready for the other pages. The rest wait for the owner's
+approval of the sample: Home, Partners and hub, five section pages, Tribes,
+Learn, Listing, Tournament, and nine sign-in pages.
+
+Kit candidates found on the way: places for a project's own pieces at both
+ends of the header (`themeToggle` is the only one, and is drawn twice); a way
+to open the phone menu from a tab bar; a phone frame that does not take the
+text colour (white on a dark site); a table that drops columns before it
+squeezes the record's name (`lib/fitColumns`).
 
 | Step | What | Kit parts |
 |---|---|---|
-| A | Frame: header, footer, search, theme | `SiteProvider`, `SiteLayout`, `SiteNav`, `SiteFooter`, `SiteSearch`, `Seo` |
-| B | Sections on Home and the walkthroughs | `StudioHero`, `Journey`, `FeatureExplorer`, `FaqSection`, `SectionNav`, `ShowcaseCarousel` |
+| A (done) | Frame: header, footer, search, theme | `SiteProvider`, `SiteLayout`, `SiteNav`, `SiteFooter`, `SiteSearch`, `Seo` |
+| B (walkthroughs done) | Sections on Home and the walkthroughs | `StudioHero`, `Journey`, `FeatureExplorer`, `FaqSection`, `SectionNav`, `ShowcaseCarousel` |
 | C | The other public pages | `PhotoHero`, `ImageCard`, `ContactForm`, `DetailDialog` |
 | D | Sign-in pages | the kit's sign-in frame |
 

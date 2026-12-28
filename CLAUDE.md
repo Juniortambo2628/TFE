@@ -2446,6 +2446,27 @@ every action on the floating toolbar, including the picked row's.
 - The dashboard tone ramp's text steps (`tone-400` up) are at least 58%
   white: the kit draws hints in `tone-400`, and axe fails anything fainter.
 
+### Public pages on the OKJT site kit (Dec 2026)
+
+The three walkthroughs (`Pages/Walkthrough.jsx`) are the sample; the other
+public pages still use `SectionPageShell` / `V2PageShell`. A page on the kit:
+
+- Wraps itself in **`Layouts/SiteFrame`** (`title`, `description`, `closing`):
+  the kit's header, footer and head tags, plus TFE's planner, tab bar, install
+  prompt, cookie notice, Back and signed-in cluster. Never `SiteLayout` alone.
+- Is listed in **`SITE_KIT_PAGES`** (`lib/shellStyles.js`) AND
+  `app.blade.php`, so it takes the dashboards' stylesheets and not the landing
+  template's. `ShellStylesTest` and `siteKit.test.mjs` guard it.
+- Gives the kit PATHS: `actionPath()` (`lib/siteKit`) turns a config action
+  into one. A link to `/?plan=1` opens the planner in place.
+- Takes its colours from `okjt.config.js` `theme.colors` (dark). `accent` and
+  `muted` are also shadcn's names, so theirs are in `site-kit.css`.
+- `PublicMounts` holds what every public page mounts once; both frames use it.
+- Never wrap the kit's `SectionNav` in a div: it only sticks inside its parent.
+
+`RecordsPage` drops a table's last columns when the card is narrow
+(`lib/fitColumns`): at 1280px the fixed columns left the name three letters.
+
 ## Public section pages + heroes (post-Sprint 30)
 
 The landing page was split to stay light. `About`, `Features`, `Services`,

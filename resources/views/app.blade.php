@@ -43,7 +43,9 @@
              downloaded. lib/shellStyles.js switches them when an Inertia
              visit goes from one kind of page to the other. --}}
         @php
-            $isDashboard = in_array(explode('/', $page['component'] ?? '')[0], ['Fan', 'Admin', 'Partner', 'Institution'], true);
+            $isDashboard = in_array(explode('/', $page['component'] ?? '')[0], ['Fan', 'Admin', 'Partner', 'Institution'], true)
+                // Public pages on the OKJT site kit take the same set.
+                || in_array($page['component'] ?? '', ['Walkthrough'], true);
         @endphp
         <link rel="stylesheet" data-shell="public" {{ $isDashboard ? 'data-href' : 'href' }}="{{ asset('new-landing-template/assets/css/styles.css') }}">
 

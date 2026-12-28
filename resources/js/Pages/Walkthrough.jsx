@@ -1,84 +1,78 @@
-import React, { useMemo } from 'react';
-import { Head, usePage } from '@inertiajs/react';
-import SectionPageShell from '@/Components/Landing/SectionPageShell';
-import SectionNav from '@/Components/Landing/V2/SectionNav';
-import ClosingCta from '@/Components/Landing/V2/ClosingCta';
-import { assetPath } from '@/lib/assets';
-import '../../css/landing-v2.css';
+import React, { useMemo, useSyncExternalStore } from 'react';
+import { usePage } from '@inertiajs/react';
+import { Container, ImageCard, JourneyChapter, JourneyGlance, PhotoHero, PillLink, SectionHeading, SectionNav } from '@okjt/site';
+import SiteFrame from '@/Layouts/SiteFrame';
+import BackNav from '@/Components/Common/BackNav';
+import { actionPath, toChapter } from '@/lib/siteKit';
+
+const NARROW = '(max-width: 639.98px)';
+const onNarrow = (changed) => {
+    const query = window.matchMedia(NARROW);
+    query.addEventListener('change', changed);
+    return () => query.removeEventListener('change', changed);
+};
+
+const routePath = (name) => route(name, undefined, false);
 
 /**
- * /for-fans, /for-partners, /for-schools (UX review, 2 Nov 2026, plan C3):
- * how one audience uses TFE, step by step, before they sign up — Najenga's
- * Journey shape. Each chapter is a step with the real screen that does it;
- * the page ends in that audience's own call to action.
+ * /for-fans, /for-partners, /for-schools: how one audience uses TFE, step by
+ * step, before they sign up. On the OKJT site kit, laid out as Najenga's
+ * journeys: photo hero with the numbers at a glance, the sticky bar of steps,
+ * one chapter per step with the real screen that does it, the other two
+ * audiences, and this audience's own call to action.
  *
  * Copy: config/landing_v2.php `walkthroughs.{audience}`, editable from Admin
  * -> Content -> Landing v2.
  */
-export default function Walkthrough({ page }) {
+export default function Walkthrough({ page, others = [] }) {
     const { publicImages } = usePage().props;
-    const sections = useMemo(
-        () => page.chapters.map((c, i) => ({ id: `step-${i + 1}`, label: c.title })),
-        [page],
-    );
+    const narrow = useSyncExternalStore(onNarrow, () => window.matchMedia(NARROW).matches, () => false);
+    const chapters = page.chapters.map((c, i) => toChapter(c, i, { narrow, host: window.location.host }));
+    const cta = { to: actionPath(page.cta.action, routePath), label: page.cta.label };
+
+    const closing = useMemo(() => ({
+        place: publicImages?.closing || '/assets/img/backdrops/night-stadium.jpg',
+        eyebrow: page.eyebrow,
+        title: page.cta.title,
+        text: page.cta.text,
+        primary: { to: actionPath(page.cta.action, routePath), label: page.cta.label },
+        secondary: { to: '/', label: page.cta.secondary },
+    }), [page, publicImages]);
 
     return (
-        <SectionPageShell
-            title={page.title}
-            hero={{
-                eyebrow: page.eyebrow,
-                title: page.headline,
-                tagline: page.tagline,
-                background: page.background,
-            }}
-            breadcrumbs={[{ label: page.title }]}
-        >
-            <Head>
-            </Head>
-
-            <div className="v2-page">
-                <SectionNav sections={sections} label="Steps" />
-
-                <div className="container v2-chapters">
-                    {page.chapters.map((c, i) => (
-                        <section key={c.title} id={`step-${i + 1}`} className="v2-chapter">
-                            <div className="v2-chapter__copy">
-                                <span className="v2-chapter__num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-                                <h2 className="v2-chapter__title">{c.title}</h2>
-                                <p className="v2-chapter__text">{c.text}</p>
-                                {c.points?.length > 0 && (
-                                    <ul className="v2-explorer__points">
-                                        {c.points.map((p) => (
-                                            <li key={p}><i className="fas fa-check" aria-hidden="true"></i>{p}</li>
-                                        ))}
-                                    </ul>
-                                )}
-                            </div>
-                            {c.image && (
-                                <figure className="v2-screens">
-                                    <div className="v2-screens__laptop">
-                                        <span className="v2-screens__bar" aria-hidden="true"><i></i><i></i><i></i></span>
-                                        <img src={assetPath(c.image)} alt={`${c.title}: the screen on a laptop`} loading="lazy" decoding="async" />
-                                    </div>
-                                    {c.phone && (
-                                        <div className="v2-screens__phone">
-                                            <img src={assetPath(c.phone)} alt={`${c.title}: the screen on a phone`} loading="lazy" decoding="async" />
-                                        </div>
-                                    )}
-                                </figure>
-                            )}
-                        </section>
-                    ))}
-                </div>
-
-                <ClosingCta
-                    {...(publicImages?.closing ? { image: publicImages.closing } : {})}
-                    title={page.cta.title}
-                    text={page.cta.text}
-                    primary={{ action: page.cta.action, label: page.cta.label, icon: 'fas fa-arrow-right' }}
-                    secondary={page.cta.secondary ? { action: 'link:/', label: page.cta.secondary } : undefined}
-                />
+        <SiteFrame title={page.title} description={page.tagline} closing={closing}>
+            <div className="tfe-site-hero">
+                <Container className="tfe-site-crumbs"><BackNav crumbs={[{ label: page.title }]} /></Container>
+                <PhotoHero
+                    tall
+                    image={page.background}
+                    eyebrow={page.eyebrow}
+                    title={page.headline}
+                    text={page.tagline}
+                    after={<JourneyGlance journey={{ glance: page.glance.map((g) => [g.value, g.label]) }} />}
+                >
+                    <PillLink to={cta.to} size="lg">{cta.label}</PillLink>
+                    <PillLink to="#step-1" variant="glass" size="lg">See the steps</PillLink>
+                </PhotoHero>
             </div>
-        </SectionPageShell>
+
+            {/* Not wrapped: a sticky bar only sticks inside its own parent. */}
+            <SectionNav label="Steps" numbered className="mt-16 lg:mt-24" sections={chapters.map((c) => ({ id: c.id, label: c.title }))} />
+
+            <Container className="py-14 lg:py-20">
+                {chapters.map((c, i) => <JourneyChapter key={c.id} chapter={c} index={i} />)}
+            </Container>
+
+            {others.length > 0 && (
+                <Container className="pb-14 lg:pb-20">
+                    <SectionHeading eyebrow="Also on TFE" title="How others use it" />
+                    <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2">
+                        {others.map((o) => (
+                            <ImageCard key={o.audience} to={route('walkthrough', o.audience, false)} image={o.background} tags={[o.title]} title={o.headline} text={o.tagline} />
+                        ))}
+                    </div>
+                </Container>
+            )}
+        </SiteFrame>
     );
 }

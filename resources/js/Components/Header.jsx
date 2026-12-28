@@ -3,9 +3,7 @@ import { Link, usePage } from '@inertiajs/react';
 import TournamentSwitcher from '@/Components/Common/TournamentSwitcher';
 import HeaderUserCluster from '@/Components/Common/HeaderUserCluster';
 import assetPath from '@/lib/assets';
-import TripPlannerDialog from '@/Components/Common/TripPlannerDialog';
-import PublicTabBar from '@/Components/PublicTabBar';
-import InstallPrompt from '@/Components/Common/InstallPrompt';
+import PublicMounts from '@/Components/Common/PublicMounts';
 import { openTripPlanner } from '@/lib/tripPlanner';
 import '../../css/tournament-switcher.css';
 import '../../css/fan/dashboard-header-extras.css';
@@ -28,14 +26,6 @@ export default function Header() {
     const logo = assetPath('/assets/img/logo/TFE-logo.png');
     const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-    // `?plan=1` opens the trip planner: the installed app's "Plan a trip"
-    // shortcut (manifest.webmanifest) lands here. After the dialog has
-    // mounted, so its listener is there to hear it.
-    useEffect(() => {
-        if (new URLSearchParams(window.location.search).get('plan') !== '1') return undefined;
-        const t = setTimeout(() => openTripPlanner(), 0);
-        return () => clearTimeout(t);
-    }, []);
     const user = auth?.user;
     const headerRef = useRef(null);
 
@@ -230,17 +220,12 @@ export default function Header() {
                     </div>
                 </div>
             </div>
-            {/* Mounted once here so every public page shares one planner;
-                any CTA opens it with openTripPlanner() (Sprint 64). */}
-            <TripPlannerDialog />
-            {/* Phones/tablets: labelled shortcuts at the bottom of every
-                public page (portalled to <body>; hidden from lg up). */}
-            <PublicTabBar
+            {/* The trip planner, the phone tab bar and the install prompt. */}
+            <PublicMounts
                 menuOpen={isMenuOpen}
                 onToggleMenu={() => setIsMenuOpen((v) => !v)}
                 menuId="tfe-mobile-nav"
             />
-            <InstallPrompt />
         </header>
     );
 }

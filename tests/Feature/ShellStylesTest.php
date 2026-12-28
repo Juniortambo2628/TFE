@@ -24,6 +24,14 @@ class ShellStylesTest extends TestCase
         $this->assertDoesNotMatchRegularExpression(self::UTILITIES, $html);
     }
 
+    public function test_a_page_on_the_site_kit_keeps_the_landing_styles_off(): void
+    {
+        $html = $this->get('/for-fans')->assertOk()->getContent();
+
+        $this->assertDoesNotMatchRegularExpression(self::LANDING, $html);
+        $this->assertMatchesRegularExpression(self::UTILITIES, $html);
+    }
+
     public function test_every_role_dashboard_loads_the_dashboard_styles_only(): void
     {
         $institution = User::factory()->create(['account_type' => 'institution']);
@@ -47,9 +55,13 @@ class ShellStylesTest extends TestCase
 
     public function test_the_client_and_the_server_agree_on_what_a_dashboard_is(): void
     {
-        $list = "['Fan', 'Admin', 'Partner', 'Institution']";
+        $client = file_get_contents(resource_path('js/lib/shellStyles.js'));
+        $server = file_get_contents(resource_path('views/app.blade.php'));
+        preg_match('/SITE_KIT_PAGES = (\[[^\]]*\])/', $client, $siteKit);
 
-        $this->assertStringContainsString($list, file_get_contents(resource_path('js/lib/shellStyles.js')));
-        $this->assertStringContainsString($list, file_get_contents(resource_path('views/app.blade.php')));
+        foreach (["['Fan', 'Admin', 'Partner', 'Institution']", $siteKit[1]] as $list) {
+            $this->assertStringContainsString($list, $client);
+            $this->assertStringContainsString($list, $server);
+        }
     }
 }

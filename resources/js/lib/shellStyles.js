@@ -11,8 +11,16 @@
 /** Page folders that are dashboards. Mirrors app.blade.php (ShellStylesTest). */
 export const DASHBOARD_FOLDERS = ['Fan', 'Admin', 'Partner', 'Institution'];
 
+/**
+ * Public pages on the OKJT site kit (Layouts/SiteFrame). They take the
+ * dashboards' set too: the landing template restyles headings, links and
+ * sections, which the kit draws itself. Mirrors app.blade.php.
+ */
+export const SITE_KIT_PAGES = ['Walkthrough'];
+
 export function shellFor(component) {
-    return DASHBOARD_FOLDERS.includes(String(component || '').split('/')[0]) ? 'dashboard' : 'public';
+    const name = String(component || '');
+    return DASHBOARD_FOLDERS.includes(name.split('/')[0]) || SITE_KIT_PAGES.includes(name) ? 'dashboard' : 'public';
 }
 
 function loaded(link) {

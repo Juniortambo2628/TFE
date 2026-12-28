@@ -1,0 +1,45 @@
+/*
+ * Public pages on the OKJT site kit (Layouts/SiteFrame), fitted to TFE. The
+ * colours are okjt.config.js; this holds the two names shadcn also uses, the
+ * kit's own class hooks, and TFE's pieces inside the kit's frame.
+ */
+html:has(.okjt-site) {
+    /* Red as text on the dark page: #e31b23 measures 3.9:1. */
+    --color-accent: #ff4b52;
+    --color-muted: #a3a3a9;
+    /* The kit's shadows are the ink colour, which is white here. */
+    --okjt-shadow: #000;
+    color-scheme: dark;
+}
+
+/* A photo still loading, or missing: the page's own dark, not a pink wash. */
+.okjt-site .okjt-photo { background: linear-gradient(135deg, #1c1c20, #0b0b0d); }
+
+/* On photos the light button stays white with dark words. */
+.okjt-site .okjt-pill-light { background: #fff; color: #0b0b0d; }
+.okjt-site .okjt-pill-light:hover { background: #e4e4e7; }
+
+/* Beside the main button it steps back. */
+.okjt-site .okjt-pill-dark ~ .okjt-pill-light { background: rgb(255 255 255 / 0.1); color: #fff; border: 1px solid rgb(255 255 255 / 0.4); }
+.okjt-site .okjt-pill-dark ~ .okjt-pill-light:hover { background: rgb(255 255 255 / 0.2); }
+
+/* The logo is a stacked mark: at the kit's 32px its name cannot be read. */
+.okjt-site-nav a[aria-label$=' home'] img { height: 60px; transition: height 0.3s ease; }
+.okjt-site-nav-solid a[aria-label$=' home'] img { height: 48px; }
+.okjt-site footer a[aria-label$=' home'] img { height: 72px; }
+
+/* Back and the signed-in cluster, in the kit's header. */
+.tfe-site-extras { display: flex; align-items: center; gap: 8px; }
+.tfe-site-extras:not(:has(> :not(:empty))) { display: none; }
+
+/* The trail sits on the hero, clear of the header. */
+.tfe-site-hero { position: relative; }
+.tfe-site-crumbs { position: absolute; inset: 104px 0 auto; z-index: 2; }
+
+/* The phone menu ends above the tab bar. */
+@media (max-width: 1023.98px) {
+    .okjt-site-nav nav[aria-label='Main'] { max-height: calc(100svh - 6rem - var(--tfe-tabbar-h, 0px)); }
+}
+
+/* The kit's phone is the main button's colour, white here: a dark one. */
+.okjt-site .border-fill.bg-fill { --color-fill: #2c2c32; }

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Bootstrap's utilities and the OKJT kit share class names (`p-5`, `m-0`,
- * `border`, `text-body`, …). Bootstrap's are !important, so on the dashboards
- * they won: the kit's 1.25rem padding came out as 3rem, its borders lost their
+ * `border`, `text-body`, …). Bootstrap's are !important, so on the pages the
+ * kit draws they won: the kit's 1.25rem padding came out as 3rem, its borders lost their
  * colour and its search window its place. This makes Bootstrap's rule for each
  * shared name skip the parts of the page the kit draws (AREAS); TFE's own
  * markup keeps Bootstrap's.
@@ -17,11 +17,12 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 // Both dashboard sheets: the grid file repeats the spacing utilities.
 const FILES = ['bootstrap-utilities', 'bootstrap-grid'].map((f) => `public/new-landing-template/assets/css/${f}.css`);
-const KIT = ['node_modules/@okjt/ui/dist', 'node_modules/@okjt/dashboard/dist'];
+const KIT = ['node_modules/@okjt/ui/dist', 'node_modules/@okjt/dashboard/dist', 'node_modules/@okjt/site/dist'];
 
-/** What the kit draws: pages on its layout, its frame, and what it puts on <body>. */
+/** What the kit draws: dashboard and public pages on its layouts, its frame, and what it puts on <body>. */
 const AREAS = [
     '.tfe-kit-page',
+    '.okjt-site',
     '.admin-sidebar',
     '#header',
     "[aria-label='Tools for this page']",
@@ -29,6 +30,9 @@ const AREAS = [
     '.okjt-search',
 ];
 const GUARD = `:not(:where(${AREAS.flatMap((a) => [a, `${a} *`]).join(', ')}))`;
+
+// Whatever AREAS was when the file was last written.
+const OLD_GUARD = /:not\(:where\(\.tfe-kit-page[^{]*\)\)(?= \{)/g;
 
 const kitWords = new Set();
 for (const dir of KIT) {
@@ -42,7 +46,7 @@ let stale = false;
 for (const file of FILES) {
     const before = readFileSync(file, 'utf8');
     // Only a rule for one plain class, at any width.
-    const after = before.replaceAll(GUARD, '').replace(/^(\s*)\.([a-z][a-z0-9-]*) \{/gm, (rule, indent, name) => {
+    const after = before.replace(OLD_GUARD, '').replace(/^(\s*)\.([a-z][a-z0-9-]*) \{/gm, (rule, indent, name) => {
         if (!kitWords.has(name)) return rule;
         shared.add(name);
         return `${indent}.${name}${GUARD} {`;

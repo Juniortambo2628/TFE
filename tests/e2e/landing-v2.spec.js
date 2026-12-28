@@ -62,12 +62,43 @@ for (const [audience, cta, href] of [
         await page.goto(`/for-${audience}`);
 
         await expect(page.locator('.tfe-backnav')).toBeVisible();
-        expect(await page.locator('.v2-chapter').count()).toBeGreaterThanOrEqual(3);
-        const action = page.locator('.v2-closing .tfe-btn--filled');
-        await expect(action).toContainText(cta);
+        expect(await page.locator('main section[id^="step-"], main [id^="step-"]').count()).toBeGreaterThanOrEqual(3);
+        await expect(page).toHaveTitle(/The Football Experience$/);
+        await expect(page.locator('meta[name="robots"]')).not.toHaveAttribute('content', /noindex/);
+        const action = page.locator('main ~ *, main').getByRole('link', { name: cta }).last();
+        await expect(action).toBeVisible();
         if (href) {
             await expect(action).toHaveAttribute('href', new RegExp(`${href}$`));
+        } else {
+            // The planner opens where the visitor is.
+            await page.locator('main').getByRole('link', { name: cta }).first().click();
+            await expect(page.locator('.tfe-modal')).toBeVisible();
+            expect(new URL(page.url()).pathname).toBe(`/for-${audience}`);
         }
         expect(errors).toEqual([]);
     });
 }
+
+test('a page on the site kit keeps its steps bar, Back and menu within reach', async ({ page }, info) => {
+    await page.goto('/for-fans');
+    const steps = page.getByRole('navigation', { name: 'Steps' });
+    await steps.getByRole('link').nth(2).click();
+    // The bar sticks right under the header, and Back moves into it.
+    const under = () => page.evaluate(() => {
+        const nav = document.querySelector('.okjt-site-nav').getBoundingClientRect();
+        const bar = document.querySelector('nav[aria-label="Steps"]').getBoundingClientRect();
+        return Math.abs(bar.top - nav.bottom);
+    });
+    await expect.poll(under).toBeLessThan(12);
+    await expect(page.locator('#tfe-header-back .tfe-backnav-header')).toBeVisible();
+
+    if (info.project.name !== 'phone') return;
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    const menu = page.locator('.okjt-site-nav').getByRole('link', { name: 'Learn' }).last();
+    await expect(menu).toBeVisible();
+    await menu.click();
+    await expect(page).toHaveURL(/\/learn$/);
+    // The next page is not the kit's, and takes the landing styles back.
+    await expect(page.locator('.okjt-site')).toHaveCount(0);
+    await expect(page.locator('.tfe-header .logo').first()).toBeVisible();
+});

@@ -73,12 +73,17 @@ class HomeController extends Controller
     /** /for-fans, /for-partners, /for-schools — how each audience uses TFE. */
     public function walkthrough(Request $request, string $audience)
     {
-        $page = LandingContent::all()['walkthroughs'][$audience] ?? null;
+        $all = LandingContent::all()['walkthroughs'];
+        $page = $all[$audience] ?? null;
         abort_unless($page, 404);
 
         return Inertia::render('Walkthrough', [
             'audience' => $audience,
             'page' => $page,
+            // The other two audiences, as cards at the end of the page.
+            'others' => collect($all)->except($audience)
+                ->map(fn ($p, $key) => ['audience' => $key] + Arr::only($p, ['title', 'headline', 'tagline', 'background']))
+                ->values(),
         ]);
     }
 

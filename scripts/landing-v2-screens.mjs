@@ -32,12 +32,10 @@ const SHOTS = [
     {
         name: 'plan', as: 'fan@tfe.com', path: '/fan/budget-calculator', phone: true,
         act: async (p) => {
-            await p.getByRole('button', { name: /Saved Itineraries/ }).click();
-            await p.locator('.saved-budgets-dropdown .dropdown-item').first().click();
+            await p.getByRole('button', { name: /Saved itineraries/ }).click();
+            await p.getByRole('dialog').locator('.dash-record').first().click();
             await p.locator('.result-card').first().waitFor({ timeout: 15000 });
-            await p.waitForTimeout(1200);
-            await p.locator('.result-card').first().scrollIntoViewIfNeeded();
-            await p.evaluate(() => window.scrollBy(0, -90));
+            await p.waitForTimeout(1500);
         },
     },
     {
@@ -52,22 +50,21 @@ const SHOTS = [
                 return card.getBoundingClientRect().top + window.scrollY;
             });
             const header = await p.evaluate(() => document.querySelector('.tfe-header')?.getBoundingClientRect().bottom || 0);
-            await p.evaluate((y) => window.scrollTo(0, y), Math.max(0, top - header - 16));
+            await p.evaluate((y) => window.scrollTo(0, y), Math.max(0, top - header - 76));
             await p.waitForTimeout(500);
+        },
+    },
+    {
+        // The seat map in the ticket dialog, once the 3D ground has drawn.
+        name: 'tickets', as: 'fan@tfe.com', path: '/fan/tickets', phone: true,
+        act: async (p) => {
+            await p.getByText('Buy tickets').first().click();
+            await p.locator('.tfe-modal canvas').first().waitFor({ timeout: 20000 });
+            await p.waitForTimeout(2500);
         },
     },
     { name: 'finance', as: 'fan@tfe.com', path: '/fan/loan-applications', phone: true },
-    {
-        name: 'community', as: 'fan@tfe.com', path: '/fan/tribes', phone: true,
-        // Past the hero, the ad slot and the counts, to the tribes themselves.
-        act: async (p) => {
-            // scrollIntoView, not …IfNeeded: the heading is already partly
-            // on screen, so "if needed" would not scroll at all.
-            await p.getByText('Available Tribes', { exact: true }).evaluate((el) => el.scrollIntoView({ block: 'start' }));
-            await p.evaluate(() => window.scrollBy(0, -80));
-            await p.waitForTimeout(500);
-        },
-    },
+    { name: 'community', as: 'fan@tfe.com', path: '/fan/tribes', phone: true },
     {
         // The public planner's first step, opened from the landing page.
         name: 'planner', as: null, path: '/', phone: true,
@@ -100,7 +97,8 @@ async function contextFor(as, viewport) {
     await ctx.addInitScript(() => {
         try {
             localStorage.setItem('privacy_consent', 'true');
-            sessionStorage.setItem('tfeIntroShown', '1');
+            localStorage.setItem('tfeIntroShown', '1');
+            localStorage.setItem('fan_dashboard_tutorial', 'true');
             // Dashboard tours would otherwise sit over the first screen.
             for (const k of Object.keys(localStorage)) if (/tour/i.test(k)) localStorage.setItem(k, 'done');
         } catch {}
