@@ -22,7 +22,7 @@ class MediaController extends Controller
 
         return Inertia::render('Admin/Media', [
             'filters' => $filters,
-            'assets' => MediaAsset::latest()
+            'assets' => MediaAsset::latest()->latest('id')
                 ->when($filters['search'] ?? null, fn ($q, $s) => $q->where('name', 'like', "%{$s}%"))
                 ->when($filters['kind'] ?? null, fn ($q, $kind) => $q->where('kind', $kind))
                 ->paginate(48)

@@ -22,7 +22,7 @@ class TribeController extends Controller
             ->when($filters['search'] ?? null, fn ($q, $s) => $q->where('name', 'like', "%{$s}%"))
             ->when($filters['privacy'] ?? null, fn ($q, $privacy) => $q->where('privacy', $privacy))
             ->when($filters['tournament'] ?? null, fn ($q, $id) => $q->where('tournament_id', $id))
-            ->orderByDesc('created_at')
+            ->orderByDesc('created_at')->orderByDesc('id')
             ->paginate(20)
             ->withQueryString()
             ->through(function ($tribe) {

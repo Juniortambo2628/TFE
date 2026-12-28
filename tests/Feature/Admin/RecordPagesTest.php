@@ -74,6 +74,8 @@ class RecordPagesTest extends TestCase
 
     public function test_the_inbox_pages_over_both_kinds_of_message(): void
     {
+        // All in the same second: the pages must still not repeat or skip one.
+        $this->freezeTime();
         $fan = User::factory()->create(['name' => 'Amina Fan']);
         foreach (range(1, 15) as $i) {
             ContactMessage::create(['name' => "Visitor {$i}", 'email' => "v{$i}@example.com", 'subject' => 'Question', 'message' => 'Hello']);

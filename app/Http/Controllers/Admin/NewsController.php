@@ -26,7 +26,7 @@ class NewsController extends Controller
             : $q->where('category', $name);
 
         return Inertia::render('Admin/News', [
-            'news' => News::latest()
+            'news' => News::latest()->latest('id')
                 ->when($filters['search'] ?? null, fn ($q, $s) => $q->whereAny(['title', 'content'], 'like', "%{$s}%"))
                 ->when($filters['category'] ?? null, $category)
                 ->paginate(20)

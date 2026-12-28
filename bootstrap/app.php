@@ -54,7 +54,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // check to avoid drowning the console in 419s from long-open tabs.
         // SerpAPI proxy endpoints stay CSRF-protected: they burn a paid
         // upstream quota and are worth defending from cross-origin fires.
-        $middleware->validateCsrfTokens(except: [
+        $middleware->preventRequestForgery(except: [
             'analytics/track',
             // sendBeacon cannot carry the CSRF header; the endpoint only
             // writes a size-capped, throttled log line (Sprint 69).

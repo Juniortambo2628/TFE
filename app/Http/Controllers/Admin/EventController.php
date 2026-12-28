@@ -24,7 +24,7 @@ class EventController extends Controller
         $events = Event::withCount('rsvps')
             ->when($filters['search'] ?? null, fn ($q, $s) => $q->whereAny(['title', 'location'], 'like', "%{$s}%"))
             ->when($filters['type'] ?? null, fn ($q, $type) => $q->where('type', $type))
-            ->orderByDesc('date')
+            ->orderByDesc('date')->orderByDesc('id')
             ->paginate(20)
             ->withQueryString()
             ->through(function ($event) {

@@ -2,7 +2,8 @@
 
 namespace Tests;
 
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Cache\Events\KeyWritten;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Http;
 
@@ -13,7 +14,7 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         $this->app['env'] = 'testing';
-        $this->withoutMiddleware(ValidateCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
 
         // The suite makes no real outbound requests.
         //
@@ -35,5 +36,16 @@ abstract class TestCase extends BaseTestCase
         // the FIRST matching stub wins and this catch-all matches everything
         // (see Fan\BookingPaymentTest::stubPaystack).
         Http::fake();
+
+        // The cache hands back no objects (config/cache.php,
+        // serializable_classes), which the array store used here would hide.
+        $this->app['events']->listen(KeyWritten::class, function (KeyWritten $event): void {
+            $values = [$event->value];
+            array_walk_recursive($values, function ($value) use ($event): void {
+                if (is_object($value)) {
+                    $this->fail("Cache only lists, text and numbers: \"{$event->key}\" holds an object.");
+                }
+            });
+        });
     }
 }

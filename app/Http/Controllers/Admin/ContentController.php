@@ -37,7 +37,7 @@ class ContentController extends Controller
                 ->when($filters['visibility'] ?? null, fn ($q, $v) => $v === 'public'
                     ? $q->where(fn ($w) => $w->where('visibility', 'public')->orWhereNull('visibility'))
                     : $q->where('visibility', $v))
-                ->latest()
+                ->latest()->latest('id')
                 ->paginate(20)
                 ->withQueryString()
                 ->through(fn (Post $post) => [
