@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import DashboardPage from '@/Components/Common/DashboardPage';
-import { DashboardSection } from '@/Components/Common/DashboardBlocks';
-import LandingCard from '@/Components/Common/LandingCard';
 import PageHero from '@/Components/Common/PageHero';
 import SettingField from '@/Components/Admin/SettingField';
 
@@ -29,13 +27,6 @@ const HERO_FIELDS = [
     { field: 'cta_href', label: 'Button link', type: 'text' },
 ];
 
-const CARD_FIELDS = [
-    { field: 'image', label: 'Picture', type: 'image', hint: 'Square or 4:3' },
-    { field: 'title', label: 'Title', type: 'text' },
-    { field: 'subtitle', label: 'Subtitle', type: 'text' },
-    { field: 'description', label: 'Description', type: 'textarea', rows: 4 },
-];
-
 // The parts of config/landing_v2.php, in page order. Each field is saved as
 // `landing_v2_{dot.path}`.
 const WORDING = [
@@ -54,7 +45,7 @@ const WORDING = [
     } },
 ];
 
-export default function Content({ settings = {}, heroDefaults = {}, sectionCards = [], landingFields = [] }) {
+export default function Content({ settings = {}, heroDefaults = {}, landingFields = [] }) {
     // What is being typed, by setting key, so the preview follows it before
     // it is saved. Pictures save as they are picked.
     const [draft, setDraft] = useState({});
@@ -103,48 +94,6 @@ export default function Content({ settings = {}, heroDefaults = {}, sectionCards
         };
     };
 
-    const cardsSection = ({ slug, label, cards }) => ({
-        id: `cards-${slug}`,
-        label,
-        title: `${label}: cards`,
-        icon: 'fa-table-cells-large',
-        group: 'Cards',
-        count: cards.length,
-        description: `The cards on the ${label} page.`,
-        render: () => cards.map((card) => {
-            const value = (field) => live(card.fields[field].setting_key, card.fields[field].default);
-            return (
-                <div className="dash-group" key={card.index}>
-                    <DashboardSection title={value('title') || card.label} note={`Card ${card.index + 1}`}>
-                        <div className="dash-edit">
-                            <div>
-                                {CARD_FIELDS.map((f) => {
-                                    const meta = card.fields[f.field];
-                                    return (
-                                        <SettingField
-                                            key={f.field}
-                                            group="section_card"
-                                            settingKey={meta.field_key}
-                                            label={f.label}
-                                            type={f.type}
-                                            hint={f.hint}
-                                            rows={f.rows}
-                                            value={meta.value}
-                                            defaultValue={meta.default}
-                                            placeholder={meta.default}
-                                            onChange={f.type === 'image' ? undefined : follow(meta.setting_key)}
-                                        />
-                                    );
-                                })}
-                            </div>
-                            <LandingCard image={value('image')} title={value('title') || card.label} subtitle={value('subtitle')} tags={card.tags} />
-                        </div>
-                    </DashboardSection>
-                </div>
-            );
-        }),
-    });
-
     const wordingSections = WORDING.flatMap(({ group, icon, parts }) => Object.entries(parts).map(([key, label]) => ({
         id: key.replace('.', '-'),
         label,
@@ -172,7 +121,7 @@ export default function Content({ settings = {}, heroDefaults = {}, sectionCards
                 hero={{ title: 'Content', subtitle: 'The wording and pictures of the public pages.', breadcrumbs: [{ label: 'Content' }] }}
                 toolbar={{ actions: [{ id: 'site', label: 'Open the site', icon: 'fa-arrow-up-right-from-square', onClick: () => window.open('/', '_blank', 'noopener') }] }}
                 sectionsTitle="Pages"
-                sections={[...HERO_PAGES.map(heroSection), ...sectionCards.map(cardsSection), ...wordingSections]}
+                sections={[...HERO_PAGES.map(heroSection), ...wordingSections]}
             />
         </AdminLayout>
     );

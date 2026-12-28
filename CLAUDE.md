@@ -2082,8 +2082,8 @@ new card / table / list CSS:
   A global `-webkit-autofill` guard (primitives.css) keeps Chrome/Safari
   from painting login-ish fields white over the dark fill.
 - **`assetPath()`** (Sprint 49, `resources/js/lib/assets.js`) — normalises any
-  stored image reference to a root-relative URL. `AccentCard`, `PageHero`,
-  and `LandingCard` all run their `src` through it, so a
+  stored image reference to a root-relative URL. `AccentCard` and `PageHero`
+  run their `src` through it, so a
   relative path is corrected whoever passes it. See **Image paths** below.
 - **`SettingField`** (Sprint 49, `Components/Admin/SettingField.jsx`) — the ONE
   self-saving SiteSetting editor (text / textarea / url / color / **image**).
@@ -2203,15 +2203,14 @@ on /admin/content   → /admin/assets/img/backdrops/ball-on-field.jpg  ✗ 404
 ```
 
 That is exactly why the three tournament backdrops 404'd on admin pages and
-nowhere else. `config/tournaments.php` and `config/site_sections.php` now
-store leading-slash paths, and two tests guard the catalogues
-(`TournamentManagementTest::test_config_tournament_images_are_root_relative`,
-`ContentCmsTest::test_config_card_images_are_root_relative`).
+nowhere else. `config/tournaments.php` now stores leading-slash
+paths, guarded by
+`TournamentManagementTest::test_config_tournament_images_are_root_relative`.
 
 Belt and braces: `assetPath()` (`resources/js/lib/assets.js`) corrects a
 relative value at render time, and the shared image primitives all run their
 `src` through it. Do NOT re-add per-component `toUrl` helpers or
-`baseUrl + path` concatenation — `PageHero` and `LandingCard` each had their
+`baseUrl + path` concatenation — `PageHero` had its
 own copy before this, and `assetUrl` (which is absolute) then produced `//`
 double slashes once the config paths were fixed.
 
@@ -2245,13 +2244,6 @@ CMS image field via `SettingField`. Picking an asset saves its URL as a plain
 string value (no re-upload) — exactly the legacy stored-path behaviour, which
 `assetPath()` already resolves at render. `admin.media.list` is the JSON feed
 the picker reads (`kind=image` keeps a background picker from offering videos).
-
-### Public section cards (Sprint 49)
-
-**No public page has shown these since v2 (Nov 2026).** Admin → Content still
-edits them (`config/site_sections.php`, `section_card_{slug}_{index}_{field}`)
-and `HomeController` still sends them as `cards`. Remove the editor, or draw
-them again; do not build on them.
 
 ### Tailwind 4 (kit migration phase 2, Nov 2026)
 
@@ -2996,7 +2988,7 @@ tests/
   (Sprint 58).
 - Never leave a default prop value to drift from the config it mirrors. The
   four landing section components and `Home.jsx` kept bare `assets/img/…`
-  constants after Sprint 49 rooted `config/site_sections.php`, because those
+  constants after Sprint 49 rooted the config, because those
   defaults only render when no `cards` prop is passed. Guarded now by
   `tests/JS/assetLiterals.test.mjs`, which scans every client file (Sprint 58).
 - Never `increment('sold')` on a `Ticket`. Tier rows own the count;

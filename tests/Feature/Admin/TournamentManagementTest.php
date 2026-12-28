@@ -182,7 +182,7 @@ class TournamentManagementTest extends TestCase
 
     public function test_config_tournament_images_are_root_relative(): void
     {
-        // Same guard as the section cards: a bare `assets/...` path resolves
+        // A bare `assets/...` path resolves
         // against the current directory and 404s on any nested route, which is
         // exactly how the hero backdrops came to 404 under /admin.
         foreach (config('tournaments.tournaments') as $id => $cfg) {

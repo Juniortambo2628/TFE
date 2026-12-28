@@ -131,8 +131,8 @@ class LearningHubTest extends TestCase
 
     public function test_config_page_hero_backgrounds_are_root_relative(): void
     {
-        // Sprint 49 rooted config/tournaments.php and config/site_sections.php
-        // and guarded both; config/site_pages.php was missed, and all five of
+        // Sprint 49 rooted config/tournaments.php and guarded it;
+        // config/site_pages.php was missed, and all five of
         // its backgrounds were bare. A relative path 404s on a nested route.
         foreach (config('site_pages') as $slug => $page) {
             if (! isset($page['background'])) {

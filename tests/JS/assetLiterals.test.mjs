@@ -15,9 +15,8 @@ import { assetPath } from '../../resources/js/lib/assets.js';
  * handed straight to an `<img src>` or a background is not covered.
  *
  * So the constants themselves must be root-relative. Four landing components
- * and Home.jsx had drifted from `config/site_sections.php`, which was fixed in
- * Sprint 49 while the JS defaults beside it were not — they only render when
- * no `cards` prop is passed, which is why it survived unnoticed.
+ * and Home.jsx once had bare defaults that only rendered when a prop was not
+ * passed, which is why it survived unnoticed.
  */
 
 const ROOT = new URL('../../resources/js', import.meta.url).pathname;

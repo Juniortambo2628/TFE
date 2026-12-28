@@ -4,7 +4,7 @@ import { assetPath } from '@/lib/assets';
 
 /**
  * AccentCard — the shared tournament-style card used across the platform
- * (landing tournament grid, landing section cards, partners directory +
+ * (landing tournament grid, partners directory +
  * hub, dashboards).
  *
  * Artwork options (mutually exclusive):
@@ -28,7 +28,6 @@ export default function AccentCard({
     artwork,
     cover,
     bgImage,
-    cornerButton,
     status,
     eyebrow,
     title,
@@ -67,17 +66,6 @@ export default function AccentCard({
                     <img src={assetPath(cover)} alt="" aria-hidden="true" className="tfe-acard__cover" loading="lazy" />
                     <span className="tfe-acard__cover-overlay" aria-hidden="true"></span>
                 </>
-            )}
-
-            {cornerButton && (
-                <button
-                    type="button"
-                    className="tfe-acard__corner-btn"
-                    aria-label={cornerButton.label || 'More information'}
-                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); cornerButton.onClick?.(e); }}
-                >
-                    <i className={cornerButton.icon || 'fas fa-plus'} aria-hidden="true"></i>
-                </button>
             )}
 
             {artwork?.src && (

@@ -190,7 +190,6 @@ class HomeController extends Controller
     {
         return Inertia::render('Sections/About', [
             'hero' => self::pageHero('about'),
-            'cards' => $this->sectionCards('about'),
         ] + $this->v2Landing(['about', 'audiences', 'facts']) + [
             'facts' => $this->landingFacts($this->activeTournament()),
         ]);
@@ -200,7 +199,6 @@ class HomeController extends Controller
     {
         return Inertia::render('Sections/Features', [
             'hero' => self::pageHero('features'),
-            'cards' => $this->sectionCards('features'),
         ] + $this->v2Landing(['explorer']));
     }
 
@@ -208,7 +206,6 @@ class HomeController extends Controller
     {
         return Inertia::render('Sections/Services', [
             'hero' => self::pageHero('services'),
-            'cards' => $this->sectionCards('services'),
         ] + $this->v2Landing(['audiences', 'partners']) + [
             'partnerCounts' => $this->partnerCountsByType(),
             'partnerTypeLabels' => AdminPartnerController::partnerTypes(),
@@ -224,7 +221,6 @@ class HomeController extends Controller
     {
         return Inertia::render('Sections/Contact', [
             'hero' => self::pageHero('contact'),
-            'cards' => $this->sectionCards('contact'),
         ] + $this->v2Landing(['faq']));
     }
 
@@ -287,47 +283,6 @@ class HomeController extends Controller
                 'short_name' => $upcoming['short_name'] ?? $upcoming['name'],
             ] : null,
         ]);
-    }
-
-    /**
-     * Hero content for a section page: config/site_pages.php defaults, with any
-     * admin CMS override (SiteSetting `page_hero_{slug}_{field}`) laid over the
-     * top. Tolerates a missing site_settings table (fresh installs).
-     */
-    /**
-     * The content cards for a public section page.
-     *
-     * Defaults live in config/site_sections.php; each field is overridable per
-     * card from the CMS via `section_card_{slug}_{index}_{field}`. A blank
-     * override falls through to the default, same rule as pageHero().
-     */
-    private function sectionCards(string $slug): array
-    {
-        $cards = config("site_sections.{$slug}", []);
-
-        try {
-            if (! Schema::hasTable('site_settings')) {
-                return $cards;
-            }
-
-            // One query for the whole section rather than one per field.
-            $overrides = SiteSetting::query()
-                ->where('key', 'like', "section_card_{$slug}_%")
-                ->pluck('value', 'key');
-
-            foreach ($cards as $index => $card) {
-                foreach (['image', 'title', 'subtitle', 'description'] as $field) {
-                    $value = $overrides["section_card_{$slug}_{$index}_{$field}"] ?? null;
-                    if (! empty($value)) {
-                        $cards[$index][$field] = $value;
-                    }
-                }
-            }
-        } catch (\Throwable $e) {
-            // best-effort — config defaults still apply.
-        }
-
-        return $cards;
     }
 
     /**

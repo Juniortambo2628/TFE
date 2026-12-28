@@ -62,55 +62,10 @@ class ContentController extends Controller
         return Inertia::render('Admin/Content', [
             'settings' => $settings,
             'heroDefaults' => config('site_pages', []),
-            'sectionCards' => $this->sectionCardsForEditor($settings),
             // Landing page v2 + walkthrough copy (UX review, plan item C4):
             // every text field in config/landing_v2.php, overridable here.
             'landingFields' => LandingContent::editable(),
         ]);
-    }
-
-    /**
-     * The public section cards, shaped for the CMS editor.
-     *
-     * Each card carries both the saved override and the config default, so the
-     * editor can preview what is live, show which fields are overridden, and
-     * offer "reset to default" without a second round-trip.
-     */
-    private function sectionCardsForEditor($settings): array
-    {
-        $sections = [];
-
-        foreach (config('site_sections', []) as $slug => $cards) {
-            $rows = [];
-
-            foreach ($cards as $index => $card) {
-                $fields = [];
-                foreach (['image', 'title', 'subtitle', 'description'] as $field) {
-                    $key = "section_card_{$slug}_{$index}_{$field}";
-                    $fields[$field] = [
-                        'setting_key' => $key,
-                        'field_key' => "{$slug}_{$index}_{$field}",
-                        'default' => $card[$field] ?? '',
-                        'value' => $settings[$key] ?? '',
-                    ];
-                }
-
-                $rows[] = [
-                    'index' => $index,
-                    'label' => $card['title'] ?? "Card {$index}",
-                    'tags' => $card['tags'] ?? [],
-                    'fields' => $fields,
-                ];
-            }
-
-            $sections[] = [
-                'slug' => $slug,
-                'label' => ucfirst($slug),
-                'cards' => $rows,
-            ];
-        }
-
-        return $sections;
     }
 
     /**
