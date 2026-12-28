@@ -66,27 +66,15 @@ export default function PrivacyConsent() {
 
     return (
         <>
-            {/* Consent Banner — floating glass card */}
+            {/* One slim bar at every width: a card covered the hero's buttons on
+                a first visit. "Details" opens all three documents. */}
             {bannerVisible && (
                 <div className="tfe-consent" role="dialog" aria-label="Cookie consent">
-                    <span className="tfe-consent__badge">Privacy</span>
-                    <h4 className="tfe-consent__title">We value your privacy</h4>
-                    {/* Phones get one line (UX plan, Nov 2026): the full card
-                        covered half the first screen of a first visit. */}
-                    <p className="tfe-consent__short">
+                    <p className="tfe-consent__text">
                         We use cookies to run TFE and measure visits.{' '}
-                        <button onClick={() => openLegal('cookies')} className="tfe-consent__link">Details</button>
+                        <button type="button" onClick={() => openLegal('cookies')} className="tfe-consent__link">Details</button>
                     </p>
-                    <p className="tfe-consent__body">
-                        We use cookies to enhance your experience, analyze site traffic, and serve tailored content. By continuing you agree to our{' '}
-                        <button onClick={() => openLegal('privacy')} className="tfe-consent__link">Privacy Policy</button>
-                        {' '}and{' '}
-                        <button onClick={() => openLegal('cookies')} className="tfe-consent__link">Cookie Policy</button>.
-                    </p>
-                    <div className="tfe-consent__actions">
-                        <button onClick={handleAccept} className="tfe-consent__accept">Accept all</button>
-                        <button onClick={() => openLegal('cookies')} className="tfe-consent__manage">Manage</button>
-                    </div>
+                    <button type="button" onClick={handleAccept} className="tfe-consent__accept">Accept all</button>
                 </div>
             )}
 

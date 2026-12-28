@@ -870,9 +870,9 @@ links to them were shared with testers.
 - **Intro splash**: 400ms in all (was 1.8s), once per DEVICE
   (`localStorage.tfeIntroShown`, not sessionStorage). Tests that scroll
   still wait for `window.tfeLoaderFinished`.
-- **Cookie notice on phones**: a slim bar above the tab bar
-  (`.tfe-consent__short` + Accept; "Details" opens the policy dialog),
-  instead of the card. Desktop keeps the card.
+- **Cookie notice**: one slim bar (a line, "Details", Accept) at every width:
+  above the tab bar on phones, along the bottom edge on desktop, where it must
+  stay shorter than the 64px under the home hero's buttons.
 - **Phone dashboard header (<480px)**: the tournament collapses to its
   trophy (name in `title` / `aria-label`).
 - **The public hamburger stays on phones.** The tab bar holds the five
