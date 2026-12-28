@@ -25,8 +25,7 @@
 
      - it styles every bare field, and
      - ANY class-based styling beats it — `.tfe-input` (0,1,1), the admin
-       `.admin-form-input` (0,1,0), the landing template's own field classes,
-       a one-off Tailwind `bg-*` utility.
+       `.admin-form-input` (0,1,0), a one-off Tailwind `bg-*` utility.
 
    So this is a floor, never a ceiling. Do not raise the specificity here and
    do not reach for `!important`; if a field needs a different look, give it a

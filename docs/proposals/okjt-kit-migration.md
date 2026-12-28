@@ -427,8 +427,9 @@ Step D's kit candidates: `SignInPage` handing the typed email and "remember me"
 to a project's own passkey button; `AuthError` and the notice in theme colours
 (they are drawn for a white card); a select and a tick box beside `AuthField`.
 
-Next clean-up: only the simulated bank still loads the landing template, so the
-template and the stylesheet switching (`lib/shellStyles`, `data-shell`) can go.
+The landing template and the stylesheet switching are deleted (Dec 2026). Of
+Bootstrap, only the utilities and grid are left (`public/assets/bootstrap/`);
+they go once no markup uses their classes.
 
 Stay TFE's: the trip planner, the world map and seat map, partner hubs'
 colours, the tournament switcher. To settle in step A: `LandingContent`'s CMS

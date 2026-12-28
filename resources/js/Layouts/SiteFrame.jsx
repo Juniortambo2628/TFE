@@ -23,9 +23,7 @@ import '../../css/public-pages.css';
  *
  *   <SiteFrame title="For fans" description="…" closing={{ … }}> … </SiteFrame>
  *
- * `closing` is the kit's closing call to action; without it there is none. A
- * page drawn here is listed in lib/shellStyles SITE_KIT_PAGES (and
- * app.blade.php), so the landing template's styles stay off it.
+ * `closing` is the kit's closing call to action; without it there is none.
  *
  * TFE's own, inside the kit's frame: the trip planner, the phone tab bar, the
  * install prompt, the cookie notice, Back, and a signed-in person's bell,

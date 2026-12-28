@@ -6,8 +6,8 @@
    (.btn-cancel, .btn-submit-tribe, .btn-submit-modal, .btn-glass-pill
    overrides) and card chrome that shared no tokens with the platform. The
    pages themselves also leaned on Bootstrap utilities (badge bg-warning,
-   border-secondary, text-white-50) which are NOT loaded on the dashboards —
-   the landing template stylesheet is gated to public pages — so those badges
+   border-secondary, text-white-50) whose component styles are
+   NOT loaded (only its utilities and grid are), so those badges
    and borders rendered as bare text.
 
    Now: cards are .tfe-slab, buttons are .tfe-btn, fields are

@@ -15,8 +15,8 @@
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
-// Both dashboard sheets: the grid file repeats the spacing utilities.
-const FILES = ['bootstrap-utilities', 'bootstrap-grid'].map((f) => `public/new-landing-template/assets/css/${f}.css`);
+// Both sheets app.blade.php loads: the grid file repeats the spacing utilities.
+const FILES = ['bootstrap-utilities', 'bootstrap-grid'].map((f) => `public/assets/bootstrap/${f}.css`);
 const KIT = ['node_modules/@okjt/ui/dist', 'node_modules/@okjt/dashboard/dist', 'node_modules/@okjt/site/dist'];
 
 /** What the kit draws: dashboard, public and sign-in pages on its layouts, its frame, and what it puts on <body>. */

@@ -1,25 +1,23 @@
 import { test, expect } from '@playwright/test';
 import { signIn, watchErrors } from './helpers';
 
-const active = (page) => page.evaluate(() => [...document.styleSheets]
-    .filter((s) => s.ownerNode?.dataset?.shell && s.media.mediaText !== 'not all')
-    .map((s) => s.ownerNode.dataset.shell)
-    .filter((v, i, a) => a.indexOf(v) === i));
+// Every page takes the same stylesheets, so going between signing in, a
+// dashboard and the site neither loads nor drops one.
+const bootstrap = (page) => page.evaluate(() => [...document.styleSheets]
+    .filter((s) => s.href?.includes('/assets/bootstrap/') && s.cssRules.length && !s.media.mediaText)
+    .length);
 
-// The kit's pages (dashboards, the site, signing in) share one stylesheet set,
-// and the document is not reloaded between them.
-test('signing in and leaving for the site keep the right stylesheets', async ({ page }) => {
+test('signing in and leaving for the site keep the same stylesheets', async ({ page }) => {
     await page.goto('/login');
-    await expect.poll(() => active(page)).toEqual(['dashboard']);
+    expect(await bootstrap(page)).toBe(2);
     await signIn(page, 'joseph@tfe.com');
     await expect(page.locator('.tfe-dv2').first()).toBeVisible();
-    await expect.poll(() => active(page)).toEqual(['dashboard']);
+    expect(await bootstrap(page)).toBe(2);
 
-    // The site's own pages are on the kit, which takes the dashboards' set.
     await page.locator('footer a[href$="/about"]').first().evaluate((a) => a.click());
     await page.waitForURL(/\/about$/);
     await expect(page.locator('#hero h1')).toBeVisible();
-    await expect.poll(() => active(page)).toEqual(['dashboard']);
+    expect(await bootstrap(page)).toBe(2);
     await page.goBack();
     await expect(page.locator('.tfe-dv2').first()).toBeVisible();
 });
