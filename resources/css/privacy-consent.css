@@ -1,20 +1,26 @@
 /*
- * Cookie / privacy consent — a compact floating glass card (bottom-left)
- * matching the TFE dark + crimson theme, replacing the old full-width
- * flat bar.
+ * Cookie notice: one slim bar along the bottom edge. On a wide screen it fits
+ * in the 64px the home hero leaves under its buttons, so keep it shorter than
+ * that (tests/e2e/first-visit.spec.js measures it). On phones it sits above
+ * the tab bar (public-tabbar.css).
  */
 .tfe-consent {
     position: fixed;
-    bottom: 22px;
-    left: 22px;
+    bottom: 8px;
+    left: 0;
+    right: 0;
+    margin-inline: auto;
     z-index: 1070; /* below .tfe-modal-overlay (1080): a dialog the visitor opened must not sit under the banner */
-    width: calc(100% - 44px);
-    max-width: 380px;
-    padding: 1.6rem 1.6rem 1.5rem;
-    border-radius: 22px;
+    width: max-content;
+    max-width: calc(100% - 24px);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 6px 6px 6px 20px;
+    border-radius: 9999px;
     background: rgba(9, 9, 10, 0.94);
     border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
     color: #fff;
@@ -26,33 +32,12 @@
     to { opacity: 1; transform: translateY(0); }
 }
 
-/* Small outlined pill badge (à la the reference's top chip). */
-.tfe-consent__badge {
-    display: inline-block;
-    padding: 3px 12px;
-    margin-bottom: 1rem;
-    border-radius: 9999px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    color: rgba(255, 255, 255, 0.7);
-    font-size: 0.66rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-}
-
-.tfe-consent__title {
-    font-size: 1.15rem;
-    font-weight: 700;
-    color: #fff;
-    margin: 0 0 0.65rem;
-    letter-spacing: -0.01em;
-}
-
-.tfe-consent__body {
+.tfe-consent__text {
+    flex: 1;
+    margin: 0;
     font-size: 0.84rem;
-    line-height: 1.6;
-    color: rgba(255, 255, 255, 0.55);
-    margin: 0 0 1.4rem;
+    line-height: 1.35;
+    color: rgba(255, 255, 255, 0.75);
 }
 
 .tfe-consent__link {
@@ -70,24 +55,15 @@
     color: #ffa3ad;
 }
 
-.tfe-consent__actions {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-}
-
 .tfe-consent__accept {
-    flex: 1;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.72rem 1.2rem;
+    flex: none;
+    padding: 0.55rem 1.1rem;
     border: 0;
     border-radius: 9999px;
     background: linear-gradient(90deg, #b80b1e, #ef4050);
     color: #fff;
     font-weight: 700;
-    font-size: 0.72rem;
+    font-size: 0.68rem;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     cursor: pointer;
@@ -100,49 +76,16 @@
     box-shadow: 0 12px 30px rgba(184, 11, 30, 0.42);
 }
 
-.tfe-consent__manage {
-    padding: 0.72rem 1.2rem;
-    border-radius: 9999px;
-    background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    color: rgba(255, 255, 255, 0.8);
-    font-weight: 700;
-    font-size: 0.72rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    cursor: pointer;
-    transition: background 0.18s ease, border-color 0.18s ease;
-}
-
-.tfe-consent__manage:hover {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.28);
-    color: #fff;
-}
-
-/* The short line is the phone version (below). */
-.tfe-consent__short { display: none; }
-
-/* Phones: a slim bar above the tab bar, one line and two buttons, instead
-   of a card over half the first screen (UX plan, Nov 2026). */
+/* Phones: the line wraps, so a squarer bar the width of the tab bar. */
 @media (max-width: 767.98px) {
     .tfe-consent {
-        left: 12px;
-        right: 12px;
         width: auto;
+        margin-inline: 12px;
         max-width: none;
-        display: flex;
-        align-items: center;
         gap: 10px;
         padding: 10px 10px 10px 16px;
         border-radius: 18px;
     }
-    .tfe-consent__badge,
-    .tfe-consent__title,
-    .tfe-consent__body { display: none; }
-    .tfe-consent__short { display: block; flex: 1; margin: 0; font-size: 0.8rem; line-height: 1.35; color: rgba(255, 255, 255, 0.75); }
-    .tfe-consent__actions { flex: none; gap: 6px; }
-    .tfe-consent__accept,
-    .tfe-consent__manage { padding: 0.55rem 0.85rem; font-size: 0.68rem; }
-    .tfe-consent__manage { display: none; }
+    .tfe-consent__text { font-size: 0.8rem; }
+    .tfe-consent__accept { padding: 0.55rem 0.85rem; }
 }
