@@ -8,6 +8,7 @@ import React, { useState } from 'react';
 import IntroLoader from './Components/IntroLoader';
 import { installErrorReporter } from './lib/errorReporter';
 import { installNavHistory } from './lib/navHistory';
+import { installSessionExpired } from './lib/sessionExpired';
 import { installChunkReload } from '@okjt/ui/helpers';
 
 // Uncaught errors and failed same-origin asset loads reach the server log
@@ -22,6 +23,10 @@ installChunkReload();
 // (Components/Common/BackNav) can go back one step without ever leaving the
 // site for wherever the visitor came from.
 installNavHistory(router);
+
+// A form sent after the session ended says so in a toast (Inertia 3 no longer
+// goes through axios, whose interceptor in bootstrap.js covers our own calls).
+installSessionExpired(router);
 
 // Installable website (docs/proposals/mobile-app.md, phase 0): the service
 // worker gives an installed TFE its offline page and keeps the built assets
@@ -80,7 +85,9 @@ createInertiaApp({
         // shell entirely by exporting `layout = null`.
         if (loadShell && page.default && page.default.layout === undefined) {
             const Shell = (await loadShell()).default;
-            page.default.layout = (pageEl) => <Shell>{pageEl}</Shell>;
+            // In a list: Inertia 3 cannot tell a bare arrow component
+            // from a function that returns a layout.
+            page.default.layout = [Shell];
         }
 
         return page;

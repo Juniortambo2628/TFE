@@ -38,7 +38,7 @@ on the kit**). What is left: `docs/proposals/okjt-kit-migration.md`.
 ## Stack + tooling
 
 - **Backend**: PHP 8.3+, Laravel 13, SQLite (dev) / MySQL (WAMP prod). Pint for formatting.
-- **Frontend**: Inertia.js v2, React 19, Vite 7. Tailwind 4 + Bootstrap utility classes coexist.
+- **Frontend**: Inertia.js v3, React 19, Vite 7. Tailwind 4 + Bootstrap utility classes coexist.
   shadcn/ui + Recharts for admin dashboards (`Components/Admin/AdminChart`).
 - **Tests**: PHPUnit 12.
 - **Playwright** via `/opt/pw-browsers/chromium` for smoke screenshots — see
@@ -2622,6 +2622,10 @@ tests/
 
 ## What NOT to do (learned the hard way)
 
+- Never rely on a page prop being a new object after a visit. Inertia 3 keeps
+  an unchanged prop as the same object, so an effect on it does not run again:
+  the second "Saved" in a row was silent until `flash` got an `id`. Guarded by
+  `tests/e2e/notices.spec.js` (Dec 2026).
 - Never page a list by a date alone. Rows from the same second have no order
   in MariaDB, so one can show on two pages and another on none. Add the id:
   `->latest()->latest('id')` (Dec 2026).
