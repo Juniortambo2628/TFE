@@ -2622,6 +2622,9 @@ tests/
 
 ## What NOT to do (learned the hard way)
 
+- Never page a list by a date alone. Rows from the same second have no order
+  in MariaDB, so one can show on two pages and another on none. Add the id:
+  `->latest()->latest('id')` (Dec 2026).
 - Never cache an object (a model, a Collection, a Carbon date). Laravel 13
   hands back only lists, text and numbers (`serializable_classes` in
   `config/cache.php`), so it comes back broken. `tests/TestCase.php` fails a

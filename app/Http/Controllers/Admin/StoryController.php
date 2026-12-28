@@ -22,7 +22,7 @@ class StoryController extends Controller
                 ->where('caption', 'like', "%{$s}%")
                 ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$s}%"))))
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('expires_at', $status === 'live' ? '>' : '<=', now()))
-            ->orderByDesc('created_at')
+            ->orderByDesc('created_at')->orderByDesc('id')
             ->paginate(20)
             ->withQueryString()
             ->through(fn ($story) => [

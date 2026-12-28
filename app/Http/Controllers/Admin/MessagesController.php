@@ -26,7 +26,7 @@ class MessagesController extends Controller
 
         return Inertia::render('Admin/Messages', [
             'messages' => match ($box) {
-                'notifications' => $user->notifications()->paginate(20)->through(fn ($n) => [
+                'notifications' => $user->notifications()->orderBy('id')->paginate(20)->through(fn ($n) => [
                     'id' => $n->id,
                     'source' => 'notification',
                     'person' => 'TFE',
@@ -35,7 +35,7 @@ class MessagesController extends Controller
                     'created_at' => $n->created_at,
                     'is_read' => (bool) $n->read_at,
                 ])->withQueryString(),
-                'sent' => $user->sentMessages()->with('recipient')->latest()
+                'sent' => $user->sentMessages()->with('recipient')->latest()->latest('id')
                     ->when($filters['search'] ?? null, fn ($q, $s) => $q->whereAny(['subject', 'body'], 'like', "%{$s}%"))
                     ->paginate(20)->withQueryString()
                     ->through(fn (Message $m) => ['person' => 'To '.($m->recipient?->name ?? 'a deleted account'), 'is_read' => true] + $this->internal($m)),
@@ -62,7 +62,11 @@ class MessagesController extends Controller
             ->where('user_id', $user->id)
             ->when($search, fn ($q, $s) => $q->whereAny(['subject', 'body'], 'like', "%{$s}%"));
 
-        $page = $contact->unionAll($internal)->orderByDesc('created_at')->paginate(20)->withQueryString();
+        // Messages from the same second need a fixed order too, or the database
+        // may show one on two pages and another on none. Same for every list here.
+        $page = $contact->unionAll($internal)
+            ->orderByDesc('created_at')->orderBy('source')->orderByDesc('id')
+            ->paginate(20)->withQueryString();
         $ids = $page->getCollection()->groupBy('source')->map->pluck('id');
         $contacts = ContactMessage::findMany($ids['external'] ?? [])->keyBy('id');
         $messages = Message::with('sender')->findMany($ids['internal'] ?? [])->keyBy('id');

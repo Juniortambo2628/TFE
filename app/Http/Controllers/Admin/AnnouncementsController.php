@@ -19,7 +19,7 @@ class AnnouncementsController extends Controller
         ]);
 
         return Inertia::render('Admin/Announcements', [
-            'announcements' => Announcement::latest()
+            'announcements' => Announcement::latest()->latest('id')
                 ->when($filters['search'] ?? null, fn ($q, $s) => $q->whereAny(['title', 'content'], 'like', "%{$s}%"))
                 ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('is_active', $status === 'shown'))
                 ->paginate(20)
