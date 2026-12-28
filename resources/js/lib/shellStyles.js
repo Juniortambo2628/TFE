@@ -16,7 +16,7 @@ export const DASHBOARD_FOLDERS = ['Fan', 'Admin', 'Partner', 'Institution'];
  * dashboards' set too: the landing template restyles headings, links and
  * sections, which the kit draws itself. Mirrors app.blade.php.
  */
-export const SITE_KIT_PAGES = ['Walkthrough'];
+export const SITE_KIT_PAGES = ['Walkthrough', 'Preview/Home', 'Preview/Audience'];
 
 export function shellFor(component) {
     const name = String(component || '');

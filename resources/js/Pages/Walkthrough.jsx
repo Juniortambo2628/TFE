@@ -1,16 +1,10 @@
-import React, { useMemo, useSyncExternalStore } from 'react';
+import React, { useMemo } from 'react';
 import { usePage } from '@inertiajs/react';
 import { Container, ImageCard, JourneyChapter, JourneyGlance, PhotoHero, PillLink, SectionHeading, SectionNav } from '@okjt/site';
 import SiteFrame from '@/Layouts/SiteFrame';
 import BackNav from '@/Components/Common/BackNav';
+import { useNarrow } from '@/hooks/useNarrow';
 import { actionPath, toChapter } from '@/lib/siteKit';
-
-const NARROW = '(max-width: 639.98px)';
-const onNarrow = (changed) => {
-    const query = window.matchMedia(NARROW);
-    query.addEventListener('change', changed);
-    return () => query.removeEventListener('change', changed);
-};
 
 const routePath = (name) => route(name, undefined, false);
 
@@ -26,7 +20,7 @@ const routePath = (name) => route(name, undefined, false);
  */
 export default function Walkthrough({ page, others = [] }) {
     const { publicImages } = usePage().props;
-    const narrow = useSyncExternalStore(onNarrow, () => window.matchMedia(NARROW).matches, () => false);
+    const narrow = useNarrow();
     const chapters = page.chapters.map((c, i) => toChapter(c, i, { narrow, host: window.location.host }));
     const cta = { to: actionPath(page.cta.action, routePath), label: page.cta.label };
 

@@ -87,6 +87,15 @@ class HomeController extends Controller
         ]);
     }
 
+    /** Local only (routes/web.php): the same data as the real page, on the preview component. */
+    public function preview(Request $request, string $page)
+    {
+        $response = $page === 'home' ? $this->index($request) : $this->walkthrough($request, 'fans');
+        (fn () => $this->component = $page === 'home' ? 'Preview/Home' : 'Preview/Audience')->call($response);
+
+        return $response;
+    }
+
     /**
      * Real numbers for the v2 facts strip. A fact that counts to zero is
      * dropped rather than shown as "0", which reads as a claim of its own.

@@ -67,6 +67,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('index');
+// The Mkreativity-style previews of two public pages, for the owner to compare.
+// Never on the live site: remove once a direction is chosen.
+if (app()->environment('local', 'testing')) {
+    Route::get('/preview/{page}', [HomeController::class, 'preview'])->whereIn('page', ['home', 'for-fans'])->middleware(PublicPageCopy::class);
+}
 // The comparison-period addresses (/v2 and /v2/...) redirect permanently to
 // the plain pages, query kept, so links shared while the tester group
 // compared the two designs keep working.

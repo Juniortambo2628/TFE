@@ -161,7 +161,9 @@ function Frame({ title, description, closing, children }) {
         if (!link || !isPlainClick(e) || !isPlannerLink(link.href, window.location.origin)) return;
         e.preventDefault();
         if (menuButton()?.getAttribute('aria-expanded') === 'true') menuButton().click();
-        openTripPlanner();
+        // `venue` starts it on one stadium's matches.
+        const venue = new URL(link.href).searchParams.get('venue');
+        openTripPlanner(venue ? { venue } : {});
     };
 
     return (
