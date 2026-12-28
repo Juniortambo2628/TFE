@@ -1,7 +1,7 @@
 import React from 'react';
 import KitShell from './KitShell';
 import { ADMIN_MENU, ADMIN_TABS } from '@/Components/Admin/menu';
-import { findAdminRecords } from '@/lib/adminSearch';
+import { findAdminRecords } from '@/lib/recordSearch';
 import '../../css/admin-theme.css';
 import '../../css/admin-hub-preview.css';
 

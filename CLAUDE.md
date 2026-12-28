@@ -2320,8 +2320,11 @@ every action on the floating toolbar, including the picked row's.
 - **`fit:`** (`app.css`) is a variant the kit expects the app to define.
   Without it no page fits the screen, and nothing says so.
 - Where a page fits the screen its footer is hidden; phones keep it.
-- **The header search** is the kit's (⌘K): menu pages for every role, plus
-  records for admins (`Admin\SearchController`, results link by PATH).
+- **The header search** is the kit's (⌘K): menu pages plus records, for every
+  role. Admins: `Admin\SearchController`. Everyone else: `App\Support\RecordSearch`,
+  which follows the ACCOUNT and must use the same scope as the page a result
+  opens. Results link by PATH; a list opened on one record reads `?search=`
+  (`hooks/useUrlSearch`).
 - Sidebar "new" counts go through a small `api` stand-in in `KitShell`,
   since the kit reads them from its collaboration API, which TFE has not got.
 - **`User::KINDS` / `ofKind()` / `kind()`** is the one split of accounts into
@@ -3033,8 +3036,9 @@ tests/
   `UserPrivacyTest`'s public list. A user attached to a message or post is
   sent whole to other people's browsers; only `auth.user` gets the private
   fields back (Dec 2026).
-- Never trust SQLite on a column's length or on `GROUP BY`. The tests run on
-  it and production is MySQL: a 191-character column could not hold the
+- Never trust SQLite on a column's length or on `GROUP BY`. Production is
+  MySQL, so CI runs the PHP suite on both (`test-mysql`; to run it here:
+  `scripts/phpunit-mysql.php`). Before it did, a 191-character column could not hold the
   encrypted two-factor secret, so two-factor could not be set up. Encrypted
   values take `text`, and `unreadNotifications()` needs `reorder()` before a
   `groupBy` (Dec 2026).

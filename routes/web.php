@@ -59,6 +59,7 @@ use App\Http\Controllers\Partner\TicketController as PartnerTicketController;
 use App\Http\Controllers\PartnerHubController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\QuoteDocumentController;
+use App\Http\Controllers\RecordSearchController;
 use App\Http\Controllers\SandboxBankController;
 use App\Http\Controllers\SerpApiController;
 use App\Http\Controllers\TripPlannerController;
@@ -385,6 +386,10 @@ Route::middleware(['auth', 'verified'])->prefix('fan')->name('fan.')->group(func
     Route::post('/notifications/read-all', [NotificationController::class, 'markNotificationsRead'])->name('notifications.read-all');
     Route::post('/messages/read-all', [NotificationController::class, 'markMessagesRead'])->name('messages.read-all');
 });
+
+// The dashboards' header search: a fan's, a school's or a partner's records.
+Route::middleware(['auth', 'verified', 'throttle:60,1,record-search'])
+    ->get('/search/records', RecordSearchController::class)->name('search.records');
 
 // SerpAPI (Google Flights + Hotels) — auth only, no fan prefix
 Route::middleware(['auth', 'verified'])->group(function () {

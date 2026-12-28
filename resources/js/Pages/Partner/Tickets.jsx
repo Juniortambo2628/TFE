@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import PartnerLayout from '@/Layouts/PartnerLayout';
 import CapacityBar from '@/Components/Common/CapacityBar';
+import useUrlSearch from '@/hooks/useUrlSearch';
 import RecordsPage, { NameCell, Pill } from '@/Components/Common/RecordsPage';
 import { assetPath } from '@/lib/assets';
 import { formatKickoff, formatMoney, formatNumber } from '@/lib/utils';
@@ -10,7 +11,7 @@ const match = (t) => `${t.home_team} vs ${t.away_team}`;
 /** A ticketing partner's matches: what is on sale and how much of it has gone. */
 export default function PartnerTickets({ tickets = [], stats = {} }) {
     const [state, setState] = useState('all');
-    const [search, setSearch] = useState('');
+    const [search, setSearch] = useUrlSearch();
     const q = search.trim().toLowerCase();
     const inState = { all: () => true, on: (t) => t.is_active, paused: (t) => !t.is_active };
     const rows = tickets.filter((t) => inState[state](t) && (!q || `${match(t)} ${t.venue_name} ${t.venue_city}`.toLowerCase().includes(q)));
