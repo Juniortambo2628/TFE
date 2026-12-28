@@ -61,35 +61,6 @@
     pointer-events: none;
 }
 
-/* Round "+" affordance pinned top-right (landing section cards open their
-   info dialog). Sits above artwork/cover and content. */
-.tfe-acard__corner-btn {
-    position: absolute;
-    top: 0.9rem;
-    right: 0.9rem;
-    z-index: 3;
-    width: 38px;
-    height: 38px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    background: rgba(0, 0, 0, 0.35);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    color: #fff;
-    font-size: 0.95rem;
-    cursor: pointer;
-    transition: background 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
-}
-
-.tfe-acard__corner-btn:hover {
-    background: color-mix(in srgb, var(--acard-accent) 80%, black 10%);
-    border-color: color-mix(in srgb, var(--acard-accent) 70%, transparent);
-    transform: rotate(90deg);
-}
-
 /* Accent wash keyed off the card's brand */
 .tfe-acard::before {
     content: '';
@@ -304,7 +275,7 @@
 
 .tfe-acard--cover .tfe-acard__title { margin-bottom: 0.35rem; }
 
-/* The cover card's CTA reveals on hover (like the old LandingCard). */
+/* The cover card's CTA reveals on hover. */
 .tfe-acard--cover .tfe-acard__cta {
     opacity: 0;
     transform: translateY(8px);
@@ -325,20 +296,6 @@
 }
 @media (hover: none) {
     .tfe-acard--cover .tfe-acard__cta { opacity: 1; transform: none; }
-}
-
-/* Landing horizontal-scroll section card (Popular Experiences, News) —
-   fixed width to sit in the .cards-track, full track height, clickable. */
-.tfe-acard--landing {
-    width: 340px;
-    height: 100%;
-    min-height: 300px;
-    cursor: pointer;
-    scroll-snap-align: start;
-}
-
-@media (max-width: 576px) {
-    .tfe-acard--landing { width: 280px; }
 }
 
 /* ── Listing cards with a photo (Nov 2026) ─────────────────────────────

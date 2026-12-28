@@ -106,9 +106,6 @@ a.dash-record:hover { background: rgb(255 255 255 / 0.06); border-color: rgb(255
 .dash-save { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 1rem; }
 .dash-group:not(:first-child) { margin-top: 2rem; }
 
-/* A form with what it makes beside it (Admin → Content's cards). */
-.dash-edit { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
-@media (min-width: 1200px) { .dash-edit { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
 .dash-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
 .dash-wrap { white-space: normal; }
 .dash-stack--end { align-items: flex-end; }
