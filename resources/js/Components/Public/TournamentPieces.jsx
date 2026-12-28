@@ -23,8 +23,6 @@ export function Highlights({ t }) {
     if (cards.length === 0) return null;
 
     return (
-        <section className="tourpage-block">
-            <h2 className="tourpage-block__title">Tournament highlights</h2>
             <div className="tourpage-highlights">
                 {cards.map((c, i) => (
                     <div key={i} className={'tourpage-highlight' + (c.tone ? ` tourpage-highlight--${c.tone}` : '')}>
@@ -36,19 +34,24 @@ export function Highlights({ t }) {
                     </div>
                 ))}
             </div>
-        </section>
     );
 }
 
+const REGIONS = new Intl.DisplayNames(['en'], { type: 'region' });
+
+// TEAM_NAMES is hand-written and covers about 50 nations; the browser knows the rest.
+function teamName(code) {
+    if (TEAM_NAMES[code]) return TEAM_NAMES[code];
+    try { return REGIONS.of(code.toUpperCase()); } catch { return code.toUpperCase(); }
+}
+
 // ── Participating / qualified teams (flags) ──
-export function TeamsGrid({ title, codes = [], baseUrl, wikiFlags }) {
+export function TeamsGrid({ codes = [], baseUrl, wikiFlags }) {
     if (!codes.length) return null;
     return (
-        <section className="tourpage-block">
-            <h2 className="tourpage-block__title">{title} <span className="tourpage-block__count">{codes.length}</span></h2>
             <div className="tourpage-teams">
                 {codes.map((code) => {
-                    const name = TEAM_NAMES[code] || code.toUpperCase();
+                    const name = teamName(code);
                     return (
                         <span key={code} className="tourpage-team" title={name}>
                             <img
@@ -62,6 +65,5 @@ export function TeamsGrid({ title, codes = [], baseUrl, wikiFlags }) {
                     );
                 })}
             </div>
-        </section>
     );
 }

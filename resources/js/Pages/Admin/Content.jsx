@@ -40,8 +40,9 @@ const CARD_FIELDS = [
 // `landing_v2_{dot.path}`.
 const WORDING = [
     { group: 'Landing page', icon: 'fa-house', parts: {
-        hero: 'Top of the page', about: 'About', audiences: 'Who it is for', facts: 'Figures', sections: 'Section links',
-        journey: 'How it works', explorer: 'Inside TFE', trips: 'Trips', partners: 'Partners', faq: 'Questions', closing: 'Last call to action',
+        hero: 'Top of the page', audiences_heading: 'Who it is for: heading', audiences: 'Who it is for', facts: 'Figures',
+        questions: 'Question cards', explorer: 'Inside TFE', journey: 'How a trip runs', partners: 'Partners', trips: 'Trips',
+        community: 'Community', faq: 'Questions', closing: 'Last call to action', about: 'About TFE',
     } },
     { group: 'Walkthroughs', icon: 'fa-route', parts: {
         'walkthroughs.fans': 'For fans', 'walkthroughs.partners': 'For partners', 'walkthroughs.schools': 'For schools',

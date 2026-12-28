@@ -131,6 +131,16 @@ class LandingV2Test extends TestCase
             $this->assertSame('Walkthrough', $page['component']);
             $this->assertSame(config("landing_v2.walkthroughs.{$audience}.headline"), $page['props']['page']['headline']);
             $this->assertNotEmpty($page['props']['page']['chapters']);
+            foreach ($page['props']['page']['chapters'] as $chapter) {
+                $this->assertNotEmpty($chapter['when'], $chapter['title']);
+                $this->assertFileExists(public_path($chapter['photo']), $chapter['title']);
+            }
+            $this->assertCount(3, $page['props']['page']['glance']);
+            // The end of the page offers the other two, not itself.
+            $this->assertEqualsCanonicalizing(
+                array_values(array_diff(['fans', 'partners', 'schools'], [$audience])),
+                collect($page['props']['others'])->pluck('audience')->all(),
+            );
             $this->assertNull($res->headers->get('X-Robots-Tag'));
         }
 

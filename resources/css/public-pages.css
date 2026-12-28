@@ -1,0 +1,66 @@
+/*
+ * TFE's fittings on the site kit's public pages (Layouts/PublicPage and
+ * Components/Public): what the kit's own sizes and classes do not give.
+ */
+
+/* A page people come to for something: its hero leaves the content in sight. */
+.tfe-pub > section:first-of-type,
+.tfe-pub > section:first-of-type .min-h-\[100svh\] { min-height: min(100svh, 44rem); }
+@media (max-width: 991.98px) {
+    .tfe-pub > section:first-of-type,
+    .tfe-pub > section:first-of-type .min-h-\[100svh\] { min-height: 74svh; }
+    /* Shorter than the screen, so nothing hides behind the tab bar. */
+    .tfe-pub > section:first-of-type .min-h-\[100svh\] { padding-bottom: 2rem; }
+}
+
+/* A partner's or tournament's own colour, for small words: light enough to read. */
+.tfe-pub[data-accent] { --color-accent: oklch(from var(--tfe-pub-accent) max(l, 0.7) c h); }
+
+/* A logo or trophy: over the title on a phone, at the right on a wide screen. */
+.tfe-pub-media { width: 84px; height: 84px; margin-bottom: 1.25rem; object-fit: contain; }
+.tfe-pub-media--tile { padding: 10px; border-radius: 1.25rem; background: #fff; }
+@media (min-width: 1024px) {
+    /* Over the numbers, which sit at the bottom right. */
+    .tfe-pub-media { position: absolute; right: 2.5rem; bottom: 13rem; width: 170px; height: 170px; margin: 0; z-index: 1; }
+    .tfe-pub-media:not(.tfe-pub-media--tile) { bottom: 11rem; width: 240px; height: 300px; }
+}
+
+.tfe-pub-search {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    max-width: 34rem;
+    padding: 0 1.25rem;
+    border: 1px solid rgb(255 255 255 / 0.25);
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.55);
+    color: #fff;
+    backdrop-filter: blur(12px);
+}
+.tfe-pub-search:focus-within { border-color: #fff; }
+.tfe-pub-search input { flex: 1; min-width: 0; height: 3.25rem; padding: 0; border: 0; background: none; color: #fff; outline: 0; box-shadow: none; }
+
+/* Scenes that only pass by take less scrolling than the kit's own.
+   With reduced motion the kit already draws them one screen high or less.
+   Kit candidate: a length on FlyThrough, CardRail and ExpandCard. */
+@media (prefers-reduced-motion: no-preference) {
+    .tfe-short-scene > section { height: 190vh; }
+    /* The rail's length is set on the element itself. */
+    .tfe-short-rail > section { height: 300vh !important; }
+    .tfe-closing-card > section { height: 160vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .tfe-closing-card > section { height: 70vh; }
+}
+/* Its words start where the page's do. */
+@media (min-width: 1024px) {
+    .tfe-closing-card section .flex-col > div { margin-left: max(0px, calc((100vw - 80rem) / 2 - 0.5rem)); }
+}
+
+/* The kit's form errors, on a dark card. */
+.okjt-site form .text-red-600 { color: #f87171; }
+
+/* A tournament's, partner's or listing's own picture may be a logo or a
+   daylight photo, so its words need more than the site's own photos do. */
+.tfe-pub[data-accent] #hero::before { background: linear-gradient(to top, rgb(11 11 13 / 0.9) 10%, rgb(11 11 13 / 0.68) 60%, rgb(11 11 13 / 0.4)); }

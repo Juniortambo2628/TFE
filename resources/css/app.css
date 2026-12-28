@@ -95,9 +95,10 @@ body {
 /* Screens wide and tall enough for a kit page to fit the window, with only
    its card scrolling. The kit's classes use `fit:`; a project defines it. */
 @custom-variant fit (@media (min-width: 1024px) and (min-height: 640px));
-/* The OKJT kit's components (the dashboards' shell). */
+/* The OKJT kit's components (the dashboards, and public pages on the site kit). */
 @source '../../node_modules/@okjt/ui/dist';
 @source '../../node_modules/@okjt/dashboard/dist';
+@source '../../node_modules/@okjt/site/dist';
 @tailwind utilities source(none);
 
 

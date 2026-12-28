@@ -128,7 +128,6 @@ export function ListingDetails({ listing, tournament, onlinePayment = false }) {
             </div>
 
             <style>{`
-                .listing-page { padding: 56px 0 80px; }
                 .listing-page__top { align-items: start; gap: 32px; }
                 .listing-page__chips {
                     display: flex;

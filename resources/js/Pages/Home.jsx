@@ -1,100 +1,138 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Head, usePage } from '@inertiajs/react';
-import Header from '@/Components/Header';
-import Footer from '@/Components/Footer';
-import PrivacyConsent from '@/Components/Common/PrivacyConsent';
-import FeaturedPackages from '@/Components/Landing/FeaturedPackages';
-import CommunityPreview from '@/Components/Landing/CommunityPreview';
-import V2Hero from '@/Components/Landing/V2/V2Hero';
-import AudiencePanel from '@/Components/Landing/V2/AudiencePanel';
-import FactsStrip from '@/Components/Landing/V2/FactsStrip';
-import SectionNav from '@/Components/Landing/V2/SectionNav';
-import FanJourney from '@/Components/Landing/V2/FanJourney';
-import FeatureExplorer from '@/Components/Landing/V2/FeatureExplorer';
-import PartnerCategories from '@/Components/Landing/V2/PartnerCategories';
-import Faq from '@/Components/Landing/V2/Faq';
-import ClosingCta from '@/Components/Landing/V2/ClosingCta';
-import { scrollToSection } from '@/Components/Landing/V2/LandingAction';
-import useFixedHeaderOnScroll from '@/hooks/useFixedHeaderOnScroll';
-import { TournamentProvider } from '@/Context/TournamentContext';
-import '../../css/landing-v2.css';
+import React, { useEffect, useMemo } from 'react';
+import { usePage } from '@inertiajs/react';
+import { Eyebrow, FaqSection, ImageCard, PillLink, RollingWord, useRolling } from '@okjt/site';
+import { BlurWords, CardDeck, CardRail, CursorLight, FlyThrough, StackCards, StudioHero, TITLE_XL } from '@okjt/site/studio';
+import '@okjt/site/studio.css';
+import SiteFrame from '@/Layouts/SiteFrame';
+import TournamentSwitcher from '@/Components/Common/TournamentSwitcher';
+import { SkeletonCards } from '@/Components/Common/Skeleton';
+import { Grid, Section, to } from '@/Components/Public/Blocks';
+import ClosingCard from '@/Components/Public/ClosingCard';
+import CommunityPreview from '@/Components/Public/CommunityPreview';
+import PartnerCategories from '@/Components/Public/PartnerCategories';
+import QuestionPairs from '@/Components/Public/QuestionPairs';
+import StudioHeroPhotos from '@/Components/Public/StudioHeroPhotos';
+import { useNarrow } from '@/hooks/useNarrow';
+import { preloadImage } from '@/Data/stadiumImages';
+import { assetPath } from '@/lib/assets';
+import { factRows, fill } from '@/lib/landingV2';
+import { PLANNER_PATH, plannerPath } from '@/lib/siteKit';
+import { formatMoney } from '@/lib/utils';
 
 /**
- * Landing page v2 (UX review, 2 Nov 2026, Track C) — /v2.
+ * The home page, laid out as Mkreativity's from the site kit's studio pieces:
+ * a hero whose word rolls through the host cities with each stadium behind
+ * it, who TFE is for, the questions, the host countries, the screens, how a
+ * trip runs, then what is on it now (trips, partners, the community), the
+ * other questions and a closing card.
  *
- * The Najenga/Naoa structure: the page shows who TFE is for, how a trip
- * works and what each screen looks like BEFORE anyone is asked to sign in,
- * so by the time a visitor reaches a call to action they already know what
- * they are going to do. It lives beside the current landing page (/) while
- * the tester group compares the two; noindex until then.
- *
- * Copy: config/landing_v2.php + Admin -> Content -> Landing v2 overrides,
- * arriving as `content`. Facts and partner counts are counted server-side.
+ * Words: config/landing_v2.php, editable in Admin -> Content. The numbers are
+ * counted on the server.
  */
 export default function Home({ content, facts = {}, partnerCounts = {}, partnerTypeLabels = {}, featuredPackages, communityPreview }) {
-    const { tournament } = usePage().props;
-    const [area, setArea] = useState(content.explorer?.areas?.[0]?.id);
-
-    useFixedHeaderOnScroll();
-
-    // A journey step opens its area in the explorer and scrolls to it.
-    const openArea = useCallback((id) => {
-        setArea(id);
-        scrollToSection('inside');
-    }, []);
-
-    // Deep links like /v2#inside-tickets open that area.
+    const { tournament, publicImages } = usePage().props;
+    const narrow = useNarrow();
+    const grounds = useMemo(() => (tournament?.venues || []).filter((v) => v.image && v.city && !v.is_alternate), [tournament?.id]);
+    const cities = useMemo(() => {
+        const found = grounds.filter((g, i) => grounds.findIndex((o) => o.city === g.city) === i)
+            .map((v) => ({ phrase: `${v.city}.`, city: v.city, venue: v.name, image: assetPath(v.image) }));
+        // A tournament with no stadium photos of its own still has a hero.
+        return found.length ? found : [{ phrase: 'the stadium.', image: assetPath(publicImages?.closing || '/assets/img/backdrops/night-stadium.jpg') }];
+    }, [grounds, publicImages]);
+    const roll = useRolling(cities, { interval: 4200 });
+    const here = roll.item;
     useEffect(() => {
-        const m = window.location.hash.match(/^#inside-([a-z-]+)$/);
-        if (m && content.explorer.areas.some((a) => a.id === m[1])) openArea(m[1]);
-    }, []);
+        const next = cities[(cities.indexOf(here) + 1) % cities.length];
+        if (next) preloadImage(next.image);
+    }, [here, cities]);
+
+    // "Follow your team" / "to Nairobi.": the last word leads into the city.
+    const words = content.hero.title.trim().split(/\s+/);
+    const last = words.pop();
 
     return (
-        <TournamentProvider>
-            <Head title="The Football Experience">
-            </Head>
-            <Header />
+        <SiteFrame title="Plan your football trip" description={content.hero.tagline}>
+            <CursorLight />
+            <StudioHero
+                flash={false}
+                media={<StudioHeroPhotos image={here.image} />}
+                above={<div className="tfe-studio-crumbs tfe-studio-crumbs--end"><TournamentSwitcher variant="landing" /></div>}
+                eyebrow={[tournament?.short_name, here.venue].filter(Boolean).join(' · ')}
+                lead={content.hero.tagline}
+                stats={factRows(facts, content.facts).filter((f) => f.key !== 'tournaments').map(({ value, label }) => ({ value, label }))}
+                actions={(
+                    <>
+                        <PillLink to={PLANNER_PATH} variant="light" size="lg" arrow>{content.hero.primary_cta}</PillLink>
+                        {here.city && <PillLink to={plannerPath({ venue: here.venue })} variant="glass" size="lg" {...roll.hold}>{fill(content.hero.city_cta, here.city)}</PillLink>}
+                    </>
+                )}
+            >
+                <BlurWords text={words.join(' ')} />
+                <span aria-hidden="true" className="flex flex-wrap items-end gap-x-[0.25em]">
+                    <span className="block h-[1.15em] leading-[1.15]"><BlurWords text={last} delay={0.35} /></span>
+                    <RollingWord item={here} className="min-w-[6em] leading-[1.15] text-accent" {...roll.hold} />
+                </span>
+                <span className="sr-only"> {last} {cities.map((c) => c.city || c.phrase).join(', ')}</span>
+            </StudioHero>
 
-            {/* No Bootstrap overflow-hidden here: it makes this a scroll container
-                and the section bar would stop sticking (landing-v2.css). */}
-            <div className="page-wrapper bg-black text-white v2-page">
-                <V2Hero hero={content.hero} />
-                <AudiencePanel about={content.about} audiences={content.audiences} />
-                <FactsStrip facts={facts} labels={content.facts} />
-                <SectionNav sections={content.sections} />
+            <StackCards
+                id="who"
+                eyebrow={content.audiences_heading.eyebrow}
+                title={content.audiences_heading.title}
+                cards={content.audiences.map((a) => ({
+                    title: a.title, text: a.text, who: a.who, kinds: a.kinds, image: a.image,
+                    more: { label: a.link_label, about: a.title, to: to('walkthrough', a.id) },
+                }))}
+            />
 
-                <FanJourney journey={content.journey} onOpenArea={openArea} />
-                <FeatureExplorer explorer={content.explorer} active={area} onChange={setArea} tournamentId={tournament?.id} />
+            <QuestionPairs questions={content.questions} />
 
-                <FeaturedPackages
-                    id="trips"
-                    variant="carousel"
-                    packages={featuredPackages}
-                    tournamentName={tournament?.short_name}
-                    eyebrow={content.trips.eyebrow}
-                    title={content.trips.title}
-                    sub={content.trips.text}
-                />
-
-                <PartnerCategories partners={content.partners} counts={partnerCounts} typeLabels={partnerTypeLabels} />
-
-                <div id="community" className="v2-anchor">
-                    <CommunityPreview preview={communityPreview} />
+            {grounds.length > 2 && (
+                <div className="tfe-short-scene">
+                    <FlyThrough id="grounds" images={grounds.slice(0, 9).map((g) => assetPath(g.image))}>
+                        <Eyebrow>{tournament.name}</Eyebrow>
+                        <h2 className={`mt-4 ${TITLE_XL} text-ink`}>{(tournament.hosts || []).map((h) => <span key={h} className="block">{h}.</span>)}</h2>
+                    </FlyThrough>
                 </div>
+            )}
 
-                <Faq faq={content.faq} />
+            <CardDeck
+                id="inside"
+                pace={45}
+                eyebrow={content.explorer.eyebrow}
+                line={content.explorer.line}
+                cards={content.explorer.areas.map((a) => ({
+                    title: a.label, text: a.summary,
+                    frame: { src: narrow ? a.phone : a.desktop, alt: `${a.label}: the screen on a ${narrow ? 'phone' : 'laptop'}` },
+                }))}
+            />
+            <div className="tfe-short-rail"><CardRail id="journey" eyebrow={content.journey.eyebrow} title={content.journey.title} items={content.journey.steps} /></div>
 
-                <ClosingCta
-                    title={content.closing.title}
-                    text={content.closing.text}
-                    primary={{ action: 'planner', label: content.closing.primary, icon: 'fas fa-plane' }}
-                    secondary={{ action: 'section:trips', label: content.closing.secondary }}
-                    tournamentId={tournament?.id}
-                />
+            {(!featuredPackages || featuredPackages.length > 0) && (
+                <Section id="trips" eyebrow={content.trips.eyebrow} title={content.trips.title} text={content.trips.text}>
+                    {!featuredPackages ? <SkeletonCards count={3} /> : (
+                        <Grid>
+                            {featuredPackages.slice(0, narrow ? 3 : 6).map((l, i) => (
+                                <ImageCard
+                                    key={l.id}
+                                    to={to('listings.show', l.id)}
+                                    // Several listings share one stock photo, so each shows a host stadium.
+                                    image={cities[i % cities.length].image}
+                                    tags={[`From ${formatMoney(l.base_price, l.currency || 'USD')}`, l.nights && `${l.nights} nights`, l.is_sold_out && 'Sold out'].filter(Boolean)}
+                                    title={l.name}
+                                    text={l.publisher ? `By ${l.publisher.display_name}` : undefined}
+                                />
+                            ))}
+                        </Grid>
+                    )}
+                </Section>
+            )}
 
-                <Footer />
-            </div>
-            <PrivacyConsent />
-        </TournamentProvider>
+            <PartnerCategories partners={content.partners} counts={partnerCounts} typeLabels={partnerTypeLabels} />
+            <CommunityPreview copy={content.community} preview={communityPreview} posts={narrow ? 3 : 4} />
+            <FaqSection id="faq" eyebrow={content.faq.eyebrow} title={content.faq.home_title} items={content.faq.items.filter((i) => !i.in_cards)} />
+
+            <ClosingCard large copy={content.closing} primary={PLANNER_PATH} secondary="#trips" image={publicImages?.tribes} />
+        </SiteFrame>
     );
 }

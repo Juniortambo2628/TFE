@@ -1,84 +1,84 @@
-import React, { useMemo } from 'react';
-import { Head, usePage } from '@inertiajs/react';
-import SectionPageShell from '@/Components/Landing/SectionPageShell';
-import SectionNav from '@/Components/Landing/V2/SectionNav';
-import ClosingCta from '@/Components/Landing/V2/ClosingCta';
-import { assetPath } from '@/lib/assets';
-import '../../css/landing-v2.css';
+import React from 'react';
+import { usePage } from '@inertiajs/react';
+import { ImageCard, PillLink } from '@okjt/site';
+import { CardDeck, CardRail, CursorLight, StudioHero } from '@okjt/site/studio';
+import '@okjt/site/studio.css';
+import SiteFrame from '@/Layouts/SiteFrame';
+import BackNav from '@/Components/Common/BackNav';
+import { Grid, Section, actionTo, to } from '@/Components/Public/Blocks';
+import ClosingCard from '@/Components/Public/ClosingCard';
+import QuestionPairs from '@/Components/Public/QuestionPairs';
+import { useNarrow } from '@/hooks/useNarrow';
+import { toStat } from '@/lib/siteKit';
 
 /**
- * /for-fans, /for-partners, /for-schools (UX review, 2 Nov 2026, plan C3):
- * how one audience uses TFE, step by step, before they sign up — Najenga's
- * Journey shape. Each chapter is a step with the real screen that does it;
- * the page ends in that audience's own call to action.
+ * /for-fans, /for-partners, /for-schools: how one audience uses TFE before
+ * they sign up, laid out as Mkreativity's landing pages: the hero with its
+ * numbers, their questions, the steps sliding past, the screens that do them,
+ * the other two audiences and a closing card.
  *
- * Copy: config/landing_v2.php `walkthroughs.{audience}`, editable from Admin
- * -> Content -> Landing v2.
+ * Words: config/landing_v2.php `walkthroughs.{audience}`, editable in Admin.
  */
-export default function Walkthrough({ page }) {
+export default function Walkthrough({ page, others = [] }) {
     const { publicImages } = usePage().props;
-    const sections = useMemo(
-        () => page.chapters.map((c, i) => ({ id: `step-${i + 1}`, label: c.title })),
-        [page],
-    );
+    const narrow = useNarrow();
+    const action = actionTo(page.cta.action);
 
     return (
-        <SectionPageShell
-            title={page.title}
-            hero={{
-                eyebrow: page.eyebrow,
-                title: page.headline,
-                tagline: page.tagline,
-                background: page.background,
-            }}
-            breadcrumbs={[{ label: page.title }]}
-        >
-            <Head>
-            </Head>
+        <SiteFrame title={page.title} description={page.tagline}>
+            <CursorLight />
+            <StudioHero
+                flash={false}
+                image={page.background}
+                above={<div className="tfe-studio-crumbs"><BackNav crumbs={[{ label: page.title }]} /></div>}
+                eyebrow={page.eyebrow}
+                title={page.headline}
+                accent={page.accent}
+                lead={page.tagline}
+                stats={page.glance.map(toStat)}
+                actions={(
+                    <>
+                        <PillLink to={action} variant="light" size="lg" arrow>{page.cta.label}</PillLink>
+                        <PillLink to="#steps" variant="glass" size="lg">See the steps</PillLink>
+                    </>
+                )}
+            />
 
-            <div className="v2-page">
-                <SectionNav sections={sections} label="Steps" />
+            <QuestionPairs questions={page.questions} />
 
-                <div className="container v2-chapters">
-                    {page.chapters.map((c, i) => (
-                        <section key={c.title} id={`step-${i + 1}`} className="v2-chapter">
-                            <div className="v2-chapter__copy">
-                                <span className="v2-chapter__num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-                                <h2 className="v2-chapter__title">{c.title}</h2>
-                                <p className="v2-chapter__text">{c.text}</p>
-                                {c.points?.length > 0 && (
-                                    <ul className="v2-explorer__points">
-                                        {c.points.map((p) => (
-                                            <li key={p}><i className="fas fa-check" aria-hidden="true"></i>{p}</li>
-                                        ))}
-                                    </ul>
-                                )}
-                            </div>
-                            {c.image && (
-                                <figure className="v2-screens">
-                                    <div className="v2-screens__laptop">
-                                        <span className="v2-screens__bar" aria-hidden="true"><i></i><i></i><i></i></span>
-                                        <img src={assetPath(c.image)} alt={`${c.title}: the screen on a laptop`} loading="lazy" decoding="async" />
-                                    </div>
-                                    {c.phone && (
-                                        <div className="v2-screens__phone">
-                                            <img src={assetPath(c.phone)} alt={`${c.title}: the screen on a phone`} loading="lazy" decoding="async" />
-                                        </div>
-                                    )}
-                                </figure>
-                            )}
-                        </section>
-                    ))}
-                </div>
-
-                <ClosingCta
-                    {...(publicImages?.closing ? { image: publicImages.closing } : {})}
-                    title={page.cta.title}
-                    text={page.cta.text}
-                    primary={{ action: page.cta.action, label: page.cta.label, icon: 'fas fa-arrow-right' }}
-                    secondary={page.cta.secondary ? { action: 'link:/', label: page.cta.secondary } : undefined}
+            <div className="tfe-short-rail">
+                <CardRail
+                    id="steps"
+                    eyebrow={page.steps.eyebrow}
+                    title={page.steps.title}
+                    items={page.chapters.map((c) => ({ title: c.title, when: c.when, text: c.text, image: c.photo }))}
                 />
             </div>
-        </SectionPageShell>
+
+            <CardDeck
+                id="screens"
+                pace={45}
+                eyebrow={page.screens.eyebrow}
+                line={page.screens.line}
+                cards={page.chapters.map((c) => {
+                    const phone = narrow && c.phone;
+                    return {
+                        title: c.title,
+                        text: `${c.points.join('. ')}.`,
+                        frame: { src: phone || c.image, alt: `${c.title}: the screen on a ${phone ? 'phone' : 'laptop'}` },
+                    };
+                })}
+            />
+
+            {others.length > 0 && (
+                <Section eyebrow="Also on TFE" title="How others use it">
+                    <Grid columns={2}>
+                        {others.map((o) => <ImageCard key={o.audience} to={to('walkthrough', o.audience)} image={o.background} tags={[o.title]} title={o.headline} text={o.tagline} />)}
+                    </Grid>
+                </Section>
+            )}
+
+            <ClosingCard large copy={{ ...page.cta, primary: page.cta.label }} primary={action} secondary="/" image={publicImages?.closing} />
+        </SiteFrame>
     );
 }

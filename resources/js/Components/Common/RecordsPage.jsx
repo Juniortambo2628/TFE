@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useState } from 'react';
 import { Link } from '@inertiajs/react';
 import { AdminPagination, AdminRecordTable, AdminSummaryCards, useRowSelection } from '@okjt/dashboard';
 import AccentCard from '@/Components/Common/AccentCard';
 import DashboardPage from '@/Components/Common/DashboardPage';
+import { fitColumns } from '@/lib/fitColumns';
 
 const VIEWS = [
     { value: 'table', icon: 'fa-list', label: 'List' },
@@ -50,6 +51,8 @@ export default function RecordsPage({
     const [view, setView] = useState(firstView);
     const modes = [VIEWS[0], card && VIEWS[1], extraView].filter(Boolean);
     const pick = useRowSelection(rows, record || (() => ({})), rowId ? { rowId } : {});
+    const [table, setTable] = useState(null);
+    const width = useWidth(table);
     const nothing = <EmptyRecords {...empty} />;
     const paged = pages && pages.last_page > 1;
 
@@ -107,19 +110,35 @@ export default function RecordsPage({
                         })}
                     </div>
                 ) : (
-                    <AdminRecordTable
-                        {...(record ? pick.table : { rowId })}
-                        label={label}
-                        rows={rows}
-                        columns={columns}
-                        details={false}
-                        empty={nothing}
-                    />
+                    <div ref={setTable}>
+                        <AdminRecordTable
+                            {...(record ? pick.table : { rowId })}
+                            label={label}
+                            rows={rows}
+                            columns={fitColumns(columns, width)}
+                            details={false}
+                            empty={nothing}
+                        />
+                    </div>
                 )}
             </DashboardPage>
             {children}
         </>
     );
+}
+
+/** An element's width in rem, kept up to date; null until it is measured. Kit candidate: the table fitting its own columns. */
+function useWidth(element) {
+    const [width, setWidth] = useState(null);
+    useLayoutEffect(() => {
+        if (!element) return undefined;
+        const measure = () => setWidth(element.clientWidth / parseFloat(getComputedStyle(document.documentElement).fontSize));
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(element);
+        return () => observer.disconnect();
+    }, [element]);
+    return width;
 }
 
 /** A record's name with a second line under it, for a table's first column. */

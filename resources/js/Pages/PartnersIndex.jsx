@@ -1,14 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
-import V2PageShell from '@/Components/Landing/V2/V2PageShell';
-import V2PageHero from '@/Components/Landing/V2/V2PageHero';
+import { Search } from 'lucide-react';
+import PublicPage from '@/Layouts/PublicPage';
 import AccentCard from '@/Components/Common/AccentCard';
-import { V2Section, closingProps } from '@/Components/Landing/V2/V2Blocks';
+import { ChipRow, Empty, Grid, ResultsHead, Section, to } from '@/Components/Public/Blocks';
 
 /**
- * /v2/partners: the same directory as /partners (same query, same filters in
- * the URL), with the search in the hero and the filters as one chip row each
- * above the results. Copy: `pages.partners`.
+ * /partners: the directory. The search is in the hero, the filters are one
+ * row of chips each, and all of it is in the address, so a filtered list can
+ * be sent as a link. Words: `pages.partners`.
  */
 export default function PartnersIndex({ profiles = [], partner_types = {}, tournaments = [], filters = {} }) {
     const { v2Pages, publicImages } = usePage().props;
@@ -28,76 +28,41 @@ export default function PartnersIndex({ profiles = [], partner_types = {}, tourn
         return () => clearTimeout(t);
     }, [q, type, tournamentId]);
 
-    const filtered = q || type || tournamentId;
     const [one, many = one] = String(copy.count).split('|');
-    const countLabel = profiles.length === 1 ? one : many;
 
     return (
-        <V2PageShell
+        <PublicPage
             title="Partners"
-            hero={(
-                <V2PageHero
-                    crumbs={[{ label: 'Partners' }]}
-                    eyebrow={copy.eyebrow}
-                    title={copy.title}
-                    tagline={copy.tagline}
-                    background={publicImages?.partners || '/assets/img/backdrops/stadium-fans.jpg'}
-                >
-                    <label className="v2-search">
-                        <i className="fas fa-search" aria-hidden="true"></i>
-                        <span className="v2-sr-only">{copy.search}</span>
+            hero={{
+                crumbs: [{ label: 'Partners' }], eyebrow: copy.eyebrow, title: copy.title, lead: copy.tagline,
+                background: publicImages?.partners || '/assets/img/backdrops/stadium-fans.jpg',
+                extra: (
+                    <label className="tfe-pub-search">
+                        <Search className="h-5 w-5 shrink-0" aria-hidden="true" />
+                        <span className="sr-only">{copy.search}</span>
                         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={copy.search} />
                     </label>
-                </V2PageHero>
-            )}
-            closing={closingProps(copy.closing, { primary: { action: 'route:contact' }, secondary: { action: 'link:/for-partners' } })}
+                ),
+            }}
+            closing={{ copy: copy.closing, primary: to('contact'), secondary: to('walkthrough', 'partners') }}
         >
-            <V2Section id="directory">
-                <div className="v2-filters">
-                    <ChipRow label={copy.type_label} all={copy.all} value={type} onChange={setType}
+            <Section id="directory">
+                <div className="grid gap-3">
+                    <ChipRow label={copy.type_label} all={copy.all} value={type} onPick={setType}
                         options={Object.entries(partner_types).map(([value, label]) => ({ value, label }))} />
-                    <ChipRow label={copy.tournament_label} all={copy.all} value={tournamentId} onChange={setTournamentId}
+                    <ChipRow label={copy.tournament_label} all={copy.all} value={tournamentId} onPick={setTournamentId}
                         options={tournaments.map((t) => ({ value: t.id, label: t.short_name || t.name }))} />
                 </div>
-
-                <div className="v2-results-head">
-                    <p className="v2-results-head__count" aria-live="polite"><strong>{profiles.length}</strong> {countLabel}</p>
-                    {filtered && (
-                        <button type="button" className="tfe-btn tfe-btn--sm" onClick={() => { setQ(''); setType(''); setTournamentId(''); }}>
-                            {copy.clear}
-                        </button>
+                <ResultsHead count={profiles.length} label={profiles.length === 1 ? one : many}>
+                    {(q || type || tournamentId) && (
+                        <button type="button" className="tfe-btn tfe-btn--sm" onClick={() => { setQ(''); setType(''); setTournamentId(''); }}>{copy.clear}</button>
                     )}
-                </div>
-
-                {profiles.length === 0 ? (
-                    <div className="tfe-empty">
-                        <div className="tfe-empty__icon"><i className="fas fa-search" aria-hidden="true"></i></div>
-                        <div className="tfe-empty__title">{copy.empty_title}</div>
-                        <div className="tfe-empty__body">{copy.empty_text}</div>
-                    </div>
-                ) : (
-                    <div className="v2-cardgrid">
-                        {profiles.map((p) => <PartnerCard key={p.slug} profile={p} />)}
-                    </div>
-                )}
-            </V2Section>
-        </V2PageShell>
-    );
-}
-
-function ChipRow({ label, all, value, onChange, options }) {
-    return (
-        <div className="v2-filters__row" role="group" aria-label={label}>
-            <span className="v2-filters__label">{label}</span>
-            <div className="v2-filters__chips">
-                <button type="button" className="v2-type-chip" aria-pressed={value === ''} onClick={() => onChange('')}>{all}</button>
-                {options.map((o) => (
-                    <button key={o.value} type="button" className="v2-type-chip" aria-pressed={value === o.value} onClick={() => onChange(value === o.value ? '' : o.value)}>
-                        {o.label}
-                    </button>
-                ))}
-            </div>
-        </div>
+                </ResultsHead>
+                {profiles.length === 0
+                    ? <Empty icon="fas fa-search" title={copy.empty_title} text={copy.empty_text} />
+                    : <Grid>{profiles.map((p) => <PartnerCard key={p.slug} profile={p} />)}</Grid>}
+            </Section>
+        </PublicPage>
     );
 }
 

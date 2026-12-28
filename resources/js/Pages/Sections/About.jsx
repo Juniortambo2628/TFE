@@ -1,47 +1,35 @@
 import React from 'react';
 import { usePage } from '@inertiajs/react';
-import V2PageShell from '@/Components/Landing/V2/V2PageShell';
-import V2PageHero from '@/Components/Landing/V2/V2PageHero';
-import AudiencePanel from '@/Components/Landing/V2/AudiencePanel';
-import FactsStrip from '@/Components/Landing/V2/FactsStrip';
-import LandingAction from '@/Components/Landing/V2/LandingAction';
-import { V2IconCards, V2Section, closingProps } from '@/Components/Landing/V2/V2Blocks';
+import { ImageCard, PillLink } from '@okjt/site';
+import PublicPage from '@/Layouts/PublicPage';
+import { Cards, Grid, Section, to } from '@/Components/Public/Blocks';
+import { factRows } from '@/lib/landingV2';
+import { PLANNER_PATH } from '@/lib/siteKit';
 
-/**
- * /v2/about: what TFE is and who it is for (the /v2 panel), the facts, what
- * we hold to, and who is behind it. Copy: config/landing_v2.php `pages.about`
- * (+ the landing's `about`, `audiences` and `facts`), editable in the CMS.
- */
+/** /about: what TFE is and who for, what we hold to, and who is behind it. Words: `pages.about`. */
 export default function About({ hero, landing, facts = {} }) {
-    const { v2Pages, tournament } = usePage().props;
-    const copy = v2Pages.about;
+    const copy = usePage().props.v2Pages.about;
 
     return (
-        <V2PageShell
+        <PublicPage
             title="About"
-            hero={(
-                <V2PageHero
-                    crumbs={[{ label: 'About' }]}
-                    eyebrow={hero.eyebrow}
-                    title={hero.title}
-                    tagline={hero.tagline}
-                    background={hero.background}
-                    actions={<LandingAction action="planner" label={copy.closing.primary} icon="fas fa-plane" filled tournamentId={tournament?.id} />}
-                />
-            )}
+            hero={{
+                crumbs: [{ label: 'About' }], eyebrow: hero.eyebrow, title: hero.title, lead: hero.tagline, background: hero.background,
+                stats: factRows(facts, landing.facts).map(({ value, label }) => ({ value, label })),
+                actions: <PillLink to={PLANNER_PATH} variant="light" size="lg" arrow>{copy.closing.primary}</PillLink>,
+            }}
             sections={copy.sections}
-            closing={closingProps(copy.closing, { primary: { action: 'planner' }, secondary: { action: 'link:/for-fans' }, tournamentId: tournament?.id })}
+            closing={{ copy: copy.closing, primary: PLANNER_PATH, secondary: to('walkthrough', 'fans') }}
         >
-            <div id="what" className="v2-anchor v2-page-panel">
-                <AudiencePanel about={landing.about} audiences={landing.audiences} />
-                <FactsStrip facts={facts} labels={landing.facts} />
-            </div>
-
-            <V2Section id="principles" eyebrow={copy.principles.eyebrow} title={copy.principles.title} text={copy.principles.text} tinted>
-                <V2IconCards items={copy.principles.items} />
-            </V2Section>
-
-            <V2Section id="behind" eyebrow={copy.behind.eyebrow} title={copy.behind.title} text={copy.behind.text} />
-        </V2PageShell>
+            <Section id="what" eyebrow={landing.about.eyebrow} title={landing.about.title} text={landing.about.text}>
+                <Grid>
+                    {landing.audiences.map((a) => <ImageCard key={a.id} to={to('walkthrough', a.id)} image={a.image} title={a.title} text={a.text} />)}
+                </Grid>
+            </Section>
+            <Section id="principles" eyebrow={copy.principles.eyebrow} title={copy.principles.title} text={copy.principles.text}>
+                <Cards items={copy.principles.items} />
+            </Section>
+            <Section id="behind" eyebrow={copy.behind.eyebrow} title={copy.behind.title} text={copy.behind.text} />
+        </PublicPage>
     );
 }

@@ -1,0 +1,76 @@
+/*
+ * Public pages on the OKJT site kit (Layouts/SiteFrame), fitted to TFE. The
+ * colours are okjt.config.js; this holds the two names shadcn also uses, the
+ * kit's own class hooks, and TFE's pieces inside the kit's frame.
+ */
+html:has(.okjt-site) {
+    /* Red as text on the dark page: #e31b23 measures 3.9:1. */
+    --color-accent: #ff4b52;
+    --color-muted: #a3a3a9;
+    /* The kit's shadows are the ink colour, which is white here. */
+    --okjt-shadow: #000;
+    color-scheme: dark;
+}
+
+/* A photo still loading, or missing: the page's own dark, not a pink wash. */
+.okjt-site .okjt-photo { background: linear-gradient(135deg, #1c1c20, #0b0b0d); }
+
+/* On photos the light button stays white with dark words. */
+.okjt-site .okjt-pill-light { background: #fff; color: #0b0b0d; }
+.okjt-site .okjt-pill-light:hover { background: #e4e4e7; }
+
+/* Beside the main button it steps back. */
+.okjt-site .okjt-pill-dark ~ .okjt-pill-light { background: rgb(255 255 255 / 0.1); color: #fff; border: 1px solid rgb(255 255 255 / 0.4); }
+.okjt-site .okjt-pill-dark ~ .okjt-pill-light:hover { background: rgb(255 255 255 / 0.2); }
+
+/* The logo is a stacked mark: at the kit's 32px its name cannot be read. */
+.okjt-site-nav a[aria-label$=' home'] img { height: 60px; transition: height 0.3s ease; }
+.okjt-site-nav-solid a[aria-label$=' home'] img { height: 48px; }
+.okjt-site footer a[aria-label$=' home'] img { height: 72px; }
+
+/* Back and the signed-in cluster, in the kit's header. */
+.tfe-site-extras { display: flex; align-items: center; gap: 8px; }
+.tfe-site-extras:not(:has(> :not(:empty))) { display: none; }
+
+/* The trail sits on the hero, clear of the header. */
+.tfe-site-hero { position: relative; }
+.tfe-site-crumbs { position: absolute; inset: 104px 0 auto; z-index: 2; }
+
+/* The phone menu ends above the tab bar. */
+@media (max-width: 1023.98px) {
+    .okjt-site-nav nav[aria-label='Main'] { max-height: calc(100svh - 6rem - var(--tfe-tabbar-h, 0px)); }
+}
+
+/* The kit's phone is the main button's colour, white here: a dark one. */
+.okjt-site .border-fill.bg-fill { --color-fill: #2c2c32; }
+
+/* The kit's studio pieces: stadium floodlight, not the studio's warm lamp. */
+.okjt-site {
+    --okjt-studio-glow: rgb(255 255 255 / 0.16);
+    --okjt-studio-glow-edge: rgb(227 27 35 / 0.12);
+    --okjt-studio-pointer: rgb(227 27 35 / 0.1);
+}
+.tfe-studio-crumbs { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: auto; }
+.tfe-studio-crumbs--end { justify-content: flex-end; }
+
+/* Any photo can be the hero's (a stadium by day, a tournament's own artwork):
+   dark enough under the words to read them. */
+.okjt-site #hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -10;
+    background: linear-gradient(to top, rgb(11 11 13 / 0.8) 10%, rgb(11 11 13 / 0.4) 55%, transparent);
+}
+/* On a wide screen the words are on one side, where the kit already darkens. */
+@media (min-width: 1024px) {
+    .okjt-site #hero::before { background: linear-gradient(to right, rgb(11 11 13 / 0.5), transparent 60%); }
+}
+
+/* The studio hero's numbers end above the phone's floating tab bar. */
+@media (max-width: 991.98px) {
+    .okjt-site main > section:first-of-type .min-h-\[100svh\] { padding-bottom: calc(var(--tfe-tabbar-h, 84px) + 1rem); }
+}
+
+/* A laptop screenshot in a studio card keeps its left side (title and menu). */
+.okjt-site img.flex-1.object-top { object-position: left top; }
