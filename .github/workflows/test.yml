@@ -141,3 +141,62 @@ jobs:
           test-results
           storage/logs
         retention-days: 7
+
+  # The same PHP suite on the kind of database the live site runs. SQLite does
+  # not enforce a column's length or MySQL's GROUP BY rules, and faults of both
+  # sorts reached production (two-factor could not be switched on).
+  test-mysql:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    services:
+      database:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: tests
+          MARIADB_DATABASE: tfe_test
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup PHP 8.3
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.3'
+        extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, pdo_mysql, bcmath, soap, intl, gd, exif, iconv, fileinfo
+        coverage: none
+
+    - name: Cache Composer dependencies
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/composer/files
+        key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+        restore-keys: ${{ runner.os }}-composer-
+
+    - name: Install Composer dependencies
+      run: composer install -q --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist
+
+    # Every page needs the build's manifest.
+    - name: Build frontend assets
+      run: |
+        npm install --legacy-peer-deps
+        npm run build
+
+    - name: Prepare the app
+      run: |
+        cp .env.example .env
+        php artisan key:generate
+        php scripts/phpunit-mysql.php > phpunit.mysql.xml
+
+    - name: Run test suite on MariaDB
+      env:
+        DB_HOST: 127.0.0.1
+        DB_PORT: 3306
+        DB_USERNAME: root
+        DB_PASSWORD: tests
+      run: ./vendor/bin/phpunit -c phpunit.mysql.xml

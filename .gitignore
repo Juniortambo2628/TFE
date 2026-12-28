@@ -53,3 +53,4 @@ github-actions-thefootballexperience*
 # Playwright (Sprint 69)
 /test-results
 /playwright-report
+/phpunit.mysql.xml
