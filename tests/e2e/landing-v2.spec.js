@@ -81,6 +81,8 @@ for (const [audience, cta, href] of [
 
 test('a page on the site kit keeps its steps bar, Back and menu within reach', async ({ page }, info) => {
     await page.goto('/for-fans');
+    // The first-visit intro holds the page still: a step clicked under it goes nowhere.
+    await page.waitForFunction(() => window.tfeLoaderFinished === true);
     const steps = page.getByRole('navigation', { name: 'Steps' });
     await steps.getByRole('link').nth(2).click();
     // The bar sticks right under the header, and Back moves into it.

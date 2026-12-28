@@ -88,10 +88,10 @@ test('the section strip sits flush under the scrolled header', async ({ page }) 
     await page.goto('/partners/serengeti-sports-travel');
     await page.waitForFunction(() => window.tfeLoaderFinished === true);
     await page.evaluate(() => window.scrollTo(0, 1600));
-    // Let the header finish shrinking (its logo animates over 0.3s).
-    await page.waitForTimeout(500);
-
-    const header = await page.locator('.tfe-header').boundingBox();
-    const strip = await page.locator('.v2-sectionnav').boundingBox();
-    expect(Math.abs(strip.y - (header.y + header.height))).toBeLessThanOrEqual(1);
+    // The header shrinks as its logo animates, and the strip follows it.
+    await expect.poll(async () => {
+        const header = await page.locator('.tfe-header').boundingBox();
+        const strip = await page.locator('.v2-sectionnav').boundingBox();
+        return Math.abs(strip.y - (header.y + header.height));
+    }).toBeLessThanOrEqual(1);
 });
