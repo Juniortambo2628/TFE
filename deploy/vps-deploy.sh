@@ -66,6 +66,12 @@ log "Seeded accounts: a password is configured"
 "$PHP_BIN" artisan tfe:secure-demo-accounts --check \
   || die "DEMO_ACCOUNT_PASSWORD is missing from the server .env (docs/deploy/vps.md, step 2). The live site is unchanged."
 
+# A picture deleted from public/assets may still be chosen in a saved setting,
+# listing or profile on this server, which nothing in the repository can show.
+log "Removed files: none still in use"
+"$PHP_BIN" artisan tfe:check-removed-assets "$APP_ROOT/current/public" \
+  || die "This release removes files that saved content still uses (listed above). Put them back, or choose another picture in the dashboard. The live site is unchanged."
+
 # This release's own cache (config/cache.php uses the directory when it is
 # there). The live release keeps its own until the switch, so nobody waits
 # while this one is filled. The clear is for a cache store that is not files.

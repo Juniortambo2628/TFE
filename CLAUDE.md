@@ -2829,10 +2829,12 @@ tests/
   `background-image` that 404s draws no broken-image icon: the backdrop is
   just gone, which is invisible without devtools.
   `payments_hero.png` was referenced by the Wallet and Savings Goals heroes
-  and had **never been committed**. Both now use `finance_hero.png`, the
-  money-themed backdrop the Budget Calculator already uses, and
-  `tests/JS/assetLiterals.test.mjs` asserts every committed image path in
-  the client exists on disk (Sprint 59).
+  and had **never been committed**. `tests/JS/assetLiterals.test.mjs`
+  asserts every image path in the client exists on disk (Sprint 59).
+- Never keep a file in `public/` that no page uses, and never a document or a
+  personal picture: anyone can download it. When you delete one, the deploy
+  runs `tfe:check-removed-assets`, which stops it if a saved setting, listing
+  or profile on the server still uses that file (Dec 2026).
 - Never write to `fixtures` without calling `FixtureService::clearCache()`.
   `getFixtures()` caches an EMPTY list as readily as a full one, so the
   install you just seeded reads "No matches found" until the TTL lapses —
