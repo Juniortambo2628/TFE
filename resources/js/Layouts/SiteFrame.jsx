@@ -8,12 +8,13 @@ import PrivacyConsent from '@/Components/Common/PrivacyConsent';
 import PublicMounts from '@/Components/Common/PublicMounts';
 import { TournamentProvider, useTournament } from '@/Context/TournamentContext';
 import { assetPath } from '@/lib/assets';
-import { PLANNER_PATH, isPlainClick, isPlannerLink } from '@/lib/siteKit';
+import { PLANNER_PATH, isPlainClick, isPlannerLink, plannerDetail } from '@/lib/siteKit';
 import { openTripPlanner } from '@/lib/tripPlanner';
 import '../../css/tournament-switcher.css';
 import '../../css/fan/dashboard-header-extras.css';
 import '../../css/header.css';
 import '../../css/site-kit.css';
+import '../../css/public-pages.css';
 
 /**
  * The frame of a public page on the OKJT site kit (@okjt/site): the kit's
@@ -161,9 +162,7 @@ function Frame({ title, description, closing, children }) {
         if (!link || !isPlainClick(e) || !isPlannerLink(link.href, window.location.origin)) return;
         e.preventDefault();
         if (menuButton()?.getAttribute('aria-expanded') === 'true') menuButton().click();
-        // `venue` starts it on one stadium's matches.
-        const venue = new URL(link.href).searchParams.get('venue');
-        openTripPlanner(venue ? { venue } : {});
+        openTripPlanner(plannerDetail(link.href));
     };
 
     return (

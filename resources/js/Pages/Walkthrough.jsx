@@ -1,72 +1,84 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { usePage } from '@inertiajs/react';
-import { Container, ImageCard, JourneyChapter, JourneyGlance, PhotoHero, PillLink, SectionHeading, SectionNav } from '@okjt/site';
+import { ImageCard, PillLink } from '@okjt/site';
+import { CardDeck, CardRail, CursorLight, StudioHero } from '@okjt/site/studio';
+import '@okjt/site/studio.css';
 import SiteFrame from '@/Layouts/SiteFrame';
 import BackNav from '@/Components/Common/BackNav';
+import { Grid, Section, actionTo, to } from '@/Components/Public/Blocks';
+import ClosingCard from '@/Components/Public/ClosingCard';
+import QuestionPairs from '@/Components/Public/QuestionPairs';
 import { useNarrow } from '@/hooks/useNarrow';
-import { actionPath, toChapter } from '@/lib/siteKit';
-
-const routePath = (name) => route(name, undefined, false);
+import { toStat } from '@/lib/siteKit';
 
 /**
- * /for-fans, /for-partners, /for-schools: how one audience uses TFE, step by
- * step, before they sign up. On the OKJT site kit, laid out as Najenga's
- * journeys: photo hero with the numbers at a glance, the sticky bar of steps,
- * one chapter per step with the real screen that does it, the other two
- * audiences, and this audience's own call to action.
+ * /for-fans, /for-partners, /for-schools: how one audience uses TFE before
+ * they sign up, laid out as Mkreativity's landing pages: the hero with its
+ * numbers, their questions, the steps sliding past, the screens that do them,
+ * the other two audiences and a closing card.
  *
- * Copy: config/landing_v2.php `walkthroughs.{audience}`, editable from Admin
- * -> Content -> Landing v2.
+ * Words: config/landing_v2.php `walkthroughs.{audience}`, editable in Admin.
  */
 export default function Walkthrough({ page, others = [] }) {
     const { publicImages } = usePage().props;
     const narrow = useNarrow();
-    const chapters = page.chapters.map((c, i) => toChapter(c, i, { narrow, host: window.location.host }));
-    const cta = { to: actionPath(page.cta.action, routePath), label: page.cta.label };
-
-    const closing = useMemo(() => ({
-        place: publicImages?.closing || '/assets/img/backdrops/night-stadium.jpg',
-        eyebrow: page.eyebrow,
-        title: page.cta.title,
-        text: page.cta.text,
-        primary: { to: actionPath(page.cta.action, routePath), label: page.cta.label },
-        secondary: { to: '/', label: page.cta.secondary },
-    }), [page, publicImages]);
+    const action = actionTo(page.cta.action);
 
     return (
-        <SiteFrame title={page.title} description={page.tagline} closing={closing}>
-            <div className="tfe-site-hero">
-                <Container className="tfe-site-crumbs"><BackNav crumbs={[{ label: page.title }]} /></Container>
-                <PhotoHero
-                    tall
-                    image={page.background}
-                    eyebrow={page.eyebrow}
-                    title={page.headline}
-                    text={page.tagline}
-                    after={<JourneyGlance journey={{ glance: page.glance.map((g) => [g.value, g.label]) }} />}
-                >
-                    <PillLink to={cta.to} size="lg">{cta.label}</PillLink>
-                    <PillLink to="#step-1" variant="glass" size="lg">See the steps</PillLink>
-                </PhotoHero>
+        <SiteFrame title={page.title} description={page.tagline}>
+            <CursorLight />
+            <StudioHero
+                flash={false}
+                image={page.background}
+                above={<div className="tfe-studio-crumbs"><BackNav crumbs={[{ label: page.title }]} /></div>}
+                eyebrow={page.eyebrow}
+                title={page.headline}
+                accent={page.accent}
+                lead={page.tagline}
+                stats={page.glance.map(toStat)}
+                actions={(
+                    <>
+                        <PillLink to={action} variant="light" size="lg" arrow>{page.cta.label}</PillLink>
+                        <PillLink to="#steps" variant="glass" size="lg">See the steps</PillLink>
+                    </>
+                )}
+            />
+
+            <QuestionPairs questions={page.questions} />
+
+            <div className="tfe-short-rail">
+                <CardRail
+                    id="steps"
+                    eyebrow={page.steps.eyebrow}
+                    title={page.steps.title}
+                    items={page.chapters.map((c) => ({ title: c.title, when: c.when, text: c.text, image: c.photo }))}
+                />
             </div>
 
-            {/* Not wrapped: a sticky bar only sticks inside its own parent. */}
-            <SectionNav label="Steps" numbered className="mt-16 lg:mt-24" sections={chapters.map((c) => ({ id: c.id, label: c.title }))} />
-
-            <Container className="py-14 lg:py-20">
-                {chapters.map((c, i) => <JourneyChapter key={c.id} chapter={c} index={i} />)}
-            </Container>
+            <CardDeck
+                id="screens"
+                pace={45}
+                eyebrow={page.screens.eyebrow}
+                line={page.screens.line}
+                cards={page.chapters.map((c) => {
+                    const phone = narrow && c.phone;
+                    return {
+                        title: c.title,
+                        text: `${c.points.join('. ')}.`,
+                        frame: { src: phone || c.image, alt: `${c.title}: the screen on a ${phone ? 'phone' : 'laptop'}` },
+                    };
+                })}
+            />
 
             {others.length > 0 && (
-                <Container className="pb-14 lg:pb-20">
-                    <SectionHeading eyebrow="Also on TFE" title="How others use it" />
-                    <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2">
-                        {others.map((o) => (
-                            <ImageCard key={o.audience} to={route('walkthrough', o.audience, false)} image={o.background} tags={[o.title]} title={o.headline} text={o.tagline} />
-                        ))}
-                    </div>
-                </Container>
+                <Section eyebrow="Also on TFE" title="How others use it">
+                    <Grid columns={2}>
+                        {others.map((o) => <ImageCard key={o.audience} to={to('walkthrough', o.audience)} image={o.background} tags={[o.title]} title={o.headline} text={o.tagline} />)}
+                    </Grid>
+                </Section>
             )}
+
+            <ClosingCard large copy={{ ...page.cta, primary: page.cta.label }} primary={action} secondary="/" image={publicImages?.closing} />
         </SiteFrame>
     );
 }

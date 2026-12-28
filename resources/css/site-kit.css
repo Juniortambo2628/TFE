@@ -50,7 +50,22 @@ html:has(.okjt-site) {
     --okjt-studio-glow-edge: rgb(227 27 35 / 0.12);
     --okjt-studio-pointer: rgb(227 27 35 / 0.1);
 }
-.tfe-studio-crumbs { margin-bottom: auto; }
+.tfe-studio-crumbs { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: auto; }
+.tfe-studio-crumbs--end { justify-content: flex-end; }
+
+/* Any photo can be the hero's (a stadium by day, a tournament's own artwork):
+   dark enough under the words to read them. */
+.okjt-site #hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -10;
+    background: linear-gradient(to top, rgb(11 11 13 / 0.8) 10%, rgb(11 11 13 / 0.4) 55%, transparent);
+}
+/* On a wide screen the words are on one side, where the kit already darkens. */
+@media (min-width: 1024px) {
+    .okjt-site #hero::before { background: linear-gradient(to right, rgb(11 11 13 / 0.5), transparent 60%); }
+}
 
 /* The studio hero's numbers end above the phone's floating tab bar. */
 @media (max-width: 991.98px) {

@@ -4,14 +4,14 @@ use App\Support\PublicImages;
 
 /*
 |--------------------------------------------------------------------------
-| Landing page v2 + audience walkthroughs (UX review, 2 Nov 2026, Track C)
+| The public pages' wording
 |--------------------------------------------------------------------------
 |
 | The copy and structure of the landing page (Pages/Home.jsx) and the three walkthrough
 | pages (/for-fans, /for-partners, /for-schools — Pages/Walkthrough.jsx).
-| v2 is the landing page rebuilt on the Najenga/Naoa structure ("show how
-| the platform is used before asking anyone to sign in"), live beside the
-| current landing page so the tester group can compare the two.
+| Both are laid out as Mkreativity's landing pages, from the OKJT site kit's
+| studio pieces (@okjt/site/studio); `pages` below is the wording of the rest
+| of the public site.
 |
 | Every TEXT leaf here can be overridden from Admin -> Content -> Landing v2
 | without a deploy: App\Support\LandingContent overlays SiteSetting rows
@@ -38,10 +38,12 @@ return [
 
     'hero' => [
         'eyebrow' => 'Football travel, planned in one place',
-        'title' => 'Follow your team. We will plan the rest.',
+        // The host cities roll through after it: "Follow your team to Nairobi."
+        'title' => 'Follow your team to',
         'tagline' => 'Matches, flights, stays and tickets for the tournaments you care about — priced in minutes, booked with verified partners, and shared with the fans going too.',
         'primary_cta' => 'Plan my trip',
-        'secondary_cta' => 'See how it works',
+        // {name} is the city on screen.
+        'city_cta' => 'Trip to {name}',
     ],
 
     'about' => [
@@ -51,6 +53,7 @@ return [
     ],
 
     // Who TFE is for. Each card leads to its walkthrough page.
+    'audiences_heading' => ['eyebrow' => 'Who it is for', 'title' => 'Everyone on the trip.'],
     'audiences' => [
         [
             'id' => 'fans',
@@ -58,7 +61,9 @@ return [
             'title' => 'For fans',
             'text' => 'Pick a match, get a price for the whole trip, and book it with a partner you can trust.',
             'link_label' => 'How it works for fans',
-            'image' => '/assets/img/backdrops/argentina-fans.jpg',
+            'image' => $photo('hero-for-fans.webp', '/assets/img/backdrops/argentina-fans.jpg'),
+            'who' => 'In the stands',
+            'kinds' => ['Matches', 'Flights', 'Stays', 'Tickets', 'Tribes'],
         ],
         [
             'id' => 'partners',
@@ -66,7 +71,9 @@ return [
             'title' => 'For partners',
             'text' => 'Publish trips, stays, seats and finance offers where travelling fans are already planning.',
             'link_label' => 'How it works for partners',
-            'image' => '/assets/img/backdrops/stadium-fans.jpg',
+            'image' => $photo('hero-for-partners.webp', '/assets/img/backdrops/stadium-fans.jpg'),
+            'who' => 'Behind every trip',
+            'kinds' => ['Travel agents', 'Hotels', 'Airlines', 'Ticketing', 'Finance'],
         ],
         [
             'id' => 'schools',
@@ -74,7 +81,9 @@ return [
             'title' => 'For schools & academies',
             'text' => 'Plan a group trip as an institution, declare the party once, and find programmes and learning resources.',
             'link_label' => 'How it works for schools',
-            'image' => '/assets/img/backdrops/field-top.jpg',
+            'image' => $photo('hero-for-schools.webp', '/assets/img/backdrops/field-top.jpg'),
+            'who' => 'Travelling as a group',
+            'kinds' => ['Schools', 'Universities', 'Academies', 'Community groups'],
         ],
     ],
 
@@ -89,28 +98,28 @@ return [
         'partners' => 'verified partner on the platform|verified partners on the platform',
     ],
 
-    // The sticky "On this page" bar. ids are the section anchors.
-    'sections' => [
-        ['id' => 'journey', 'label' => 'How it works'],
-        ['id' => 'inside', 'label' => 'Inside TFE'],
-        ['id' => 'trips', 'label' => 'Trips'],
-        ['id' => 'partners', 'label' => 'Partners'],
-        ['id' => 'community', 'label' => 'Community'],
-        ['id' => 'faq', 'label' => 'Questions'],
+    // The big question cards. The FAQ below adds the ones they do not cover.
+    'questions' => [
+        'eyebrow' => 'Before you start',
+        'lead' => 'The questions fans ask before a tournament, answered before you sign up.',
+        'cards' => [
+            ['title' => 'Do I need an account?', 'accent' => 'Not to see a price.', 'tag' => 'Planning', 'image' => $photo('card-about-estimate.webp'), 'note' => 'Pick matches and price the whole trip without signing in. Your estimate comes with you if you decide to save or book it.'],
+            ['title' => 'Who can I trust?', 'accent' => 'Look for the verified mark.', 'tag' => 'Partners', 'image' => $photo('card-about-verified.webp'), 'note' => 'Each partner has its own page on TFE, and the ones TFE has verified are marked wherever you meet them.'],
+            ['title' => 'Can I spread the cost?', 'accent' => 'Ask a finance partner.', 'tag' => 'Paying', 'image' => $photo('card-about-savings.webp'), 'note' => 'Request financing for a trip you have saved. The finance partner decides, and you follow it on your Financing page.'],
+            ['title' => 'Can our school go?', 'accent' => 'As one group.', 'tag' => 'Schools', 'image' => $photo('card-contact-school.webp'), 'note' => 'Register as an institution and declare the party once: how many adults, how many under-18s. TFE holds no pupil details.'],
+        ],
     ],
 
-    // A fan's trip, start to finish. Each step opens the feature that does it
-    // (`area` selects a tab in the explorer below).
+    // A fan's trip, start to finish: the cards that slide past.
     'journey' => [
-        'eyebrow' => 'How it works',
-        'title' => 'From "I want to be there" to the stadium gate',
-        'text' => 'A tournament trip is a dozen decisions. TFE takes them in order, and each step is one screen.',
+        'eyebrow' => 'From start to finish',
+        'title' => 'How a trip comes together.',
         'steps' => [
-            ['area' => 'plan', 'title' => 'Pick your matches', 'text' => 'Choose the fixtures you want to see, or just how many — no account needed.', 'link_label' => 'Planning'],
-            ['area' => 'plan', 'title' => 'Get a price for the whole trip', 'text' => 'Flights, stay, tickets and the rest, estimated together in your own currency.', 'link_label' => 'Budgeting'],
-            ['area' => 'book', 'title' => 'Book with a verified partner', 'text' => 'Pick a partner package at its published price, or save your plan for partners to quote on.', 'link_label' => 'Booking'],
-            ['area' => 'finance', 'title' => 'Pay, or spread the cost', 'text' => 'Pay online where your partner offers it, or ask a finance partner to help you get there.', 'link_label' => 'Paying'],
-            ['area' => 'community', 'title' => 'Travel with your tribe', 'text' => 'Find the fans going too, before, during and after the tournament.', 'link_label' => 'Community'],
+            ['title' => 'Pick your matches', 'when' => 'No account needed', 'image' => $photo('card-contact-pricing.webp'), 'text' => 'Choose the fixtures you want to see, or just how many — no account needed.'],
+            ['title' => 'Get a price for the whole trip', 'when' => 'No account needed', 'image' => $photo('card-feature-currencies.webp'), 'text' => 'Flights, stay, tickets and the rest, estimated together in your own currency.'],
+            ['title' => 'Book with a verified partner', 'when' => 'When you are ready', 'image' => $photo('card-services-partners.webp'), 'text' => 'Pick a partner package at its published price, or save your plan for partners to quote on.'],
+            ['title' => 'Pay, or spread the cost', 'when' => 'When you book', 'image' => $photo('card-feature-mpesa.webp'), 'text' => 'Pay online where your partner offers it, or ask a finance partner to help you get there.'],
+            ['title' => 'Travel with your tribe', 'when' => 'Before, during and after', 'image' => $photo('card-feature-tribes.webp'), 'text' => 'Find the fans going too, before, during and after the tournament.'],
         ],
     ],
 
@@ -119,6 +128,8 @@ return [
     'explorer' => [
         'eyebrow' => 'Inside TFE',
         'title' => 'Everything a trip needs',
+        // The giant line behind the home page's turning cards.
+        'line' => 'Your matches · your seats · your stay · your tribe ·',
         'text' => 'Pick an area to see the screen that does it, on a laptop and on a phone.',
         'areas' => [
             [
@@ -146,8 +157,8 @@ return [
                     'Your place is held for 48 hours while you pay',
                     'Track every step of the trip after you book',
                 ],
-                'cta_label' => 'See trips you can book',
-                'action' => 'section:trips',
+                'cta_label' => 'See who runs trips',
+                'action' => 'link:/partners',
                 'desktop' => $screen('book-desktop'),
                 'phone' => $screen('book-phone'),
             ],
@@ -225,19 +236,31 @@ return [
     'faq' => [
         'eyebrow' => 'Questions',
         'title' => 'Before you start',
+        'home_title' => 'And a few more',
+        // `in_cards`: already answered by the home page's question cards, so
+        // its list leaves it out. The Contact page shows them all.
         'items' => [
-            ['q' => 'Do I need an account to plan a trip?', 'a' => 'No. You can pick matches and get a price for the whole trip without signing in. You only create an account when you want to save the plan or book it, and your estimate comes with you.'],
+            ['in_cards' => true, 'q' => 'Do I need an account to plan a trip?', 'a' => 'No. You can pick matches and get a price for the whole trip without signing in. You only create an account when you want to save the plan or book it, and your estimate comes with you.'],
             ['q' => 'How do I pay?', 'a' => 'Where online payment is switched on for your booking, you pay securely through Paystack, by card or M-Pesa. Otherwise your travel partner arranges payment with you directly. Either way your place is held for 48 hours while you pay.'],
-            ['q' => 'Can I spread the cost?', 'a' => 'You can ask a finance partner to help pay for a trip you have saved. The finance partner makes the decision and you follow it on your Financing page.'],
-            ['q' => 'Who are the partners?', 'a' => 'Travel agents, hotels, airlines, ticketing and finance partners, clubs and schools programmes. Each has its own page on TFE, and the ones TFE has verified are marked.'],
+            ['in_cards' => true, 'q' => 'Can I spread the cost?', 'a' => 'You can ask a finance partner to help pay for a trip you have saved. The finance partner makes the decision and you follow it on your Financing page.'],
+            ['in_cards' => true, 'q' => 'Who are the partners?', 'a' => 'Travel agents, hotels, airlines, ticketing and finance partners, clubs and schools programmes. Each has its own page on TFE, and the ones TFE has verified are marked.'],
             ['q' => 'Does it work on my phone?', 'a' => 'Yes. TFE works in any modern browser, on a phone as well as a laptop. There is nothing to install.'],
             ['q' => 'How do partners join?', 'a' => 'Get in touch through the Contact page. Once your partner account is set up, you can publish listings straight away and they appear on your own page.'],
-            ['q' => 'Can a school book a group trip?', 'a' => 'Yes. Schools, academies and community groups register as an institution, plan the trip like any fan, and declare the travelling party once — how many adults and how many under-18s. TFE holds no pupil details.'],
+            ['in_cards' => true, 'q' => 'Can a school book a group trip?', 'a' => 'Yes. Schools, academies and community groups register as an institution, plan the trip like any fan, and declare the travelling party once — how many adults and how many under-18s. TFE holds no pupil details.'],
         ],
     ],
 
+    'community' => [
+        'eyebrow' => 'Live from the community',
+        'title' => 'What fans are saying',
+        'text' => 'Public posts from fans planning the trip, and the tribes they travel with.',
+        'cta_label' => 'Browse tribes',
+    ],
+
     'closing' => [
-        'title' => 'Your next tournament starts with a plan.',
+        'eyebrow' => 'Three steps to a price',
+        'title' => 'Be there',
+        'accent' => 'when it starts.',
         'text' => 'Get a price for the whole trip in three steps. No account needed until you are ready to book.',
         'primary' => 'Plan my trip',
         'secondary' => 'Browse trips',
@@ -256,23 +279,36 @@ return [
         'fans' => [
             'title' => 'For fans',
             'eyebrow' => 'For fans',
-            'headline' => 'Your tournament trip, step by step',
+            'headline' => 'Your tournament trip,',
+            'accent' => 'step by step.',
             'tagline' => 'How a fan goes from picking a match to walking into the stadium — and what TFE does at each step.',
             'background' => $photo('hero-for-fans.webp', '/assets/img/backdrops/argentina-fans.jpg'),
-            // The numbers over the hero's edge. Facts about the platform: keep them true.
+            // The numbers on the hero. Facts about the platform: keep them true.
             'glance' => [
-                ['value' => '3 steps', 'label' => 'to a price, with no account'],
+                ['value' => '3', 'label' => 'steps to a price, no account'],
                 ['value' => '7', 'label' => 'currencies to see it in'],
-                ['value' => '4', 'label' => 'seating tiers at every match'],
-                ['value' => '48 hours', 'label' => 'to pay once your place is held'],
+                ['value' => '48h', 'label' => 'to pay once your place is held'],
             ],
+            'questions' => [
+                'eyebrow' => 'Your side of the trip',
+                'lead' => 'What you want to know before you travel, and where TFE answers it.',
+                'cards' => [
+                    ['title' => 'What will it cost?', 'accent' => 'Priced before you sign up.', 'tag' => 'Budget', 'image' => $photo('card-feature-currencies.webp'), 'note' => 'Flights, stay, tickets and extras in one estimate, in any of seven currencies.'],
+                    ['title' => 'Where will I sit?', 'accent' => 'Pick it on the map.', 'tag' => 'Seats', 'image' => $photo('card-feature-seatmap.webp'), 'note' => 'A 3D map of the stadium shows each tier and its price. Availability shows only where real seats are on sale.'],
+                    ['title' => 'How do I pay?', 'accent' => 'Card or M-Pesa.', 'tag' => 'Payment', 'image' => $photo('card-feature-mpesa.webp'), 'note' => 'Where online payment is switched on for your booking. Otherwise your travel partner arranges it with you, and your place is held for 48 hours.'],
+                    ['title' => 'Who else is going?', 'accent' => 'Find your tribe.', 'tag' => 'Community', 'image' => $photo('card-feature-tribes.webp'), 'note' => 'Join fans travelling to the same matches. Some tribes are open to anyone, some ask you to request a place.'],
+                ],
+            ],
+            // The steps slide past, then the screens that do them turn in front of `line`.
+            'steps' => ['eyebrow' => 'From start to finish', 'title' => 'From match to stadium.'],
+            'screens' => ['eyebrow' => 'The screens that do it', 'line' => 'Your matches · your seats · your stay · your tribe ·'],
             'chapters' => [
-                ['title' => 'Pick your matches', 'when' => 'No account needed', 'text' => 'Start from a match, a stadium or just a number of games. The planner works without an account.', 'points' => ['Filter by team, venue or stage', 'Plan from any stadium on the home page'], 'image' => $screen('planner-desktop'), 'phone' => $screen('planner-phone')],
-                ['title' => 'Get a price for the whole trip', 'when' => 'No account needed', 'text' => 'Tell us where you are travelling from, how many of you are going and for how long. You get one estimate for flights, stay, tickets and extras, in your own currency.', 'points' => ['Seven currencies', 'See what each part costs'], 'image' => $screen('plan-desktop'), 'phone' => null],
-                ['title' => 'Book with a partner', 'when' => 'Once you have picked a trip', 'text' => 'Pick a verified partner\'s package at its published price, or save your plan so partners can quote on it.', 'points' => ['Who runs each trip is always shown', 'Your place is held for 48 hours while you pay'], 'image' => $screen('book-desktop'), 'phone' => $screen('book-phone')],
-                ['title' => 'Choose your seats', 'when' => 'When tickets are on sale', 'text' => 'Match tickets are sold by seating tier, and the 3D stadium map shows where each tier is.', 'points' => ['Four tiers per match', 'Real availability only'], 'image' => $screen('tickets-desktop'), 'phone' => $screen('tickets-phone')],
-                ['title' => 'Pay, or spread the cost', 'when' => 'When you book', 'text' => 'Pay online where your partner offers it, or ask a finance partner to help with a trip you have saved.', 'points' => ['Financing decisions come from the finance partner', 'Every update lands in your notifications'], 'image' => $screen('finance-desktop'), 'phone' => $screen('finance-phone')],
-                ['title' => 'Travel with your tribe', 'when' => 'Before and during the trip', 'text' => 'Join the fans going to the same matches, share plans and meet up on the day.', 'points' => ['Open and private tribes', 'Posts, replies and events'], 'image' => $screen('community-desktop'), 'phone' => $screen('community-phone')],
+                ['title' => 'Pick your matches', 'when' => 'No account needed', 'text' => 'Start from a match, a stadium or just a number of games. The planner works without an account.', 'points' => ['Filter by team, venue or stage', 'Plan from any stadium on the home page'], 'photo' => $photo('card-contact-pricing.webp'), 'image' => $screen('planner-desktop'), 'phone' => $screen('planner-phone')],
+                ['title' => 'Get a price for the whole trip', 'when' => 'No account needed', 'text' => 'Tell us where you are travelling from, how many of you are going and for how long. You get one estimate for flights, stay, tickets and extras, in your own currency.', 'points' => ['Seven currencies', 'See what each part costs'], 'photo' => $photo('card-about-estimate.webp'), 'image' => $screen('plan-desktop'), 'phone' => null],
+                ['title' => 'Book with a partner', 'when' => 'Once you have picked a trip', 'text' => 'Pick a verified partner\'s package at its published price, or save your plan so partners can quote on it.', 'points' => ['Who runs each trip is always shown', 'Your place is held for 48 hours while you pay'], 'photo' => $photo('card-contact-partner.webp'), 'image' => $screen('book-desktop'), 'phone' => $screen('book-phone')],
+                ['title' => 'Choose your seats', 'when' => 'When tickets are on sale', 'text' => 'Match tickets are sold by seating tier, and the 3D stadium map shows where each tier is.', 'points' => ['Four tiers per match', 'Real availability only'], 'photo' => $photo('card-partners-tickets.webp'), 'image' => $screen('tickets-desktop'), 'phone' => $screen('tickets-phone')],
+                ['title' => 'Pay, or spread the cost', 'when' => 'When you book', 'text' => 'Pay online where your partner offers it, or ask a finance partner to help with a trip you have saved.', 'points' => ['Financing decisions come from the finance partner', 'Every update lands in your notifications'], 'photo' => $photo('card-partners-money.webp'), 'image' => $screen('finance-desktop'), 'phone' => $screen('finance-phone')],
+                ['title' => 'Travel with your tribe', 'when' => 'Before and during the trip', 'text' => 'Join the fans going to the same matches, share plans and meet up on the day.', 'points' => ['Open and private tribes', 'Posts, replies and events'], 'photo' => $photo('card-services-fans.webp'), 'image' => $screen('community-desktop'), 'phone' => $screen('community-phone')],
             ],
             'cta' => ['title' => 'Ready to plan yours?', 'text' => 'Three steps to a price for the whole trip. No account needed yet.', 'label' => 'Plan my trip', 'action' => 'planner', 'secondary' => 'See the whole platform'],
         ],
@@ -280,21 +316,34 @@ return [
         'partners' => [
             'title' => 'For partners',
             'eyebrow' => 'For partners',
-            'headline' => 'Reach fans while they are planning',
+            'headline' => 'Reach fans',
+            'accent' => 'while they are planning.',
             'tagline' => 'How travel agents, hotels, airlines, ticketing and finance partners work on TFE — from publishing an offer to measuring what it brings in.',
             'background' => $photo('hero-for-partners.webp', '/assets/img/backdrops/stadium-fans.jpg'),
-            // The numbers over the hero's edge. Facts about the platform: keep them true.
+            // The numbers on the hero. Facts about the platform: keep them true.
             'glance' => [
-                ['value' => 'Your page', 'label' => 'with your logo and colours'],
-                ['value' => 'Live at once', 'label' => 'when you publish an offer'],
+                ['value' => '1', 'label' => 'page of your own, in your colours'],
                 ['value' => '7', 'label' => 'currencies fans can plan in'],
-                ['value' => '48 hours', 'label' => 'for a fan to pay for a held place'],
+                ['value' => '48h', 'label' => 'for a fan to pay for a held place'],
             ],
+            'questions' => [
+                'eyebrow' => 'Your side of the trip',
+                'lead' => 'What partners ask before they join, and how TFE handles it.',
+                'cards' => [
+                    ['title' => 'Do I wait for approval?', 'accent' => 'Not to publish.', 'tag' => 'Publishing', 'image' => $photo('card-services-partners.webp'), 'note' => 'Once your account is set up, a trip, offer or event is live as soon as you save it. Hide it, or show it again, whenever you like.'],
+                    ['title' => 'Who sees my requests?', 'accent' => 'You, not your competitors.', 'tag' => 'Requests', 'image' => $photo('card-contact-partner.webp'), 'note' => 'When a fan builds a trip around one of your listings, the brief lands in your queue. No other partner can open it.'],
+                    ['title' => 'How do fans know it is us?', 'accent' => 'You have your own page.', 'tag' => 'Your page', 'image' => $photo('card-about-verified.webp'), 'note' => 'Your logo, your colours and everything you offer, at a link you can share. Partners TFE has checked carry the verified mark.'],
+                    ['title' => 'What does it bring in?', 'accent' => 'You see the numbers.', 'tag' => 'Results', 'image' => $photo('card-partners-money.webp'), 'note' => 'Your dashboard counts the requests you receive through TFE, the ones you approve and the revenue they bring in.'],
+                ],
+            ],
+            // The steps slide past, then the screens that do them turn in front of `line`.
+            'steps' => ['eyebrow' => 'From start to finish', 'title' => 'From first offer to results.'],
+            'screens' => ['eyebrow' => 'The screens that do it', 'line' => 'Your page · your offers · your requests · your numbers ·'],
             'chapters' => [
-                ['title' => 'Your own page on TFE', 'when' => 'When you join', 'text' => 'Every partner gets a branded page with its story, its colours and everything it offers. Verified partners are marked across the platform.', 'points' => ['Your logo, accent colour and hero image', 'A link fans can share'], 'image' => $screen('partner-hub-desktop'), 'phone' => null],
-                ['title' => 'Publish what you sell', 'when' => 'Whenever you have an offer', 'text' => 'Packages, tours, offers, events and programmes go live as soon as you save them, and you can hide or show each one at any time.', 'points' => ['Trip details only where they apply', 'Published under your name'], 'image' => $screen('partner-listings-desktop'), 'phone' => null],
-                ['title' => 'Answer fans who picked you', 'when' => 'When a fan picks you', 'text' => 'When a fan builds a trip around one of your listings, their brief lands in your queue. You quote, and they are notified.', 'points' => ['Only briefs for your own listings', 'School groups arrive with their party declared'], 'image' => $screen('partner-requests-desktop'), 'phone' => null],
-                ['title' => 'See what it brings in', 'when' => 'Any time', 'text' => 'Your dashboard counts the requests you receive through TFE, the ones you approve, and the revenue they bring in.', 'points' => ['Figures for your own listings only'], 'image' => $screen('partner-dashboard-desktop'), 'phone' => null],
+                ['title' => 'Your own page on TFE', 'when' => 'When you join', 'text' => 'Every partner gets a branded page with its story, its colours and everything it offers. Verified partners are marked across the platform.', 'points' => ['Your logo, accent colour and hero image', 'A link fans can share'], 'photo' => $photo('card-partners-travel.webp'), 'image' => $screen('partner-hub-desktop'), 'phone' => null],
+                ['title' => 'Publish what you sell', 'when' => 'Whenever you have an offer', 'text' => 'Packages, tours, offers, events and programmes go live as soon as you save them, and you can hide or show each one at any time.', 'points' => ['Trip details only where they apply', 'Published under your name'], 'photo' => $photo('card-partners-tickets.webp'), 'image' => $screen('partner-listings-desktop'), 'phone' => null],
+                ['title' => 'Answer fans who picked you', 'when' => 'When a fan picks you', 'text' => 'When a fan builds a trip around one of your listings, their brief lands in your queue. You quote, and they are notified.', 'points' => ['Only briefs for your own listings', 'School groups arrive with their party declared'], 'photo' => $photo('card-feature-alerts.webp'), 'image' => $screen('partner-requests-desktop'), 'phone' => null],
+                ['title' => 'See what it brings in', 'when' => 'Any time', 'text' => 'Your dashboard counts the requests you receive through TFE, the ones you approve, and the revenue they bring in.', 'points' => ['Figures for your own listings only'], 'photo' => $photo('card-feature-currencies.webp'), 'image' => $screen('partner-dashboard-desktop'), 'phone' => null],
             ],
             'cta' => ['title' => 'Bring your offer to travelling fans', 'text' => 'Tell us who you are and what you offer, and we will set up your partner account.', 'label' => 'Become a partner', 'action' => 'route:contact', 'secondary' => 'See the whole platform'],
         ],
@@ -302,27 +351,40 @@ return [
         'schools' => [
             'title' => 'For schools & academies',
             'eyebrow' => 'For schools & academies',
-            'headline' => 'Group trips and programmes, run by the institution',
+            'headline' => 'Group trips and programmes,',
+            'accent' => 'run by the institution.',
             'tagline' => 'How a school, academy or community group plans a tournament trip on TFE — and where to find programmes and learning resources.',
             'background' => $photo('hero-for-schools.webp', '/assets/img/backdrops/field-top.jpg'),
-            // The numbers over the hero's edge. Facts about the platform: keep them true.
+            // The numbers on the hero. Facts about the platform: keep them true.
             'glance' => [
-                ['value' => '3 steps', 'label' => 'to open the account'],
-                ['value' => '1 estimate', 'label' => 'for the whole party'],
-                ['value' => '1 official', 'label' => 'signs for the school'],
+                ['value' => '3', 'label' => 'steps to open the account'],
+                ['value' => '1', 'label' => 'official signs for the school'],
                 ['value' => '0', 'label' => 'pupil details kept by TFE'],
             ],
+            'questions' => [
+                'eyebrow' => 'Your side of the trip',
+                'lead' => 'What a school asks before it takes a group, and where the answer sits.',
+                'cards' => [
+                    ['title' => 'Who is responsible?', 'accent' => 'The school stays in charge.', 'tag' => 'Safeguarding', 'image' => $photo('card-about-schools.webp'), 'note' => 'Consent, supervision and safeguarding stay with the school, as on any trip. A named official declares the group for it.'],
+                    ['title' => 'What does TFE keep?', 'accent' => 'Numbers, never names.', 'tag' => 'Privacy', 'image' => $photo('card-contact-school.webp'), 'note' => 'How many adults, how many under-18s and the youngest age. No pupil names and no birthdays.'],
+                    ['title' => 'Will partners know?', 'accent' => 'It is on every request.', 'tag' => 'Partners', 'image' => $photo('card-services-schools.webp'), 'note' => 'Once you declare the party, partners see that minors are travelling before they quote.'],
+                    ['title' => 'What else is there?', 'accent' => 'Programmes and guides.', 'tag' => 'All year', 'image' => $photo('card-partners-football.webp'), 'note' => 'Leagues, festivals and coaching programmes from schools partners, and a Learning Hub that is free to read.'],
+                ],
+            ],
+            // The steps slide past, then the screens that do them turn in front of `line`.
+            'steps' => ['eyebrow' => 'From start to finish', 'title' => 'From sign-up to the season.'],
+            'screens' => ['eyebrow' => 'The screens that do it', 'line' => 'One account · one plan · one party · one official ·'],
             'chapters' => [
-                ['title' => 'Register as an institution', 'when' => 'Before you start', 'text' => 'The account belongs to the school, not to one teacher, and a named official acts for it.', 'points' => ['Schools, universities, academies, clubs and community groups', 'Reviewed before it is verified'], 'image' => $screen('register-institution-desktop'), 'phone' => null],
-                ['title' => 'Plan the trip', 'when' => 'When you know the dates', 'text' => 'Use the same planner and budget tools as any fan, for the whole party.', 'points' => ['One estimate for the group', 'Save it and share it with partners'], 'image' => $screen('plan-desktop'), 'phone' => null],
-                ['title' => 'Declare the party once', 'when' => 'Before partners quote', 'text' => 'Say how many adults and how many under-18s are travelling, and who signs for the school. Partners see that minors are travelling; TFE holds no pupil details.', 'points' => ['The school runs consent and safeguarding', 'Partners are told minors are travelling'], 'image' => $screen('school-dashboard-desktop'), 'phone' => null],
-                ['title' => 'Programmes and learning', 'when' => 'All year', 'text' => 'Find leagues, festivals and coaching programmes from schools partners, and open guides for coaches, parents and players in the Learning Hub.', 'points' => ['The Learning Hub is free to read', 'Programmes show dates, place and price'], 'image' => $screen('learn-desktop'), 'phone' => null],
+                ['title' => 'Register as an institution', 'when' => 'Before you start', 'text' => 'The account belongs to the school, not to one teacher, and a named official acts for it.', 'points' => ['Schools, universities, academies, clubs and community groups', 'Reviewed before it is verified'], 'photo' => $photo('card-feature-passkeys.webp'), 'image' => $screen('register-institution-desktop'), 'phone' => null],
+                ['title' => 'Plan the trip', 'when' => 'When you know the dates', 'text' => 'Use the same planner and budget tools as any fan, for the whole party.', 'points' => ['One estimate for the group', 'Save it and share it with partners'], 'photo' => $photo('card-contact-pricing.webp'), 'image' => $screen('plan-desktop'), 'phone' => null],
+                ['title' => 'Declare the party once', 'when' => 'Before partners quote', 'text' => 'Say how many adults and how many under-18s are travelling, and who signs for the school. Partners see that minors are travelling; TFE holds no pupil details.', 'points' => ['The school runs consent and safeguarding', 'Partners are told minors are travelling'], 'photo' => $photo('card-about-savings.webp'), 'image' => $screen('school-dashboard-desktop'), 'phone' => null],
+                ['title' => 'Programmes and learning', 'when' => 'All year', 'text' => 'Find leagues, festivals and coaching programmes from schools partners, and open guides for coaches, parents and players in the Learning Hub.', 'points' => ['The Learning Hub is free to read', 'Programmes show dates, place and price'], 'photo' => $photo('hero-learn.webp'), 'image' => $screen('learn-desktop'), 'phone' => null],
             ],
             'cta' => ['title' => 'Register your school or academy', 'text' => 'Three short steps, and a named official to act for the institution.', 'label' => 'Create an institution account', 'action' => 'route:register.institution', 'secondary' => 'See the whole platform'],
         ],
     ],
     /*
-    | The v2 twins of the public pages (/v2/about, /v2/partners, …). Same
+    | The other public pages (/about, /partners, …). Same
     | rules as above: wording here, wiring (icons, actions, ids) ignored by
     | the CMS. `{name}` in a hub or tournament line is that page's name.
     */

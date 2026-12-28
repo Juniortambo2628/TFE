@@ -8,16 +8,20 @@ const active = (page) => page.evaluate(() => [...document.styleSheets]
 
 // The document is not reloaded between a public page and a dashboard, so the
 // stylesheets have to be swapped (lib/shellStyles).
-test('signing in and going back to the site swap the stylesheets', async ({ page }) => {
+test('signing in and leaving for the site keep the right stylesheets', async ({ page }) => {
+    await page.goto('/login');
+    await expect.poll(() => active(page)).toEqual(['public']);
     await signIn(page, 'joseph@tfe.com');
     await expect(page.locator('.tfe-dv2').first()).toBeVisible();
     await expect.poll(() => active(page)).toEqual(['dashboard']);
 
+    // The site's own pages are on the kit, which takes the dashboards' set.
     await page.locator('footer a[href$="/about"]').first().evaluate((a) => a.click());
     await page.waitForURL(/\/about$/);
-    await expect.poll(() => active(page)).toEqual(['public']);
-    await page.goBack();
+    await expect(page.locator('#hero h1')).toBeVisible();
     await expect.poll(() => active(page)).toEqual(['dashboard']);
+    await page.goBack();
+    await expect(page.locator('.tfe-dv2').first()).toBeVisible();
 });
 
 test('a tribe on the profile opens', async ({ page }) => {

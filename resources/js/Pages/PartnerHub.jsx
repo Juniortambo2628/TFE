@@ -1,29 +1,25 @@
 import React from 'react';
-import { Link, usePage } from '@inertiajs/react';
-import V2PageShell from '@/Components/Landing/V2/V2PageShell';
-import V2PageHero from '@/Components/Landing/V2/V2PageHero';
-import AccentCard from '@/Components/Common/AccentCard';
-import CapacityBar from '@/Components/Common/CapacityBar';
+import { usePage } from '@inertiajs/react';
+import { Chip, PillLink } from '@okjt/site';
+import PublicPage from '@/Layouts/PublicPage';
 import GlassPill from '@/Components/Common/GlassPill';
-import { V2IconCards, V2Section, V2Steps, closingProps, fill } from '@/Components/Landing/V2/V2Blocks';
+import { Cards, Empty, Grid, Section, Steps, to } from '@/Components/Public/Blocks';
+import ListingCard from '@/Components/Public/ListingCard';
 import { PartnerHubTicket, partnerEyebrow, scheduleFacts } from '@/Components/Public/PartnerHubPieces';
-import '../../css/partner-hub.css';
-import '../../css/tickets.css';
+import { fill } from '@/lib/landingV2';
+import { PLANNER_PATH } from '@/lib/siteKit';
 
 /**
- * /v2/partners/{slug}: the partner's own hub in the v2 structure — who they
- * are (the panel under the hero), their numbers, what they do and how it
- * works (their archetype's pillars and steps, from the server, as on the v1
- * hub), then what they have on sale. The v1 hub's docked step bar becomes a
- * section here, like the /v2 journey. Copy: `pages.hub`.
+ * /partners/{slug}: a partner's own page. Who they are and their numbers,
+ * what they do and how it works for their kind of partner (from the server),
+ * then what they have on sale. Words: `pages.hub`.
  */
 export default function PartnerHub({ profile, listings = [], tickets = [], steps = [], pillars = [] }) {
-    const { v2Pages, tournament, publicImages } = usePage().props;
+    const { v2Pages, publicImages } = usePage().props;
     const copy = v2Pages.hub;
     const name = profile.display_name;
     const accent = profile.theme_accent || '#dc143c';
     const tags = profile.service_tags || [];
-
     const present = {
         about: !!(profile.about || tags.length),
         support: pillars.length > 0,
@@ -33,126 +29,62 @@ export default function PartnerHub({ profile, listings = [], tickets = [], steps
     };
 
     return (
-        <V2PageShell
+        <PublicPage
             title={name}
-            hero={(
-                <V2PageHero
-                    crumbs={[{ label: 'Partners', href: route('partners.index') }, { label: name }]}
-                    accent={accent}
-                    eyebrow={`Official ${partnerEyebrow(profile.partner_type_label)} Partner`}
-                    title={name}
-                    tagline={profile.tagline}
-                    background={profile.hero_image || publicImages?.partners || '/assets/img/backdrops/stadium-fans.jpg'}
-                    media={profile.logo_url ? { src: profile.logo_url, alt: name } : undefined}
-                    actions={(
-                        <>
-                            {profile.contact_email && (
-                                <a href={`mailto:${profile.contact_email}`} className="tfe-btn tfe-btn--filled tfe-btn--lg">
-                                    <i className="fas fa-envelope" aria-hidden="true"></i> {copy.contact}
-                                </a>
-                            )}
-                            {profile.website_url && (
-                                <a href={profile.website_url} target="_blank" rel="noopener noreferrer" className="tfe-btn tfe-btn--lg">
-                                    {copy.website} <i className="fas fa-external-link-alt" aria-hidden="true"></i>
-                                </a>
-                            )}
-                        </>
-                    )}
-                >
-                    {profile.verification_status === 'verified' && (
-                        <GlassPill className="v2-pagehero__pill"><i className="fas fa-check-circle"></i> {copy.verified}</GlassPill>
-                    )}
-                </V2PageHero>
-            )}
+            accent={accent}
+            hero={{
+                crumbs: [{ label: 'Partners', href: route('partners.index') }, { label: name }],
+                eyebrow: `Official ${partnerEyebrow(profile.partner_type_label)} Partner`,
+                title: name,
+                lead: profile.tagline,
+                background: profile.hero_image || publicImages?.partners || '/assets/img/backdrops/stadium-fans.jpg',
+                media: profile.logo_url ? { src: profile.logo_url, alt: name } : undefined,
+                stats: (profile.stats || []).slice(0, 4).map(({ value, label }) => ({ value: String(value), label })),
+                extra: profile.verification_status === 'verified' && <Chip>{copy.verified}</Chip>,
+                actions: (
+                    <>
+                        {profile.contact_email && <PillLink to={`mailto:${profile.contact_email}`} variant="light" size="lg">{copy.contact}</PillLink>}
+                        {profile.website_url && <PillLink to={profile.website_url} variant="glass" size="lg" arrow>{copy.website}</PillLink>}
+                    </>
+                ),
+            }}
             sections={copy.sections.filter((s) => present[s.id])}
-            closing={closingProps(
-                { ...copy.closing, title: fill(copy.closing.title, name) },
-                { primary: { action: 'planner' }, secondary: { action: 'link:/partners' }, tournamentId: tournament?.id },
-            )}
+            closing={{ copy: { ...copy.closing, title: fill(copy.closing.title, name) }, primary: PLANNER_PATH, secondary: to('partners.index') }}
         >
-            <div style={{ '--v2-accent': accent }}>
-                {present.about && (
-                    <div id="about" className="v2-anchor container v2-panel-wrap">
-                        <div className="v2-panel v2-panel--hub">
-                            <div className="v2-panel__about">
-                                <p className="v2-eyebrow">{profile.partner_type_label}</p>
-                                <h2 className="v2-panel__title">About {name}</h2>
-                                {/* Partner-authored: text, never HTML. */}
-                                {profile.about && <p className="v2-panel__text">{profile.about}</p>}
+            {present.about && (
+                <Section id="about" eyebrow={profile.partner_type_label} title={`About ${name}`}>
+                    <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+                        {/* Partner-authored: text, never HTML. */}
+                        {profile.about && <p className="whitespace-pre-line text-lg leading-relaxed text-body lg:col-span-7">{profile.about}</p>}
+                        {tags.length > 0 && (
+                            <div className="lg:col-span-5">
+                                <h3 className="mb-4 text-sm font-semibold text-soft">{copy.offer_title}</h3>
+                                <div className="flex flex-wrap gap-2">{tags.map((t) => <GlassPill key={t} size="sm">{t}</GlassPill>)}</div>
                             </div>
-                            {tags.length > 0 && (
-                                <div className="v2-panel__about">
-                                    <p className="v2-eyebrow">{copy.offer_title}</p>
-                                    <div className="v2-tags">{tags.map((t) => <GlassPill key={t} size="sm">{t}</GlassPill>)}</div>
-                                </div>
-                            )}
-                        </div>
+                        )}
                     </div>
-                )}
-
-                {profile.stats?.length > 0 && (
-                    <section className="v2-facts" aria-label={`${name} in numbers`}>
-                        <div className="container">
-                            <dl className={`v2-facts__grid v2-facts__grid--${Math.min(profile.stats.length, 4)}`}>
-                                {profile.stats.map((s) => (
-                                    <div key={s.label} className="v2-facts__item">
-                                        <dt>{s.label}</dt>
-                                        <dd>{s.value}</dd>
-                                    </div>
-                                ))}
-                            </dl>
-                        </div>
-                    </section>
-                )}
-
-                {present.support && (
-                    <V2Section id="support" eyebrow={copy.support_eyebrow} title={fill(copy.support_title, name)}>
-                        <V2IconCards items={pillars.map((p) => ({ icon: `fas ${p.icon}`, title: p.title, text: p.body }))} />
-                    </V2Section>
-                )}
-
-                {present.steps && (
-                    <V2Section id="steps" eyebrow={copy.steps_eyebrow} title={copy.steps_title} tinted>
-                        <V2Steps steps={steps.map((s) => ({ title: s.title || s.label, text: s.body || s.description }))} />
-                    </V2Section>
-                )}
-
-                {present.tickets && (
-                    <V2Section id="tickets" eyebrow={copy.tickets_eyebrow} title={copy.tickets_title}>
-                        <div className="v2-cardgrid v2-cardgrid--3">
-                            {tickets.map((t) => <PartnerHubTicket key={t.id} ticket={t} accent={accent} />)}
-                        </div>
-                    </V2Section>
-                )}
-
-                <V2Section id="listings" eyebrow={copy.listings_eyebrow} title={fill(copy.listings_title, name)}>
-                    {listings.length === 0 ? (
-                        <div className="tfe-empty">
-                            <div className="tfe-empty__icon"><i className="fas fa-box-open" aria-hidden="true"></i></div>
-                            <div className="tfe-empty__title">{copy.listings_empty}</div>
-                        </div>
-                    ) : (
-                        <div className="v2-cardgrid">
-                            {listings.map((l) => (
-                                <AccentCard
-                                    key={l.id}
-                                    LinkComponent={Link}
-                                    href={route('listings.show', l.id)}
-                                    accent={accent}
-                                    cover={l.hero_image || undefined}
-                                    status={l.tournament_short || undefined}
-                                    title={l.name}
-                                    desc={l.description}
-                                    meta={scheduleFacts(l)}
-                                    cta={{ label: l.is_sold_out ? 'Sold out' : 'View details', icon: l.is_sold_out ? null : 'fas fa-arrow-right' }}
-                                >
-                                    <CapacityBar sold={l.sold_count} capacity={l.capacity} pct={l.availability_pct} />
-                                </AccentCard>
-                            ))}
-                        </div>
-                    )}
-                </V2Section>
-            </div>
-        </V2PageShell>
+                </Section>
+            )}
+            {present.support && (
+                <Section id="support" eyebrow={copy.support_eyebrow} title={fill(copy.support_title, name)}>
+                    <Cards items={pillars.map((p) => ({ icon: `fas ${p.icon}`, title: p.title, text: p.body }))} />
+                </Section>
+            )}
+            {present.steps && (
+                <Section id="steps" eyebrow={copy.steps_eyebrow} title={copy.steps_title}>
+                    <Steps steps={steps.map((s) => ({ title: s.title || s.label, text: s.body || s.description }))} />
+                </Section>
+            )}
+            {present.tickets && (
+                <Section id="tickets" eyebrow={copy.tickets_eyebrow} title={copy.tickets_title}>
+                    <Grid>{tickets.map((t) => <PartnerHubTicket key={t.id} ticket={t} accent={accent} />)}</Grid>
+                </Section>
+            )}
+            <Section id="listings" eyebrow={copy.listings_eyebrow} title={fill(copy.listings_title, name)}>
+                {listings.length === 0
+                    ? <Empty icon="fas fa-box-open" title={copy.listings_empty} />
+                    : <Grid>{listings.map((l) => <ListingCard key={l.id} listing={l} accent={accent} status={l.tournament_short || undefined} meta={scheduleFacts(l)} />)}</Grid>}
+            </Section>
+        </PublicPage>
     );
 }

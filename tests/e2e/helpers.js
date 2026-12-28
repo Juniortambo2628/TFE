@@ -24,6 +24,8 @@ export async function signIn(page, email = 'fan@tfe.com', password = process.env
 
 /** The dialog's footer must be inside the viewport — the Sprint 69 clipping bug. */
 export async function expectFooterVisible(page) {
+    // Once the dialog has slid in: on a phone it comes up from the bottom edge.
+    await page.locator('.tfe-modal').evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     const box = await page.locator('.tfe-modal__foot').boundingBox();
     expect(box).not.toBeNull();
     const vh = page.viewportSize().height;

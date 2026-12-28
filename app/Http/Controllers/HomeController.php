@@ -64,7 +64,7 @@ class HomeController extends Controller
             'partnerTypeLabels' => AdminPartnerController::partnerTypes(),
             // Deferred so they never hold up first paint.
             'featuredPackages' => Inertia::defer(fn () => $this->offeringCards(
-                $tournament['id'], 8, ['package', 'tour'],
+                $tournament['id'], 6, ['package', 'tour'],
             )),
             'communityPreview' => Inertia::defer(fn () => CommunityController::preview($tournament['id'])),
         ]);
@@ -82,18 +82,9 @@ class HomeController extends Controller
             'page' => $page,
             // The other two audiences, as cards at the end of the page.
             'others' => collect($all)->except($audience)
-                ->map(fn ($p, $key) => ['audience' => $key] + Arr::only($p, ['title', 'headline', 'tagline', 'background']))
+                ->map(fn ($p, $key) => ['audience' => $key] + ['headline' => trim($p['headline'].' '.$p['accent'])] + Arr::only($p, ['title', 'tagline', 'background']))
                 ->values(),
         ]);
-    }
-
-    /** Local only (routes/web.php): the same data as the real page, on the preview component. */
-    public function preview(Request $request, string $page)
-    {
-        $response = $page === 'home' ? $this->index($request) : $this->walkthrough($request, 'fans');
-        (fn () => $this->component = $page === 'home' ? 'Preview/Home' : 'Preview/Audience')->call($response);
-
-        return $response;
     }
 
     /**
@@ -140,10 +131,6 @@ class HomeController extends Controller
             ->whereHas('partnerProfile', fn ($q) => $q->public()); // the directory's own rule
     }
 
-    /**
-     * Keep an experiment out of search results until it replaces the page it
-     * is tested against. The page also sets the robots meta tag.
-     */
     /**
      * Pieces of the /v2 landing copy a v2 section page reuses (its audiences,
      * explorer, partner categories, FAQ), so one edit in Admin -> Content ->

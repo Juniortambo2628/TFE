@@ -1,5 +1,4 @@
-// Pure helpers for landing page v2 and the walkthrough pages (UX review,
-// 2 Nov 2026, Track C). JSX-free so `node --test` loads them
+// Pure helpers for the public pages' config wording (config/landing_v2.php). JSX-free so `node --test` loads them
 // (tests/JS/landingV2.test.mjs).
 
 /**
@@ -7,7 +6,7 @@
  * so the CMS can edit the label without touching the wiring:
  *
  *   planner          open the trip planner
- *   section:{id}     scroll to a section on this page
+ *   section:{id}     go to a section on this page
  *   link:{/path}     go to a path on this site
  *   route:{name}     go to a named Laravel route (resolved by the caller)
  *
@@ -30,26 +29,6 @@ export function parseAction(action) {
 }
 
 /**
- * The section the "On this page" bar should mark, given where each section
- * starts (document offsets) and the scroll position. A section counts as
- * current once its top has passed `offset` pixels below the top of the
- * screen (the fixed header plus the bar itself). Before the first section,
- * nothing is current.
- *
- * @param {{id: string, top: number}[]} sections in page order
- */
-export function activeSectionId(sections, scrollY, offset = 0) {
-    const line = scrollY + offset + 1;
-    let current = null;
-    for (const s of sections) {
-        if (typeof s.top !== 'number') continue;
-        if (s.top <= line) current = s.id;
-        else break;
-    }
-    return current;
-}
-
-/**
  * The facts strip: the server's counts paired with their labels, in the
  * label order, dropping any count the server left out (it drops zeros).
  * A label may be "singular|plural"; the count picks which, so one
@@ -63,4 +42,9 @@ export function factRows(facts = {}, labels = {}) {
             const [one, many = one] = String(labels[key]).split('|');
             return { key, value, label: value === 1 ? one : many };
         });
+}
+
+/** `{name}` in a configured line, filled in. */
+export function fill(text, name) {
+    return String(text ?? '').replaceAll('{name}', name ?? '');
 }

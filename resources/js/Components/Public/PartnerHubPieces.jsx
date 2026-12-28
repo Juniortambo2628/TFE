@@ -82,7 +82,7 @@ export function scheduleFacts(listing) {
  * Rendering it as "From USD 0" reads like a missing value rather than the
  * claim it actually is.
  */
-function priceFact(listing) {
+export function priceFact(listing) {
     const price = Number(listing.base_price);
 
     if (!Number.isFinite(price) || price <= 0) {

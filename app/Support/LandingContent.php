@@ -25,7 +25,7 @@ class LandingContent
     public const PREFIX = 'landing_v2_';
 
     /** Leaf names that are wiring, not wording — never overridable or listed. */
-    public const STRUCTURAL = ['id', 'icon', 'area', 'action', 'types', 'image', 'phone', 'desktop', 'background'];
+    public const STRUCTURAL = ['id', 'icon', 'area', 'action', 'types', 'image', 'photo', 'phone', 'desktop', 'background'];
 
     /** The merged content: config defaults with saved overrides applied. */
     public static function all(): array

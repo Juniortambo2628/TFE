@@ -45,7 +45,7 @@
         @php
             $isDashboard = in_array(explode('/', $page['component'] ?? '')[0], ['Fan', 'Admin', 'Partner', 'Institution'], true)
                 // Public pages on the OKJT site kit take the same set.
-                || in_array($page['component'] ?? '', ['Walkthrough', 'Preview/Home', 'Preview/Audience'], true);
+                || in_array($page['component'] ?? '', ['Home', 'Walkthrough', 'Sections/About', 'Sections/Features', 'Sections/Services', 'Sections/News', 'Sections/Contact', 'PartnersIndex', 'PartnerHub', 'Tournaments/Show', 'Listings/Show', 'Learn/Index', 'Learn/Show', 'Community/Tribes', 'Community/TribeShow'], true);
         @endphp
         <link rel="stylesheet" data-shell="public" {{ $isDashboard ? 'data-href' : 'href' }}="{{ asset('new-landing-template/assets/css/styles.css') }}">
 

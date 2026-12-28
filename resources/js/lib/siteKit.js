@@ -5,6 +5,26 @@ import { parseAction } from './landingV2.js';
 /** The trip planner as an address: SiteFrame opens the dialog in place, and a new tab opens it on the home page. */
 export const PLANNER_PATH = '/?plan=1';
 
+/** The planner started on one stadium's matches, or on one tournament. */
+export function plannerPath({ venue, tournament } = {}) {
+    const extra = Object.entries({ venue, tournament }).filter(([, v]) => v).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`);
+    return PLANNER_PATH + extra.join('');
+}
+
+/** What to start the planner with, from such an address (openTripPlanner's detail). */
+export function plannerDetail(href) {
+    const query = new URL(href).searchParams;
+    const venue = query.get('venue');
+    const tournamentId = query.get('tournament');
+    return { ...(venue && { venue }), ...(tournamentId && { tournamentId }) };
+}
+
+/** "48h" → 48 counting up, then "h"; words stay as they are. */
+export function toStat({ value, label }) {
+    const [, number, suffix] = String(value).match(/^(\d+)(\D*)$/) || [];
+    return number ? { value: Number(number), suffix, label } : { value, label };
+}
+
 /** The kit's buttons are links, so a config action (lib/landingV2.parseAction) becomes a path. */
 export function actionPath(action, routePath) {
     const a = parseAction(action);
@@ -27,23 +47,4 @@ export function isPlannerLink(href, origin) {
 /** A plain left click; anything else (a new tab, a middle click) is the browser's. */
 export function isPlainClick(e) {
     return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
-}
-
-/** config chapters → the kit's JourneyChapter. On a phone, the phone's own screen when there is one. */
-export function toChapter(chapter, index, { narrow = false, host = '' } = {}) {
-    const phone = narrow && Boolean(chapter.phone);
-    return {
-        id: `step-${index + 1}`,
-        title: chapter.title,
-        when: chapter.when,
-        intro: chapter.text,
-        steps: (chapter.points || []).map((title) => ({ title })),
-        details: [],
-        media: {
-            src: phone ? chapter.phone : chapter.image,
-            phone,
-            alt: `${chapter.title}: the screen on a ${phone ? 'phone' : 'laptop'}`,
-            url: host,
-        },
-    };
 }

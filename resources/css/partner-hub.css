@@ -90,24 +90,6 @@
     min-height: 480px;
 }
 
-.partner-hub-hero__grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 2.5rem;
-    align-items: end;
-    width: 100%;
-}
-
-.partner-hub-hero__logo {
-    height: 60px;
-    width: 60px;
-    object-fit: contain;
-    background: #fff;
-    border-radius: 14px;
-    padding: 7px;
-    flex-shrink: 0;
-}
-
 .partner-hub-hero__eyebrow {
     color: rgba(255, 255, 255, 0.6);
     font-size: 0.72rem;
@@ -133,44 +115,7 @@
     margin: 0;
 }
 
-/* About + What we offer — a frosted panel so it reads against the photo. */
-.partner-hub-hero__about {
-    background: rgba(12, 12, 14, 0.55);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 18px;
-    padding: 1.6rem 1.8rem;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-}
-
-.partner-hub-hero__about-title {
-    color: #fff;
-    font-weight: 700;
-    font-size: 1.2rem;
-    margin: 0 0 0.6rem;
-}
-
-.partner-hub-hero__about-text {
-    color: rgba(255, 255, 255, 0.72);
-    font-size: 0.95rem;
-    line-height: 1.65;
-    margin: 0 0 1.25rem;
-}
-
-.partner-hub-hero__offer-title {
-    color: #fff;
-    font-weight: 700;
-    font-size: 0.95rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    margin: 0 0 0.75rem;
-}
-
 @media (max-width: 991.98px) {
-    .partner-hub-hero__grid {
-        grid-template-columns: 1fr;
-        gap: 1.75rem;
-    }
     .partner-hub-hero__tagline { max-width: none; }
 }
 

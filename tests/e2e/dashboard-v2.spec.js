@@ -57,13 +57,13 @@ test('old /v2 addresses land on the plain pages, which are v2 and indexable', as
     const errors = watchErrors(page);
     await page.goto('/v2/about');
     await expect(page).toHaveURL(/\/about$/);
-    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
-    await expect(page.locator('.v2-hero--page')).toBeVisible();
+    await expect(page.locator('meta[name="robots"]')).not.toHaveAttribute('content', /noindex/);
+    await expect(page.locator('#hero h1')).toBeVisible();
 
     // Links stay on the plain addresses: nothing is rewritten back to /v2.
     await page.goto('/partners');
-    await expect(page.locator('.v2-cardgrid a').first()).toBeVisible();
-    await page.locator('.v2-cardgrid a').first().click();
+    await expect(page.locator('main a[href*="/partners/"]').first()).toBeVisible();
+    await page.locator('main a[href*="/partners/"]').first().click();
     await expect(page).toHaveURL(/\/partners\/[a-z0-9-]+$/);
     expect(page.url()).not.toContain('/v2/');
 
@@ -152,6 +152,6 @@ test('Back on inner pages, not on home, and the site footer on a phone', async (
 test('signed in, public pages have the bell and envelope at every width', async ({ page }, testInfo) => {
     await signIn(page, FAN[testInfo.project.name] || FAN.desktop);
     await page.goto('/partners');
-    await expect(page.locator('.tfe-header button[aria-label=Notifications]')).toBeVisible();
-    await expect(page.locator('.tfe-header button[aria-label=Messages]')).toBeVisible();
+    await expect(page.locator('.okjt-site-nav button[aria-label=Notifications]')).toBeVisible();
+    await expect(page.locator('.okjt-site-nav button[aria-label=Messages]')).toBeVisible();
 });

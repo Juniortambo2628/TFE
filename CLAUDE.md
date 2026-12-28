@@ -21,11 +21,10 @@ model in Sprint 1 — tournaments live in `config/tournaments.php` (`wc_2026`,
 
 The other OKJTech products (Naoa, Najenga, TenaFi) share a kit: `@okjt/ui`,
 `@okjt/site`, `@okjt/dashboard` and `okjt/laravel-kit`, in `packages/` of
-Juniortambo2628/OKJT. TFE can't use the kit's screens yet: they need Tailwind 4 and
-react-router. TFE moved to Tailwind 4 in Nov 2026 (see **Tailwind 4** below)
-and keeps its Bootstrap utilities; the kit's Inertia support (R3) and the
-per-role shell swap follow, in the order in
-`docs/proposals/okjt-kit-migration.md`. Until then:
+Juniortambo2628/OKJT. TFE is built from it: every
+dashboard page (**The dashboards are on the OKJT kit**) and every public page
+except sign-in and sign-up (**Public pages on the OKJT site kit**). What is
+left: `docs/proposals/okjt-kit-migration.md`.
 
 - **TFE gives to the kit.** Much of what the kit is gaining was built here first
   (`TfeModal`, `TabBar`, `StepFlow`, undo instead of "are you sure?",
@@ -33,10 +32,8 @@ per-role shell swap follow, in the order in
   and web push, the accessibility and grid-overflow tests). When you build or
   fix something that isn't specific to football, add a line to the pull
   request: `Kit candidate: <what and where>`.
-- **TFE may use the kit's parts that don't need Tailwind**: the helper
-  functions and hooks in `@okjt/ui` (for example `installChunkReload()`), and
-  `okjt/laravel-kit` on the server. Prefer them to writing a TFE copy, and never
-  copy kit code into TFE.
+- **Use a kit part before writing a TFE one**, on the server too
+  (`okjt/laravel-kit`), and never copy kit code into TFE.
 
 ## Stack + tooling
 
@@ -743,20 +740,20 @@ links to them were shared with testers.
   `PublicPageCopy` group**, or its page renders blank
   (`PublicPagesTest::test_every_public_page_route_shares_the_page_copy`).
 - Pieces several public pages share live in `Components/Public/`
-  (`ListingDetails`, `LearnResourceBody`, `ResourceCard`,
+  (`ListingDetails`, `ListingCard`, `ResourceCard`,
   `TournamentPieces`, `PartnerHubPieces`), not inside a page file.
 - `users.dashboard_v2`, `DashboardVersionController`, `PageVersion`,
-  `lib/v2Paths` and `useStayInV2` are deleted. The `Components/Landing/V2/`
-  and `DashboardV2/` folder names and the `.tfe-dv2` / `.v2-` CSS prefixes
-  stay: they are names, not a version switch.
+  `lib/v2Paths` and `useStayInV2` are deleted. The `DashboardV2/` folder
+  name and the `.tfe-dv2` CSS prefix stay: they are names, not a version
+  switch.
 - The sections below that talk about "v2 beside v1", `/v2` twins or a
   per-person dashboard switch describe the comparison period (history).
 
 ### The headers and the footer
 
-- **Public**: `Components/Header.jsx`: fixed full width, site links on desktop,
-  Plan my trip, Sign In for visitors, the phone menu, and the once-mounted
-  planner / tab bar / install prompt.
+- **Public**: the site kit's header (`Layouts/SiteFrame`), with Back and the
+  signed-in cluster in its one slot (`themeToggle`). `header.css` holds only
+  the rules for those two.
 - **Dashboards**: the kit's header. TFE puts in it Back and the role badge
   (`shell.HeaderStart`), the fan's tournament switcher, and the bell, envelope
   and account menu. On a phone the kit shows the page's title there once the
@@ -771,9 +768,7 @@ links to them were shared with testers.
   public header once the trail scrolls away; `KitShell` renders it on every
   page but the role's home, parent = the current menu item, or home from a
   top-level page. Arrow-only <480px.
-- The public logo centres beside Back only for VISITORS; signed in, the bell
-  and envelope are on the right too and a centred logo landed on them.
-- **Footer** (`Components/Footer`) ends every public page, and every dashboard
+- **Footer**: the kit's on public pages. `Components/Footer` ends every dashboard
   page below 1024px, where the page flows. Signed in, its last row is
   Dashboard · Log out. `dashboard-v2.spec.js` checks it clears the bars.
 
@@ -784,10 +779,9 @@ links to them were shared with testers.
   A FIRST plan (no saved plans, no `?match`, no planner carry-over) opens
   on `.calc-start` — Quick plan, or "Build it step by step"; the wizard is
   `hidden`, not unmounted, so choosing it loses nothing.
-- **"Trip to {city}" is on the v2 hero** (carried over from v1): it opens
-  the planner filtered to the stadium on screen, and the carousel pauses
-  while it is hovered or focused. On phones the stadium strip replaces
-  "See how it works" on the first screen.
+- **"Trip to {city}" is on the home hero**: it opens the planner filtered to
+  the stadium on screen, and the rolling city waits while it is hovered or
+  focused.
 
 ### Public-page photography + photo cards (Nov 2026)
 
@@ -800,10 +794,6 @@ links to them were shared with testers.
   `site_pages.php` hero backgrounds); the rest (partners/learn/tribes hero
   fallbacks, the closing band, the sign-in photo) is the shared
   `publicImages` prop.
-- **Photo cards**: `V2IconCards` and `PartnerCategories` render an item
-  with an `image` as `--photo` (background photo, scrim, icon chip on top,
-  text at the bottom); without one, the plain card. The landing page's own
-  ClosingCta keeps its image; inner pages use `publicImages.closing`.
 - **Declare school group is institution-only**: the button shows for
   institutions (or a plan that already has a declaration), and
   `SchoolGroupDeclarationController::store` 403s anyone else.
@@ -889,13 +879,6 @@ links to them were shared with testers.
   links the owner chose (Home, Partners, Plan a trip, Contact, Sign in), so
   the hamburger is the only way to About, Features, Services, News, Learn
   and Tribes there. Do not remove it unless those move somewhere else.
-  Its menu (Nov 2026) is a two-column grid of icon tiles (`menuLinks` in
-  `Header.jsx`, which adds Learn and Tribes to the desktop links), then the
-  account (Dashboard / Log out, or Sign in / Create account). It spans the
-  header, stops above the tab bar (`--tfe-mobile-nav-top`, measured on
-  open) and is SOLID: inside the scrolled header's own backdrop-filter a
-  glass panel let the page show through. "Plan my trip" is not in it — the
-  tab bar's centre tab is.
 
 ### UX plan, PRs J + K (Nov 2026)
 
@@ -919,15 +902,12 @@ links to them were shared with testers.
 - Every list page has an empty state; the Store's category grid was the
   one without.
 
-### Landing page v2 + walkthroughs (UX round, Nov 2026)
+### Landing copy + walkthroughs (UX round, Nov 2026)
 
-From the 2 Nov UX review (`docs/meetings/`). `/v2` (`HomeController@homeV2`,
-`Pages/HomeV2.jsx`) is the landing page rebuilt on the Najenga/Naoa
-structure — show who TFE is for, how a trip works and what each screen
-looks like *before* asking anyone to sign in — live beside `/` while the
-tester group compares them. `/for-{fans,partners,schools}`
-(`@walkthrough`, `Pages/Walkthrough.jsx`) walk one audience through it.
-All four answer `X-Robots-Tag: noindex` until a direction is chosen.
+The home page and `/for-{fans,partners,schools}` (`HomeController@walkthrough`)
+show who TFE is for, how a trip works and what each screen looks like *before*
+asking anyone to sign in. Their layout is in **Public pages on the OKJT site
+kit**; this is where the words come from.
 
 - **Copy is `config/landing_v2.php` + overrides** via
   `App\Support\LandingContent`: a SiteSetting keyed
@@ -944,32 +924,13 @@ All four answer `X-Robots-Tag: noindex` until a direction is chosen.
   `node scripts/landing-v2-screens.mjs [names…]` → WebP in
   `public/assets/img/landing-v2/`, encoded by Chromium (no image library).
   Retake them when a screen changes.
-- **Sticky + `.overflow-hidden` again.** The section bar did not stick:
-  Bootstrap's `.overflow-hidden` on `.page-wrapper` makes it a scroll
-  container. v2 uses `overflow-x: clip`; walkthroughs override
-  SectionPageShell's wrapper only where it holds `.v2-page`.
-- `FeaturedPackages variant="carousel"` on v2, the grid on `/` — the
-  scroll-vs-static question is answered by the same test.
 - Fixed on the way: `Partner/Requests.jsx` read props (`budgets`, `stats`)
   and fields the controller never sent, so the **Convert queue was empty
   for every partner**; and the demo seeder gave every plan no matches, a
   breakdown in keys the calculator does not read, and approved quotes no
   price (`DemoFanActivityTest`).
 
-### Public v2 pages, dashboard v2, fixed-size dialogs (UX round, Nov 2026)
-
-**Every public page has a `/v2/...` twin** (`/v2/about`, `/v2/partners/{slug}`,
-`/v2/listings/{id}`, …) served by the SAME controller action, so the two show
-the same data. The `v2.` route group runs `V2PublicPages` (marks the request,
-shares `v2Pages` copy, sends noindex); controllers name pages through
-`PageVersion::component('X')`, which returns `V2/X` there. Pages live in
-`Pages/V2/` on `V2PageShell` + `V2PageHero` + `V2Blocks`. Copy is
-`config/landing_v2.php` `pages.*`, editable per page in the CMS.
-- `lib/v2Paths.js` is the ONE list of twinned paths (mirrors the route
-  group); `useStayInV2` rewrites links on v2 pages so a tester never drops
-  back into v1. Add a twin to both.
-- Reused v1 pieces are exported, not copied: `ListingDetails`,
-  `LearnResourceBody`, `Highlights`, `TeamsGrid`, the hub helpers.
+### Tab bar, Back and fixed-size dialogs (UX round, Nov 2026)
 
 - **`form-baseline.css`'s text-field rule wraps its type filters in
   `:where()`.** Ten `:not([type=…])` filters weighed 0,10,1 and beat every
@@ -984,16 +945,11 @@ shares `v2Pages` copy, sends noindex); controllers name pages through
   the last two. `--tfe-tabbar-h` is the space it needs (84px + safe area).
 - **Back is always within reach**: once its trail scrolls under the
   header, `BackNav` portals `HeaderBack` into the header's own slot
-  (`#tfe-header-back`, `.tfe-backnav-header`) at its left end; below lg,
-  for a visitor, the logo moves to the centre while it is there (`:has()`
-  in header.css). It used to float under the header and covered the sticky
+  (`#tfe-header-back`, `.tfe-backnav-header`). It used to float under the header and covered the sticky
   section tabs. `.tfe-backnav-float` is only the fallback for a page with
   no public header.
-  The header publishes its real height as `--tfe-header-h` on `<html>`
-  (ResizeObserver, `border-box`: its padding shrinks on scroll too), and
-  the sticky "On this page" strip sticks to that, flush under it. Tests that scroll must first wait for
-  `window.tfeLoaderFinished`: the first-visit intro splash holds the page
-  fixed.
+  Tests that scroll must first wait for `window.tfeLoaderFinished`: the
+  first-visit intro splash holds the page fixed.
 
 **Dialogs have a fixed height** (`TfeModal`): the panel no longer grows and
 shrinks with its step or tab; header and footer stay put and only the pane
@@ -2297,17 +2253,10 @@ the picker reads (`kind=image` keeps a background picker from offering videos).
 
 ### Public section cards (Sprint 49)
 
-The content cards under each public section hero (`/about`, `/features`,
-`/services`, `/contact`) used to be hard-coded arrays inside the React
-components, so an admin could edit a section's hero from the CMS but not the
-cards beneath it. Defaults now live in `config/site_sections.php`;
-`HomeController::sectionCards()` overlays SiteSetting overrides keyed
-`section_card_{slug}_{index}_{field}` (field ∈ image, title, subtitle,
-description) and passes them as the `cards` prop.
-
-The components keep their constant as a **default prop value** so the landing
-sections still render when no `cards` are passed — keep it in step with the
-config if you change either.
+**No public page has shown these since v2 (Nov 2026).** Admin → Content still
+edits them (`config/site_sections.php`, `section_card_{slug}_{index}_{field}`)
+and `HomeController` still sends them as `cards`. Remove the editor, or draw
+them again; do not build on them.
 
 ### Tailwind 4 (kit migration phase 2, Nov 2026)
 
@@ -2448,21 +2397,38 @@ every action on the floating toolbar, including the picked row's.
 
 ### Public pages on the OKJT site kit (Dec 2026)
 
-The three walkthroughs (`Pages/Walkthrough.jsx`) are the sample; the other
-public pages still use `SectionPageShell` / `V2PageShell`. A page on the kit:
+Every public page is on `@okjt/site`, laid out as Mkreativity's landing pages
+(the owner's choice). Sign-in and sign-up pages still use the landing template.
 
-- Wraps itself in **`Layouts/SiteFrame`** (`title`, `description`, `closing`):
-  the kit's header, footer and head tags, plus TFE's planner, tab bar, install
-  prompt, cookie notice, Back and signed-in cluster. Never `SiteLayout` alone.
-- Is listed in **`SITE_KIT_PAGES`** (`lib/shellStyles.js`) AND
+- **Home and the three "For…" pages** are built from the kit's studio scenes
+  (`StudioHero`, `StackCards`, `FlyThrough`, `CardDeck`, `CardRail`) straight
+  on `Layouts/SiteFrame`. `StudioHeroPhotos` cross-fades the host stadiums.
+- **Every other page is `Layouts/PublicPage`**: hero, optional section bar, a
+  plain middle, closing card. Build the middle from `Components/Public/Blocks`
+  (`Section`, `Grid`, `Cards`, `Steps`, `Points`, `ChipRow`, `Empty`), never
+  from a layout of its own. `accent` is a partner's or tournament's colour.
+- **`SiteFrame`** is the kit's header, footer and head tags plus TFE's planner,
+  tab bar, install prompt, cookie notice, Back and signed-in cluster. Never
+  use `SiteLayout` alone.
+- **A new page goes in `SITE_KIT_PAGES`** (`lib/shellStyles.js`) AND
   `app.blade.php`, so it takes the dashboards' stylesheets and not the landing
   template's. `ShellStylesTest` and `siteKit.test.mjs` guard it.
-- Gives the kit PATHS: `actionPath()` (`lib/siteKit`) turns a config action
-  into one. A link to `/?plan=1` opens the planner in place.
-- Takes its colours from `okjt.config.js` `theme.colors` (dark). `accent` and
-  `muted` are also shadcn's names, so theirs are in `site-kit.css`.
-- `PublicMounts` holds what every public page mounts once; both frames use it.
+- **Give the kit PATHS**: `actionPath()` (`lib/siteKit`) turns a config action
+  into one. A link to `/?plan=1` opens the planner in place; `plannerPath()`
+  starts it on a stadium or tournament.
+- **Words** are `config/landing_v2.php` (editable in Admin → Content); a new
+  field also needs its group in `Admin/Content.jsx`.
+- **Colours** are `okjt.config.js` `theme.colors` (dark). `accent` and `muted`
+  are also shadcn's names, so theirs are in `site-kit.css`. The hero dims its
+  photo there and in `public-pages.css`, since it may be a daylight stadium or
+  a tournament's own logo.
+- **Scene lengths** are shortened in `public-pages.css` (`.tfe-short-scene`,
+  `.tfe-short-rail`, `.tfe-closing-card`), only where motion is allowed: with
+  reduced motion the kit draws them flat.
 - Never wrap the kit's `SectionNav` in a div: it only sticks inside its parent.
+- **Check a phone with `isMobile`.** A plain 390px window hides an overflow
+  that makes a real phone lay the page out wider; `a11y.spec.js` measures
+  against the screen.
 
 `RecordsPage` drops a table's last columns when the card is narrow
 (`lib/fitColumns`): at 1280px the fixed columns left the name three letters.
@@ -2476,19 +2442,13 @@ own public route (`/about`, `/features`, `/services`, `/news`, `/contact`,
 API moved to `/api/news`** (route name kept as `news.index`, so
 `route('news.index')` is unchanged) to free the `/news` URL for the page.
 
-- **`SectionPageShell`** (`Components/Landing/`) is the shared chrome:
-  header + `PageHero` + the section component + footer + cookie consent.
-- **`PageHero`** (`Components/Common/`) reuses the partner-hub hero CSS
-  (`.partner-hub-hero` + `.page-hero*` in `partner-hub.css`) — one hero
-  layout for the section pages AND the partner hub.
+- Their layout is `Layouts/PublicPage`. `PageHero` (`Components/Common/`) is
+  left only as the admin editor's preview.
 - Hero content is **config + CMS**: defaults in `config/site_pages.php`
   keyed by slug (title/eyebrow/tagline/background/cta_label/cta_href);
   `HomeController::pageHero()` overlays admin overrides from `SiteSetting`
   keys `page_hero_{slug}_{field}`. Edit them under **Admin → Content →
   Page Heroes** (`Admin/Content.jsx`).
-- The five section components (`About/Features/Services/News/Contact.jsx`)
-  are now used ONLY on their dedicated pages; each card carries a `+`
-  button + a `LandingModal` info dialog.
 
 **Admin Content settings shape:** `ContentController::index` passes
 `settings` as a **flat `key => value` map** (`SiteSetting::pluck`), which
@@ -2579,24 +2539,20 @@ blank the hero.
 ### Tournament single-view pages
 
 `/tournaments/{slug}` (`HomeController@tournament`, name `tournaments.show`)
-renders `Pages/Tournaments/Show.jsx` through `SectionPageShell` + `PageHero`.
-The hero background is the organiser visual (`organizer_card_bg`) with the
-tournament's `trophy_image` floating large on the right (PageHero `media`
-prop + `page-hero--split` horizontal gradient so the brand stays visible).
+renders `Pages/Tournaments/Show.jsx` on `Layouts/PublicPage`. The hero
+background is the organiser visual (`organizer_card_bg`) with the tournament's
+`trophy_image` as the hero's `media`.
 
 - **Concluded**: recap — stat tiles, highlights (champion / runner-up /
   `top_scorer` / `player_of_tournament`), participating teams (flags), and a
   closing CTA to the next upcoming tournament.
 - **Upcoming**: sign-up + plan-your-trip CTAs, then offerings — approved
   active `Listing`s for that tournament as `AccentCard`s (same shape as the
-  partner hub; falls back to curated Budget/Financing/Partners cards when a
-  tournament has no listings), plus the teams grid.
+  partner hub), plus the teams grid.
 
 `player_of_tournament` and `total_goals` are optional config fields
-(`config/tournaments.php`). The landing `TournamentCompare` cards link here
-(`/tournaments/{slug}`), not `/?tournament=`. `PageHero` now also takes
-`ctas` (array), `media` and a `children` slot; `SectionPageShell` takes a
-`heroSlot` for a fully custom hero.
+(`config/tournaments.php`). Link a tournament here
+(`/tournaments/{slug}`), not to `/?tournament=`.
 
 ## Directory conventions
 

@@ -22,15 +22,13 @@ import '../../../css/back-nav.css';
  * Going to the parent REPLACES the current entry, so pressing Back again
  * keeps climbing (partner → Partners → Home) instead of bouncing back.
  *
- * Rendered by PageHero (`breadcrumbs` prop, which SectionPageShell passes
- * through) and directly by the partners directory and partner hub, whose
- * heroes are their own.
+ * Rendered by Layouts/PublicPage (`hero.crumbs`) and the walkthroughs.
  *
  * Always within reach (Nov 2026): once the trail scrolls up out of view, a
  * Back button appears at the left of the fixed header, and goes again when
  * the trail is back on screen. It used to float under the header, where it
  * sat on top of the sticky section tabs (Nov 2026 feedback), so it now goes
- * into the header's own slot (#HEADER_BACK_SLOT, rendered by Header). A
+ * into the header's own slot (#HEADER_BACK_SLOT, rendered by SiteFrame). A
  * page without that header falls back to the floating button, portalled to
  * <body> (the page-enter transform trap, as TabBar).
  */

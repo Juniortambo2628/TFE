@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { usePage } from '@inertiajs/react';
-import V2PageShell from '@/Components/Landing/V2/V2PageShell';
-import V2PageHero from '@/Components/Landing/V2/V2PageHero';
-import { V2Section, closingProps } from '@/Components/Landing/V2/V2Blocks';
+import PublicPage from '@/Layouts/PublicPage';
+import { SkeletonCards } from '@/Components/Common/Skeleton';
+import { CARD, Empty, Grid, Section, to } from '@/Components/Public/Blocks';
+import { PLANNER_PATH } from '@/lib/siteKit';
 
 /**
- * /v2/news: the same feed as /news (`news.index`, by the tournament's
- * category), as a grid of headlines that open on the publisher's site. No
- * feed configured is said plainly rather than shown as an empty grid.
+ * /news: headlines for the tournament's category (`news.index`), each opening
+ * on the publisher's site. With no feed configured it says so. Words: `pages.news`.
  */
 export default function News({ hero }) {
     const { v2Pages, tournament } = usePage().props;
@@ -25,37 +25,28 @@ export default function News({ hero }) {
     }, [category]);
 
     return (
-        <V2PageShell
+        <PublicPage
             title="News"
-            hero={<V2PageHero crumbs={[{ label: 'News' }]} eyebrow={hero.eyebrow} title={hero.title} tagline={hero.tagline} background={hero.background} />}
-            closing={closingProps(copy.closing, { primary: { action: 'planner' }, secondary: { action: 'link:/partners' }, tournamentId: tournament?.id })}
+            hero={{ crumbs: [{ label: 'News' }], eyebrow: hero.eyebrow, title: hero.title, lead: hero.tagline, background: hero.background }}
+            closing={{ copy: copy.closing, primary: PLANNER_PATH, secondary: to('partners.index') }}
         >
-            <V2Section id="headlines">
-                <p className="v2-head__text v2-news__intro">{copy.intro}</p>
-                {articles === null ? (
-                    <div className="v2-news" aria-busy="true">
-                        {[0, 1, 2].map((i) => <div key={i} className="v2-news__card tfe-skeleton" style={{ minHeight: 280 }} />)}
-                    </div>
-                ) : articles.length === 0 ? (
-                    <div className="tfe-empty">
-                        <div className="tfe-empty__icon"><i className="fas fa-newspaper" aria-hidden="true"></i></div>
-                        <div className="tfe-empty__title">{copy.empty}</div>
-                    </div>
-                ) : (
-                    <div className="v2-news">
+            <Section id="headlines">
+                <p className="mb-8 max-w-2xl text-soft">{copy.intro}</p>
+                {articles === null ? <SkeletonCards count={3} /> : articles.length === 0 ? <Empty icon="fas fa-newspaper" title={copy.empty} /> : (
+                    <Grid>
                         {articles.map((a) => (
-                            <a key={a.url || a.title} href={a.url} target="_blank" rel="noopener noreferrer" className="v2-news__card">
-                                <span className="v2-news__image" style={{ '--v2-card-image': `url(${a.image || '/assets/img/backdrops/night-stadium.jpg'})` }} aria-hidden="true" />
-                                <span className="v2-news__body">
-                                    <span className="v2-news__meta">{[a.source, a.date].filter(Boolean).join(' · ')}</span>
-                                    <span className="v2-news__title">{a.title}</span>
-                                    {a.excerpt && <span className="v2-news__excerpt">{a.excerpt}</span>}
+                            <a key={a.url || a.title} href={a.url} target="_blank" rel="noopener noreferrer" className={`${CARD} group flex flex-col overflow-hidden transition-colors hover:border-line-strong`}>
+                                <img src={a.image || '/assets/img/backdrops/night-stadium.jpg'} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover" />
+                                <span className="flex flex-1 flex-col gap-2 p-6">
+                                    <span className="text-xs text-soft">{[a.source, a.date].filter(Boolean).join(' · ')}</span>
+                                    <span className="font-display text-xl leading-snug text-ink group-hover:underline">{a.title}</span>
+                                    {a.excerpt && <span className="line-clamp-3 text-sm text-soft">{a.excerpt}</span>}
                                 </span>
                             </a>
                         ))}
-                    </div>
+                    </Grid>
                 )}
-            </V2Section>
-        </V2PageShell>
+            </Section>
+        </PublicPage>
     );
 }

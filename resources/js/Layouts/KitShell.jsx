@@ -12,6 +12,7 @@ import { ActiveNavProvider, useActiveNav } from './activeNav';
 import { activeMenuItem, dashboardTabs } from '@/lib/dashboardTabs';
 import { sectionCounts } from '@/lib/activityCounts';
 import { assetPath } from '@/lib/assets';
+import { faIcon } from '@/lib/faIcon';
 import '../../css/fan/_shared.css';
 import '../../css/fan/dashboard.css';
 import '../../css/fan/fan-dashboard-cards.css';
@@ -61,19 +62,6 @@ function iconFor(name) {
     const icon = NAMED[name] ?? name;
     if (/^fa[srb]? fa-/.test(icon)) return faIcon(icon);
     return icon.startsWith('fa-') ? faIcon(`fas ${icon}`) : null;
-}
-
-/** A Font Awesome class as the component the kit's sidebar expects. */
-const FA_ICONS = new Map();
-function faIcon(className) {
-    // One component per class, so a re-render never swaps the icon's type.
-    if (FA_ICONS.has(className)) return FA_ICONS.get(className);
-    function FaIcon({ className: extra = '' }) {
-        return <i className={`${className} tfe-kit-fa ${extra}`} aria-hidden="true" />;
-    }
-    FaIcon.displayName = `FaIcon(${className})`;
-    FA_ICONS.set(className, FaIcon);
-    return FaIcon;
 }
 
 /** The phone menu button's icon, white on the dark header. */

@@ -18,7 +18,7 @@ class ShellStylesTest extends TestCase
 
     public function test_a_public_page_loads_the_landing_styles_only(): void
     {
-        $html = $this->get('/about')->assertOk()->getContent();
+        $html = $this->get('/login')->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression(self::LANDING, $html);
         $this->assertDoesNotMatchRegularExpression(self::UTILITIES, $html);
@@ -26,10 +26,12 @@ class ShellStylesTest extends TestCase
 
     public function test_a_page_on_the_site_kit_keeps_the_landing_styles_off(): void
     {
-        $html = $this->get('/for-fans')->assertOk()->getContent();
+        foreach (['/', '/about', '/partners', '/for-fans'] as $path) {
+            $html = $this->get($path)->assertOk()->getContent();
 
-        $this->assertDoesNotMatchRegularExpression(self::LANDING, $html);
-        $this->assertMatchesRegularExpression(self::UTILITIES, $html);
+            $this->assertDoesNotMatchRegularExpression(self::LANDING, $html, $path);
+            $this->assertMatchesRegularExpression(self::UTILITIES, $html, $path);
+        }
     }
 
     public function test_every_role_dashboard_loads_the_dashboard_styles_only(): void
