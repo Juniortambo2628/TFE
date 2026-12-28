@@ -1,6 +1,6 @@
 # TFE — The Football Experience
 
-Laravel 12 + Inertia + React 19 platform for planning trips to football
+Laravel 13 + Inertia + React 19 platform for planning trips to football
 tournaments (World Cup, AFCON, Euro, …). Fans budget itineraries, book
 packages from travel partners, and finance the trip via finance partners.
 

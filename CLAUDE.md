@@ -7,7 +7,7 @@ last refreshed at Sprint 56. Prefer editing this file over adding parallel docs.
 
 ## What TFE is
 
-**The Football Experience** (TFE) is a Laravel 12 + Inertia + React 19 platform
+**The Football Experience** (TFE) is a Laravel 13 + Inertia + React 19 platform
 that helps fans plan football tournament trips — matches, hotels, flights, tickets —
 and lets **partners** (travel agents, hotels, airlines, finance providers, clubs,
 federations, event organisers, sponsors) publish inventory and service fans on it.
@@ -37,10 +37,10 @@ on the kit**). What is left: `docs/proposals/okjt-kit-migration.md`.
 
 ## Stack + tooling
 
-- **Backend**: PHP 8.3+, Laravel 12, SQLite (dev) / MySQL (WAMP prod). Pint for formatting.
+- **Backend**: PHP 8.3+, Laravel 13, SQLite (dev) / MySQL (WAMP prod). Pint for formatting.
 - **Frontend**: Inertia.js v2, React 19, Vite 7. Tailwind 4 + Bootstrap utility classes coexist.
   shadcn/ui + Recharts for admin dashboards (`Components/Admin/AdminChart`).
-- **Tests**: PHPUnit 11 (149 tests / 277 assertions as of Sprint 17).
+- **Tests**: PHPUnit 12.
 - **Playwright** via `/opt/pw-browsers/chromium` for smoke screenshots — see
   `scratchpad/shots.cjs` patterns.
 - **Data feeds**: Wikipedia REST + Action APIs (parallelised with `Http::pool()`),
@@ -2622,6 +2622,10 @@ tests/
 
 ## What NOT to do (learned the hard way)
 
+- Never cache an object (a model, a Collection, a Carbon date). Laravel 13
+  hands back only lists, text and numbers (`serializable_classes` in
+  `config/cache.php`), so it comes back broken. `tests/TestCase.php` fails a
+  test that does it (Dec 2026).
 - Never inline the accent colour into JSX on a shared component — put it on
   `data-role` or `--partner-accent` and let the CSS handle it.
 - Never load Bootstrap's reset or component styles, or a bought template's

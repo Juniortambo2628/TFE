@@ -120,4 +120,17 @@ return [
 
     'prefix' => env('CACHE_PREFIX', Str::slug((string) env('APP_NAME', 'laravel')).'-cache-'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Serializable Classes
+    |--------------------------------------------------------------------------
+    |
+    | Objects may not come out of the cache, so a leaked APP_KEY or a tampered
+    | cache file cannot build one. TFE caches only lists, text and numbers;
+    | tests/TestCase.php fails a test that caches an object.
+    |
+    */
+
+    'serializable_classes' => false,
+
 ];
