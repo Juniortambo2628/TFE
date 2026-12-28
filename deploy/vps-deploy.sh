@@ -69,7 +69,7 @@ log "Seeded accounts: a password is configured"
 # A picture deleted from public/assets may still be chosen in a saved setting,
 # listing or profile on this server, which nothing in the repository can show.
 log "Removed files: none still in use"
-"$PHP_BIN" artisan tfe:check-removed-assets "$APP_ROOT/current/public" \
+"$PHP_BIN" artisan okjt:check-removed-assets "$APP_ROOT/current/public" \
   || die "This release removes files that saved content still uses (listed above). Put them back, or choose another picture in the dashboard. The live site is unchanged."
 
 # This release's own cache (config/cache.php uses the directory when it is

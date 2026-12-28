@@ -28,7 +28,7 @@ Apache both follow it (everything is owned by `dev`).
 `npm run build`) and rsyncs into a new release folder, hard-linking unchanged
 files against the live one. `deploy/vps-deploy.sh` then links `.env` +
 `storage`, sets permissions, stops if the release removes a `public/assets`
-file that saved content still uses (`tfe:check-removed-assets`), runs `migrate --force` + the (idempotent,
+file that saved content still uses (`okjt:check-removed-assets`), runs `migrate --force` + the (idempotent,
 non-fatal) seeders + `tfe:fix-asset-paths`, builds the caches, fills the
 release's own application cache (`tfe:warm-cache`), and only then
 swaps `current` atomically, reloads PHP-FPM (clears OPcache) and signals the

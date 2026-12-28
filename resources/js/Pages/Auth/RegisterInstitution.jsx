@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link, useForm } from '@inertiajs/react';
-import { AuthField, AuthSubmit } from '@okjt/dashboard';
+import { AuthCheck, AuthField, AuthSelect, AuthSubmit } from '@okjt/dashboard';
 import AgreeToTerms from '@/Components/Auth/AgreeToTerms';
-import { AuthCheck, AuthSelect, StepButtons } from '@/Components/Auth/AuthPieces';
+import { StepButtons } from '@/Components/Auth/AuthPieces';
 import StepFlow from '@/Components/Common/StepFlow';
 import AuthLayout from '@/Layouts/AuthLayout';
 
@@ -151,7 +151,7 @@ export default function RegisterInstitution({ institutionTypes = {} }) {
                             <AuthField {...field('password', 'pass')} label="Password" type="password" autoComplete="new-password" />
                             <AuthField {...field('password_confirmation', 'pass2')} label="Confirm password" type="password" autoComplete="new-password" />
                         </div>
-                        <AuthCheck id="ri-authority" checked={data.authority_confirmed} onChange={(on) => setData('authority_confirmed', on)} error={errors.authority_confirmed}>
+                        <AuthCheck id="ri-authority" checked={data.authority_confirmed} onChange={(e) => setData('authority_confirmed', e.target.checked)} error={errors.authority_confirmed}>
                             <strong>I am authorised to act for this institution.</strong>{' '}
                             Group requests from this account are made on its behalf, and TFE verifies it before a group trip is confirmed.
                         </AuthCheck>

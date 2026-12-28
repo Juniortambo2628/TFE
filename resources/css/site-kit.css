@@ -28,9 +28,8 @@ html:has(.okjt-site) {
 .okjt-site-nav-solid a[aria-label$=' home'] img { height: 48px; }
 .okjt-site footer a[aria-label$=' home'] img { height: 72px; }
 
-/* Back and the signed-in cluster, in the kit's header. */
-.tfe-site-extras { display: flex; align-items: center; gap: 8px; }
-.tfe-site-extras:not(:has(> :not(:empty))) { display: none; }
+/* Back's place in the kit's header takes no room until Back is in it. */
+.okjt-site-nav .tfe-header:has(> .tfe-header-back:empty) { display: none; }
 
 /* The trail sits on the hero, clear of the header. */
 .tfe-site-hero { position: relative; }
@@ -52,20 +51,6 @@ html:has(.okjt-site) {
 }
 .tfe-studio-crumbs { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: auto; }
 .tfe-studio-crumbs--end { justify-content: flex-end; }
-
-/* Any photo can be the hero's (a stadium by day, a tournament's own artwork):
-   dark enough under the words to read them. */
-.okjt-site #hero::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -10;
-    background: linear-gradient(to top, rgb(11 11 13 / 0.8) 10%, rgb(11 11 13 / 0.4) 55%, transparent);
-}
-/* On a wide screen the words are on one side, where the kit already darkens. */
-@media (min-width: 1024px) {
-    .okjt-site #hero::before { background: linear-gradient(to right, rgb(11 11 13 / 0.5), transparent 60%); }
-}
 
 /* The studio hero's numbers end above the phone's floating tab bar. */
 @media (max-width: 991.98px) {

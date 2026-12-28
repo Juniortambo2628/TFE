@@ -24,6 +24,7 @@ export default function PublicPage({ title, description, accent, hero, sections 
         <SiteFrame title={title} description={description || hero.lead || ''}>
             <div className="tfe-pub" style={accent ? { '--tfe-pub-accent': accent } : undefined} data-accent={accent ? '' : undefined}>
                 <StudioHero
+                    scrim
                     flash={false}
                     image={assetPath(hero.background || '/assets/img/backdrops/night-stadium.jpg')}
                     above={(

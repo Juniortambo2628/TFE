@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import { InertiaRouter } from '@okjt/inertia';
 import { DashboardProvider, DashboardShell } from '@okjt/dashboard';
@@ -126,6 +126,7 @@ export function navFromMenu(menu) {
         if (!path) continue;
         groups[groups.length - 1].items.push({
             path,
+            route: item.route,
             label: item.label,
             icon: faIcon(item.icon),
             id: `sidebar-item-${item.label.toLowerCase().replace(/\s+/g, '-')}`,
@@ -247,6 +248,7 @@ export default function KitShell({ role, menu, tabs, homeRoute, badge, headerToo
                 headerButtonClass: 'text-white/70 hover:bg-white/10 hover:text-white',
                 menuButtonClass: 'text-white/70 hover:bg-white/10 hover:text-white transition',
                 MenuIcon,
+                currentDot: false, // red means "new" on TFE, and the lighter row marks the page
                 menuNewsDot: false, // the tab bar's Menu and the header's own counts say it
                 mainClass: 'min-w-0 overflow-x-clip',
                 search: search || true,
@@ -260,23 +262,19 @@ export default function KitShell({ role, menu, tabs, homeRoute, badge, headerToo
         };
     }, [role, menu, tabs, homeRoute, homePath, badge, HeaderTools, search]);
 
-    // The kit sets its dark theme after the first paint, so a first visit
-    // flashed white panels. Set it before.
-    useLayoutEffect(() => { document.documentElement.classList.add('admin-theme'); }, []);
-
-    // The sidebar's "new" counts (lib/activityCounts), in the shape of the
-    // kit's heartbeat: it asks its `api` on every page change. No request is
-    // made, and nobody else is reported online. Kept apart from the frame, or
-    // a new count would remount the header's menus.
+    // The sidebar's "new" counts (lib/activityCounts). Kept apart from the
+    // frame, or a new count would remount the header's menus.
     const counts = JSON.stringify(sectionCounts(auth?.activityBadges || {}, auth?.unreadMessagesCount || 0));
     const dashboard = useMemo(() => {
         const badges = JSON.parse(counts);
         return {
             ...frame,
-            modules: menu.filter((m) => m.route).map((m) => ({ key: m.route, path: pathFor(m.route), label: m.label })),
-            api: { post: async () => ({ data: { presence: [], badges } }) },
+            shell: {
+                ...frame.shell,
+                nav: frame.shell.nav.map((group) => ({ ...group, items: group.items.map((item) => ({ ...item, badge: badges[item.route] || 0 })) })),
+            },
         };
-    }, [frame, menu, counts]);
+    }, [frame, counts]);
 
     return (
         <InertiaRouter>

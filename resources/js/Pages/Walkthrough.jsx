@@ -28,6 +28,7 @@ export default function Walkthrough({ page, others = [] }) {
         <SiteFrame title={page.title} description={page.tagline}>
             <CursorLight />
             <StudioHero
+                scrim
                 flash={false}
                 image={page.background}
                 above={<div className="tfe-studio-crumbs"><BackNav crumbs={[{ label: page.title }]} /></div>}
@@ -49,6 +50,7 @@ export default function Walkthrough({ page, others = [] }) {
             <div className="tfe-short-rail">
                 <CardRail
                     id="steps"
+                    length="300vh"
                     eyebrow={page.steps.eyebrow}
                     title={page.steps.title}
                     items={page.chapters.map((c) => ({ title: c.title, when: c.when, text: c.text, image: c.photo }))}

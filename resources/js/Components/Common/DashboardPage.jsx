@@ -1,9 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { usePage } from '@inertiajs/react';
 import { toast } from 'sonner';
 import { AdminPageHero, AdminPageLayout, AdminSectionCard } from '@okjt/dashboard';
-import TfeModal from '@/Components/Common/TfeModal';
-import useIsNarrow from '@/hooks/useIsNarrow';
 import '../../../css/dashboard-blocks.css';
 
 /** What the server said about the last action, as a toast (most pages used to drop it). */
@@ -50,25 +48,16 @@ const shownOnly = (toolbar) => toolbar && {
  */
 export default function DashboardPage({ hero, summary = null, toolbar = null, panel, sections, sectionsTitle, card = {}, bodyClassName = '', children }) {
     useFlashToast();
-    const narrow = useIsNarrow();
-    const [asideOpen, setAsideOpen] = useState(false);
-    // On a small screen the kit opens the panel's content in a sheet each time
-    // a section or filter is picked, over the very thing that was picked. So
-    // there it is a button on the toolbar instead. Kit candidate.
+    // On a small screen the panel's content is a button on the toolbar.
     const { contentLabel = 'Preview', contentIcon = 'fa-eye', ...sidePanel } = panel || {};
-    const aside = narrow && (sections || panel?.items?.length > 0) && panel?.content;
-    if (aside) sidePanel.content = undefined;
-    const tools = aside ? {
-        ...toolbar,
-        actions: [...(toolbar?.actions || []), { id: 'aside', label: contentLabel, icon: contentIcon, onClick: () => setAsideOpen(true) }],
-    } : toolbar;
+    if (sidePanel.content) sidePanel.contentButton = { label: contentLabel, icon: contentIcon };
     const chosen = panel?.items?.find((item) => item.id === panel.activeId);
     return (
         <>
             <AdminPageLayout
                 hero={<AdminPageHero {...hero} />}
                 summary={summary}
-                toolbar={shownOnly(tools)}
+                toolbar={shownOnly(toolbar)}
                 // With sections the panel is their switcher; what `panel` gives
                 // (its `content`: a live preview, say) goes under it.
                 panel={panel ? sidePanel : undefined}
@@ -89,11 +78,6 @@ export default function DashboardPage({ hero, summary = null, toolbar = null, pa
                     </AdminSectionCard>
                 )}
             </AdminPageLayout>
-            {aside && (
-                <TfeModal open={asideOpen} onClose={() => setAsideOpen(false)} fit size="sm" label={hero.title} title={contentLabel}>
-                    {aside}
-                </TfeModal>
-            )}
         </>
     );
 }

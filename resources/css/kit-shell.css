@@ -59,14 +59,6 @@
     .tfe-dv2 { --tfe-bottom-clearance: 120px; }
 }
 
-/* The kit marks the current sidebar item with a dot in the accent colour.
-   On TFE red means "new" and nothing else (CLAUDE.md, UX plan F + G), and
-   the lighter row already marks the page. Kit candidate: a shell option to
-   leave the dot out; until then it is hidden here. */
-.tfe-kit-shell nav[aria-label='Main'] a[aria-current='page'] > div[style*='--color-accent'] {
-    display: none;
-}
-
 /* Phones: Back, the page title (in the header once it scrolls away), the role
    badge and the bell do not all fit. The badge shows only on the dashboard
    home, where there is no Back (arrow-only below 480px, header.css), until

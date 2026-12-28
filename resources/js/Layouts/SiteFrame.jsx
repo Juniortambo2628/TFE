@@ -1,8 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { usePage } from '@inertiajs/react';
 import { BadgeCheck, Clock3, Compass } from 'lucide-react';
 import { InertiaRouter } from '@okjt/inertia';
-import { SiteLayout, SiteProvider } from '@okjt/site';
+import { SiteLayout, SiteProvider, closeSiteMenu, toggleSiteMenu } from '@okjt/site';
 import HeaderUserCluster from '@/Components/Common/HeaderUserCluster';
 import PrivacyConsent from '@/Components/Common/PrivacyConsent';
 import PublicMounts from '@/Components/Common/PublicMounts';
@@ -34,39 +34,24 @@ const path = (name, params) => route(name, params, false);
 const home = (user) => path(user?.is_admin ? 'admin.dashboard' : user?.is_partner ? 'partner.dashboard'
     : user?.account_type === 'institution' ? 'institution.dashboard' : 'fan.dashboard');
 
-/** The kit's own menu button. Kit candidate: open the site menu from a tab bar. */
-const menuButton = () => document.querySelector('.okjt-site-nav > div button[aria-expanded][aria-label$="menu"]');
+/** Where BackNav puts Back, once its trail has scrolled away. */
+function HeaderStart() {
+    return <div className="tfe-header"><div id="tfe-header-back" className="tfe-header-back" /></div>;
+}
 
-/**
- * Back, and the signed-in cluster, in the kit's header. The kit has one place
- * for a project's own piece there (`themeToggle`) and draws it twice, once for
- * wide screens and once for phones, so only the one on screen fills itself.
- * Kit candidate: `site.headerStart` and `site.headerEnd`.
- */
-function HeaderExtras() {
+/** A signed-in person's bell, messages and account menu. */
+function HeaderEnd() {
     const { user } = usePage().props.auth || {};
-    const ref = useRef(null);
-    const [shown, setShown] = useState(false);
-
-    useEffect(() => {
-        const check = () => setShown(ref.current?.parentElement.getClientRects().length > 0);
-        check();
-        window.addEventListener('resize', check);
-        return () => window.removeEventListener('resize', check);
-    }, []);
-
-    const role = user?.is_admin ? 'admin' : user?.is_partner ? 'partner' : 'fan';
+    if (!user) return null;
+    const role = user.is_admin ? 'admin' : user.is_partner ? 'partner' : 'fan';
 
     return (
-        <div ref={ref} className="tfe-header tfe-site-extras">
-            {shown && <div id="tfe-header-back" className="tfe-header-back" />}
-            {shown && user && (
-                <div className="dashboard-header tfe-dv2-header__cluster" data-role={role}>
-                    <div className="dashboard-header-actions">
-                        <HeaderUserCluster user={user} role={role} />
-                    </div>
+        <div className="tfe-header">
+            <div className="dashboard-header tfe-dv2-header__cluster" data-role={role}>
+                <div className="dashboard-header-actions">
+                    <HeaderUserCluster user={user} role={role} />
                 </div>
-            )}
+            </div>
         </div>
     );
 }
@@ -94,7 +79,8 @@ function useSite({ title, description, closing }) {
             brand: { name: 'The Football Experience', logo: { light: logo, dark: logo } },
             nav: pages,
             linkHover: 'dot',
-            themeToggle: HeaderExtras,
+            HeaderStart,
+            HeaderEnd,
             useAccount: () => ({ signedIn: Boolean(user) }),
             accountLinks: {
                 signIn: { to: path('login'), label: 'Sign in' },
@@ -159,7 +145,7 @@ function Frame({ title, description, closing, children }) {
         const link = e.target.closest?.('a[href]');
         if (!link || !isPlainClick(e) || !isPlannerLink(link.href, window.location.origin)) return;
         e.preventDefault();
-        if (menuButton()?.getAttribute('aria-expanded') === 'true') menuButton().click();
+        closeSiteMenu();
         openTripPlanner(plannerDetail(link.href));
     };
 
@@ -168,7 +154,7 @@ function Frame({ title, description, closing, children }) {
             <div onClickCapture={onClickCapture}>
                 <SiteLayout overlay cta={Boolean(closing)}>{children}</SiteLayout>
             </div>
-            <PublicMounts onToggleMenu={() => menuButton()?.click()} />
+            <PublicMounts onToggleMenu={toggleSiteMenu} />
             <PrivacyConsent />
         </SiteProvider>
     );
