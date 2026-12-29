@@ -39,7 +39,6 @@
         "@tanstack/react-table": "^8.21.3",
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
-        "cmdk": "^0.2.1",
         "date-fns": "^4.4.0",
         "emoji-picker-react": "^4.22.3",
         "filepond": "^4.32.16",

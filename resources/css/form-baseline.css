@@ -196,24 +196,6 @@ textarea:-webkit-autofill {
 
 /* ── Opt-outs ────────────────────────────────────────────────────────── */
 
-/* The command palette draws its own frameless field, and cmdk owns the
-   markup, so there is no class to hang styling on — target its attribute. */
-input[cmdk-input] {
-    width: 100%;
-    padding: 12px 0;
-    background: transparent;
-    border: none;
-    border-radius: 0;
-    box-shadow: none;
-}
-
-input[cmdk-input]:hover,
-input[cmdk-input]:focus {
-    background: transparent;
-    border: none;
-    box-shadow: none;
-}
-
 /* Escape hatch for a field that genuinely wants the browser's own widget
    (rare — a third-party embed, say). */
 .tfe-field-native {
