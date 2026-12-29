@@ -90,13 +90,14 @@ export default function Users({ users, stats = {}, counts = {}, filters = {} }) 
     useEffect(() => { setSearch(filters.search || ''); }, [filters.search]);
 
     const isMe = (user) => user.id === auth.user.id;
+    const isOwner = auth.adminRole === 'owner';
     const pick = useRowSelection(users.data, (user) => ({
         label: user.name,
         actions: [
             { id: 'open', label: 'Open', icon: 'fa-pen', variant: 'primary', onClick: () => setOpenUser(user) },
-            // Nobody changes their own access (UserController refuses it too).
-            { id: 'admin', label: user.is_admin ? 'Remove admin' : 'Make admin', icon: 'fa-user-shield', hidden: isMe(user), onClick: () => setConfirming({ action: 'admin', user }) },
-            { id: 'delete', label: 'Delete', icon: 'fa-trash', variant: 'danger', hidden: isMe(user), onClick: () => setConfirming({ action: 'delete', user }) },
+            // Nobody changes their own access, and only an owner another admin's (UserController refuses both too).
+            { id: 'admin', label: user.is_admin ? 'Remove admin' : 'Make admin', icon: 'fa-user-shield', hidden: isMe(user) || !isOwner, onClick: () => setConfirming({ action: 'admin', user }) },
+            { id: 'delete', label: 'Delete', icon: 'fa-trash', variant: 'danger', hidden: isMe(user) || (user.is_admin && !isOwner), onClick: () => setConfirming({ action: 'delete', user }) },
         ],
     }));
 
@@ -189,7 +190,7 @@ export default function Users({ users, stats = {}, counts = {}, filters = {} }) 
                 title={confirming?.user.is_admin ? `Remove admin from ${confirming.user.name}?` : `Make ${confirming?.user.name} an admin?`}
                 description={confirming?.user.is_admin
                     ? 'They will no longer be able to open the admin.'
-                    : 'They will be able to see and change everything here, including other people’s accounts.'}
+                    : 'They will be able to see and change everything here, including other people’s accounts. Narrow that under Share.'}
                 confirmText={confirming?.user.is_admin ? 'Remove admin' : 'Make admin'}
                 onConfirm={confirm}
                 isLoading={working}

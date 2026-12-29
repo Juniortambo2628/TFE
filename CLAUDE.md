@@ -357,7 +357,8 @@ privately, so the same form looked different inside a dialog than on a page.
 dialog look for every OKJT project), two-sided as before, with no lines
 between its header, body, columns and footer. The frame has the kit's
 `okjt-dialog` class, so the kit's colours apply inside it, and
-`resources/css/dialog.css` turns TFE's own names to match. In anything a
+`resources/css/dialog.css` turns TFE's own names to match, in the kit's own
+dialogs too. In anything a
 dialog can hold, write what sits on the surface as `rgb(var(--tfe-on) / 60%)`,
 never a white by hand: `--tfe-on` is white on a page and dark in a dialog. For
 words fainter than 66%, `rgb(var(--tfe-on) / max(45%, var(--tfe-on-min)))`
@@ -2346,8 +2347,8 @@ every action on the floating toolbar, including the picked row's.
   during an Inertia visit; the kit's `pageSkeleton` only covers lazy routes),
   the bell / envelope / account menu (`shell.Notifications`), Back + the role
   badge (`shell.HeaderStart`), the phone footer.
-- **Off**: the kit's collaboration (no `api`), Share, Version history, the
-  tour (`headerActions: []`, `ShareModal`/`HistoryDrawer` as `() => null`).
+- **Off**: the tour, and outside the admin the kit's collaboration (no
+  `api`), Share and Version history.
 - **Theme**: `okjt.config.js` → `resources/css/okjt-theme.css`
   (`npm run theme`; `npm run theme:check` fails when stale).
   `theme.dashboard` holds TFE's dark dashboard values and applies while the
@@ -2384,6 +2385,29 @@ every action on the floating toolbar, including the picked row's.
   react-router.
 - The dashboard tone ramp's text steps (`tone-400` up) are at least 58%
   white: the kit draws hints in `tone-400`, and axe fails anything fainter.
+
+### Admins working together (Dec 2026)
+
+Who is online, Share (roles and invitations), version history and the sidebar's
+count of others' changes are the kit's, for the admins alone: `app/AdminTeam`
+on the server, `Layouts/AdminTeam` + `lib/adminTeam.js` in the shell,
+`config/okjt.php` for the settings.
+
+- **`users.is_admin` says who is an admin; `workspace_members` only narrows
+  what they may do** (`User::adminRole()`: owner, editor, viewer; no row means
+  owner). Ask `isAdminOwner()` / `canEditAdmin()`, never the table.
+- **`admin_team` is on the whole `/admin` prefix**: a viewer's writes are
+  refused there, so a new route is covered. A viewer's own few are
+  `EnsureAdminMay::VIEWER_WRITES`. Only an owner may change an admin's account.
+- **History covers what only admins write**: news, announcements, ads, events
+  and `SiteSetting`s. Do not give `RecordsRevisions` to a model a partner or
+  fan also edits (listings, partner profiles, tribes): restoring would undo
+  work the history never saw. Never to `User`: a version is every column.
+- Only saves through a model are seen, so delete with `->get()->each->delete()`.
+  A deleted record's picture stays in the media library, so it can come back.
+- A page with a history is in `HISTORY_MODULES` and `badge_modules`; a test
+  holds them equal.
+- With no mail server the invitation's link is shown for the owner to pass on.
 
 ### Public pages on the OKJT site kit (Dec 2026)
 

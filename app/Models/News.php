@@ -3,9 +3,14 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Okjt\Kit\Revisions\RecordsRevisions;
 
 class News extends Model
 {
+    use RecordsRevisions;
+
+    protected string $revisionModule = 'news';
+
     protected $fillable = [
         'title',
         'content',

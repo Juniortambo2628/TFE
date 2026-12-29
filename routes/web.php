@@ -1,5 +1,7 @@
 <?php
 
+use App\AdminTeam\HistoryController;
+use App\AdminTeam\TeamController;
 use App\Helpers\DashboardHelper;
 use App\Http\Controllers\Admin\AnnouncementsController;
 use App\Http\Controllers\Admin\ContentController;
@@ -398,7 +400,27 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 // Admin Routes
-Route::middleware(['auth', 'verified', 'is_admin'])->prefix('admin')->name('admin.')->group(function () {
+// An invited admin sets their password here (the link they were sent).
+Route::middleware('guest')->group(function () {
+    Route::get('/admin-invite', [TeamController::class, 'invitation'])->name('admin-invite');
+    Route::post('/admin-invite', [TeamController::class, 'accept'])
+        ->middleware('throttle:10,1,admin-invite')->name('admin-invite.accept');
+});
+
+Route::middleware(['auth', 'verified', 'is_admin', 'admin_team'])->prefix('admin')->name('admin.')->group(function () {
+    // Working together (the OKJT kit's API; lib/adminTeam.js calls it).
+    Route::post('/collaboration/heartbeat', [TeamController::class, 'heartbeat'])
+        ->middleware('throttle:60,1,admin-heartbeat')->name('team.heartbeat');
+    Route::get('/collaborators', [TeamController::class, 'collaborators'])->name('team.index');
+    Route::middleware('admin_team:owner')->group(function () {
+        Route::post('/collaborators/invite', [TeamController::class, 'invite'])
+            ->middleware('throttle:20,1,admin-invites')->name('team.invite');
+        Route::patch('/collaborators/{user}/role', [TeamController::class, 'updateRole'])->name('team.role');
+        Route::delete('/collaborators/{user}', [TeamController::class, 'remove'])->name('team.remove');
+    });
+    Route::get('/revisions', [HistoryController::class, 'index'])->name('history.index');
+    Route::post('/revisions/{revision}/restore', [HistoryController::class, 'restore'])->name('history.restore');
+
     Route::get('/dashboard', [App\Http\Controllers\Admin\DashboardController::class, 'index'])->name('dashboard');
 
     // The header search's records (the kit's DashboardSearch).
@@ -407,7 +429,7 @@ Route::middleware(['auth', 'verified', 'is_admin'])->prefix('admin')->name('admi
     // Users Management
     Route::get('/users', [UserController::class, 'index'])->name('users');
     Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
-    Route::post('/users/{user}/toggle-admin', [UserController::class, 'toggleAdmin'])->name('users.toggle-admin');
+    Route::post('/users/{user}/toggle-admin', [UserController::class, 'toggleAdmin'])->middleware('admin_team:owner')->name('users.toggle-admin');
     Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
 
     // Profile Management

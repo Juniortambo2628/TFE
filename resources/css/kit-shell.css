@@ -73,6 +73,22 @@
     .tfe-kit-shell #header .tournament-switcher-label,
     .tfe-kit-shell #header .tournament-switcher-status { display: none; }
     .tfe-kit-shell #header .fan-tournament-badge .me-1 { margin-right: 0 !important; }
+    /* The admin's Share and Version history make way for the title too. */
+    #header:has(:not(:empty) + .tfe-kit-header-start) :is(#header-share, #header-history) { display: none; }
+    .tfe-kit-shell :is(#header-share, #header-history) { padding: 6px; }
+    /* "View only" lay over Back. A change a viewer tries is refused with why. */
+    #header [title^='You can look around'] { display: none; }
+}
+
+@media (max-width: 359.98px) {
+    #header-history { display: none; }
+}
+
+/* "Amina is here too" is written light by hand in the kit. */
+.tfe-kit-shell #header button.bg-amber-50 {
+    background: rgb(245 158 11 / 0.12);
+    border-color: rgb(255 255 255 / 0.14);
+    color: #fcd34d;
 }
 
 /* Each role's accent (TFE's role colours, as in dashboard-v2.css): the

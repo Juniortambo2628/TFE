@@ -2,21 +2,40 @@
 
 namespace App\Models;
 
+use App\AdminTeam\AdminWorkspace;
 use App\Support\SafeMail;
 use Database\Factories\UserFactory;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 use Laravel\Passkeys\Contracts\PasskeyUser;
 use Laravel\Passkeys\PasskeyAuthenticatable;
+use Okjt\Kit\Workspace\HasWorkspaceRoles;
 
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable;
+
+    use HasWorkspaceRoles {
+        roleIn as private storedRoleIn;
+        setRoleIn as private storeRoleIn;
+    }
+
+    protected static function booted(): void
+    {
+        // Made an admin again later, they do not get their old role back.
+        static::updated(function (User $user) {
+            if ($user->wasChanged('is_admin') && ! $user->is_admin) {
+                DB::table('workspace_members')->where('user_id', $user->id)->delete();
+            }
+        });
+    }
 
     /**
      * The attributes that are mass assignable.
@@ -94,6 +113,11 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         'community_consent',
         'privacy_consent',
         'privacy_consent_at',
+        'last_active_at',
+        'current_module',
+        'current_path',
+        'invited_by',
+        'invite_accepted_at',
     ];
 
     /**
@@ -111,6 +135,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         'privacy_consent' => 'boolean',
         'privacy_consent_at' => 'datetime',
         'community_consent' => 'boolean',
+        'last_active_at' => 'datetime',
+        'invite_accepted_at' => 'datetime',
     ];
 
     public function profile()
@@ -152,6 +178,41 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             $this->isInstitution() => 'institution',
             default => 'fan',
         };
+    }
+
+    /**
+     * What this person may do in the admin: owner, editor or viewer; null for
+     * anyone who is not an admin. `is_admin` is the gate and the stored role
+     * only narrows it, so an admin with none is an owner, as every admin was
+     * before there were roles (Dec 2026).
+     */
+    public function roleIn(Model|int $workspace): ?string
+    {
+        return $this->is_admin ? ($this->storedRoleIn($workspace) ?? 'owner') : null;
+    }
+
+    /** Give them a role in the admin, which makes them an admin. */
+    public function setRoleIn(Model|int $workspace, string $role): void
+    {
+        $this->storeRoleIn($workspace, $role);
+        $this->forceFill(['is_admin' => true])->save();
+    }
+
+    public function adminRole(): ?string
+    {
+        return $this->roleIn(AdminWorkspace::ID);
+    }
+
+    /** May decide who else is an admin, and change another admin's account. */
+    public function isAdminOwner(): bool
+    {
+        return $this->adminRole() === 'owner';
+    }
+
+    /** An admin who may change things: not a viewer. */
+    public function canEditAdmin(): bool
+    {
+        return in_array($this->adminRole(), ['owner', 'editor'], true);
     }
 
     /**

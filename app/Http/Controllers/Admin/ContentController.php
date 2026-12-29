@@ -82,8 +82,9 @@ class ContentController extends Controller
 
         // Delete both possible override shapes — the catalogue one keyed
         // by slug, and the free-text one keyed by normalized venue name.
-        SiteSetting::where('key', StadiumImageService::SETTING_PREFIX.$data['slug'])->delete();
-        SiteSetting::where('key', StadiumImageService::NAME_PREFIX.$data['tournament_id'].'_'.$data['slug'])->delete();
+        // One at a time, so the version history sees them go.
+        SiteSetting::where('key', StadiumImageService::SETTING_PREFIX.$data['slug'])->get()->each->delete();
+        SiteSetting::where('key', StadiumImageService::NAME_PREFIX.$data['tournament_id'].'_'.$data['slug'])->get()->each->delete();
 
         $this->stadiumImages->clearCache($data['tournament_id']);
         $this->tournaments->clearCache($data['tournament_id']);

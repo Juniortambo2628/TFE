@@ -1,5 +1,6 @@
 <?php
 
+use App\AdminTeam\EnsureAdminMay;
 use App\Http\Middleware\EnsureUserIsInstitution;
 use App\Http\Middleware\ForgetShadowedCookies;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -44,6 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'is_admin' => IsAdmin::class,
+            'admin_team' => EnsureAdminMay::class,
             'is_partner' => IsPartner::class,
             'is_institution' => EnsureUserIsInstitution::class,
             'savings.reauth' => RequireFreshPassword::class,

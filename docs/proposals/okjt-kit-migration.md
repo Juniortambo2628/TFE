@@ -394,7 +394,8 @@ waits.
 | "New" counts in the sidebar | done, from TFE's own `ActivityBadges` |
 | Folding sidebar, phone tabs, toolbar, row actions, filters, paging | done |
 | Bell and account menu | TFE's own inside the kit header; the kit's once its data can come from TFE's notifications |
-| Who is online, comments, Share, version history | need `okjt/laravel-kit`'s collaboration routes and tables on TFE's server (migrations 1 to 3). A step of its own after the admin pages |
+| Who is online, Share, version history, "new" counts of others' changes | done for the admins, the one group who share a dashboard (`app/AdminTeam`, `Layouts/AdminTeam`) |
+| Comments | the kit has none; to be built in TFE next, as a kit candidate |
 
 ### Public pages: done
 

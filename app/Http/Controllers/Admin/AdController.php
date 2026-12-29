@@ -56,7 +56,7 @@ class AdController extends Controller
         ]);
 
         if ($request->hasFile('image')) {
-            $validated['image_url'] = $this->uploadFile($request->file('image'), 'ads', $ad->image_url);
+            $validated['image_url'] = $this->uploadFile($request->file('image'), 'ads');
             unset($validated['image']);
         }
 
@@ -67,7 +67,7 @@ class AdController extends Controller
 
     public function destroy(Ad $ad)
     {
-        $this->deleteFile($ad->image_url);
+        // Its picture stays in the media library: the history can bring this back.
         $ad->delete();
 
         return back()->with('success', 'Ad deleted');

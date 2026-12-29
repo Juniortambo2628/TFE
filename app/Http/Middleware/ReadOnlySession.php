@@ -24,7 +24,7 @@ use Symfony\Component\HttpFoundation\Response;
 class ReadOnlySession
 {
     /** Fire-and-forget endpoints: they record something and change no state. */
-    public const PATHS = ['analytics/track', 'client-errors'];
+    public const PATHS = ['analytics/track', 'client-errors', 'admin/collaboration/heartbeat'];
 
     public function __construct(private SessionManager $sessions) {}
 

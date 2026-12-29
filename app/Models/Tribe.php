@@ -103,7 +103,7 @@ class Tribe extends Model
      */
     public function canBeManagedBy(User $user): bool
     {
-        return $this->isAdmin($user) || $user->is_admin;
+        return $this->isAdmin($user) || $user->canEditAdmin();
     }
 
     /**
