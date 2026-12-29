@@ -21,7 +21,7 @@ export default defineConfig({
                 // into each route bundle, and keeping the whole ecosystem in
                 // one chunk avoids cross-chunk hook/context mismatches.
                 //
-                // Everything else (Recharts/d3, FilePond, etc.) is left to
+                // Everything else (Recharts/d3, three, etc.) is left to
                 // Rolldown's default per-import-graph splitting. Hand-grouping
                 // those into named chunks backfired: because a named chunk is
                 // emitted as a unit, one small statically-reachable module in

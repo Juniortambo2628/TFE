@@ -1528,6 +1528,7 @@ label.tfe-modal-row__title { cursor: pointer; }
 
 /* ── .tfe-image-upload — shared file picker with preview (ImageUpload.jsx) ── */
 .tfe-image-upload__drop {
+    position: relative; /* holds the input, which is out of sight but not out of reach */
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1545,7 +1546,10 @@ label.tfe-modal-row__title { cursor: pointer; }
     transition: border-color var(--dur-fast, 0.16s) ease, background var(--dur-fast, 0.16s) ease;
 }
 
-.tfe-image-upload__drop:hover {
+.tfe-image-upload__drop:has(:focus-visible) { outline: 2px solid rgb(var(--tfe-on) / 80%); outline-offset: 2px; }
+
+.tfe-image-upload__drop:hover,
+.tfe-image-upload__drop.is-over {
     border-color: rgb(var(--tfe-on) / 35%);
     background: rgb(var(--tfe-on) / 5%);
 }
@@ -1563,12 +1567,14 @@ label.tfe-modal-row__title { cursor: pointer; }
     border: 1px solid rgb(var(--tfe-on) / 10%);
 }
 
-.tfe-image-upload__preview img {
+.tfe-image-upload__preview img,
+.tfe-image-upload__preview video {
     display: block;
     width: 100%;
     max-height: 200px;
     object-fit: cover;
 }
+.tfe-image-upload__preview video { max-height: 320px; object-fit: contain; background: #000; }
 
 .tfe-image-upload__preview .tfe-btn {
     position: absolute;
