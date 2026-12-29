@@ -4,7 +4,7 @@ import { signIn, watchErrors } from './helpers';
 // Every page takes the same stylesheets, so going between signing in, a
 // dashboard and the site drops none of them.
 const linked = (page) => page.evaluate(() => [...document.styleSheets]
-    .filter((s) => s.href && s.cssRules.length)
+    .filter((s) => s.href?.startsWith(location.origin) && s.cssRules.length)
     .map((s) => new URL(s.href).pathname));
 
 test('signing in and leaving for the site keep the same stylesheets', async ({ page }) => {
