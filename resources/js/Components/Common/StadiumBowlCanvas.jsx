@@ -6,8 +6,8 @@ import { createBowlScene } from '@/lib/stadiumBowlScene';
  * StadiumBowlCanvas — React lifecycle around the three.js bowl scene.
  *
  * Imported lazily by `StadiumBowl`, which is what surfaces should use. Keeping
- * this a separate module is what keeps `three` (~600KB) in its own Rollup
- * chunk instead of the entry bundle — see the manualChunks note in
+ * this a separate module is what keeps `three` (~600KB) in its own
+ * chunk instead of the entry bundle — see the codeSplitting note in
  * vite.config.js for why hand-grouping it would backfire.
  *
  * Props:
