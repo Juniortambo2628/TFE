@@ -1,5 +1,8 @@
 <?php
 
+use App\AdminTeam\AdminWorkspace;
+use App\AdminTeam\Revision;
+
 /*
 | OKJT kit settings TFE overrides (docs/proposals/okjt-kit-migration.md,
 | phase 0). Only top-level keys set here replace the kit's own
@@ -7,6 +10,38 @@
 */
 
 return [
+
+    /*
+    | The admins work together through the kit's team features: who is online,
+    | roles, invitations and the version history (app/AdminTeam). They share
+    | one workspace; `users.is_admin` says who they are.
+    */
+    'workspace' => [
+        'model' => AdminWorkspace::class,
+        'foreign_key' => 'workspace_id',
+        'members_table' => 'workspace_members',
+        'scope' => 'workspace',
+        'header' => 'X-Workspace',
+        'query' => 'workspace',
+        'folder' => 'workspaces',
+        'open_routes' => [],
+    ],
+
+    'collaboration' => [
+        'online_seconds' => 60,
+        'invite_days' => 7,
+        'default_role' => 'editor',
+        // The admin pages with a version history: keys as in lib/adminTeam.js.
+        'badge_modules' => ['content', 'tournaments', 'news', 'announcements', 'ads', 'events', 'settings'],
+        'visits_table' => 'module_visits',
+        'token_name' => 'dashboard',
+    ],
+
+    'revisions' => [
+        'model' => Revision::class,
+        'coalesce_minutes' => 10,
+        'keep_days' => 180,
+    ],
 
     'security_headers' => [
         'enabled' => true,

@@ -34,9 +34,8 @@ import '../../css/kit-shell.css';
  *  - The bell, envelope and account menu (HeaderUserCluster), and Back.
  *  - The footer, on phones, where the page flows.
  *
- * Off for now: who's online, Share and Version history (they need the kit's
- * collaboration API on TFE's server; docs/proposals/okjt-kit-migration.md §8)
- * and the tour.
+ * Who's online, Share and Version history are the admin's alone (`team`,
+ * Layouts/AdminTeam): every other account is one person. The tour is off.
  */
 
 /** The names the kit asks for itself, as Font Awesome (one icon set). */
@@ -190,8 +189,9 @@ function KitPage({ role, children }) {
  * @param {Function} [props.headerTools]  a component before the bell (the fan's tournament)
  * @param {object} [props.search]    the header search's own records ({ find, placeholder }; see the
  *                                   kit's DashboardSearch). Without it: this role's pages.
+ * @param {object} [props.team]      working together: { dashboard, shell } settings for the kit (ADMIN_TEAM)
  */
-export default function KitShell({ role, menu, tabs, homeRoute, badge, headerTools: HeaderTools, search, children }) {
+export default function KitShell({ role, menu, tabs, homeRoute, badge, headerTools: HeaderTools, search, team, children }) {
     const { auth } = usePage().props;
     const user = auth?.user;
     const homePath = pathFor(homeRoute) || '/';
@@ -258,9 +258,11 @@ export default function KitShell({ role, menu, tabs, homeRoute, badge, headerToo
                 // No collaboration API: never render the kit's own panels.
                 ShareModal: () => null,
                 HistoryDrawer: () => null,
+                ...team?.shell,
             },
+            ...team?.dashboard,
         };
-    }, [role, menu, tabs, homeRoute, homePath, badge, HeaderTools, search]);
+    }, [role, menu, tabs, homeRoute, homePath, badge, HeaderTools, search, team]);
 
     // The sidebar's "new" counts (lib/activityCounts). Kept apart from the
     // frame, or a new count would remount the header's menus.
@@ -271,7 +273,7 @@ export default function KitShell({ role, menu, tabs, homeRoute, badge, headerToo
             ...frame,
             shell: {
                 ...frame.shell,
-                nav: frame.shell.nav.map((group) => ({ ...group, items: group.items.map((item) => ({ ...item, badge: badges[item.route] || 0 })) })),
+                nav: frame.shell.nav.map((group) => ({ ...group, items: group.items.map((item) => ({ ...item, badge: badges[item.route] })) })),
             },
         };
     }, [frame, counts]);

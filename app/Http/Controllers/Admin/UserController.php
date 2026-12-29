@@ -17,6 +17,9 @@ use Inertia\Inertia;
  */
 class UserController extends Controller
 {
+    /** Changing an admin's email is a way into their account. */
+    private const OWNERS_ONLY = 'Only an owner can change another admin’s account.';
+
     private const SORTS = [
         'newest' => ['created_at', 'desc'],
         'oldest' => ['created_at', 'asc'],
@@ -109,6 +112,8 @@ class UserController extends Controller
         // Nobody can lock themselves out of the admin.
         if ($user->is($request->user())) {
             unset($validated['is_admin']);
+        } elseif (! $request->user()->isAdminOwner() && ($user->is_admin || ($validated['is_admin'] ?? false))) {
+            return back()->with('error', self::OWNERS_ONLY);
         }
 
         $user->update($validated);
@@ -131,6 +136,9 @@ class UserController extends Controller
     {
         if ($user->is($request->user())) {
             return back()->with('error', 'You cannot delete your own account from here.');
+        }
+        if ($user->is_admin && ! $request->user()->isAdminOwner()) {
+            return back()->with('error', self::OWNERS_ONLY);
         }
 
         $user->delete();

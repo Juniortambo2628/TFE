@@ -3,9 +3,14 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Okjt\Kit\Revisions\RecordsRevisions;
 
 class Event extends Model
 {
+    use RecordsRevisions;
+
+    protected string $revisionModule = 'events';
+
     protected $fillable = [
         'title',
         'description',

@@ -99,7 +99,7 @@ class EventController extends Controller
         ]);
 
         if ($request->hasFile('image')) {
-            $validated['image'] = $this->uploadFile($request->file('image'), 'events', $event->image);
+            $validated['image'] = $this->uploadFile($request->file('image'), 'events');
         }
 
         // No new picture: keep the one it has.
@@ -110,7 +110,7 @@ class EventController extends Controller
 
     public function destroy(Event $event)
     {
-        $this->deleteFile($event->image);
+        // Its picture stays in the media library: the history can bring this back.
         $event->delete();
 
         return back()->with('success', 'Event deleted');

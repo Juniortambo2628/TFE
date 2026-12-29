@@ -1,5 +1,6 @@
 <?php
 
+use App\AdminTeam\Revision;
 use App\Models\Booking;
 use App\Models\EventRsvp;
 use App\Models\TicketPurchase;
@@ -84,3 +85,6 @@ Artisan::command('events:remind', function () {
 })->purpose('Remind attending fans the day before an event');
 
 Schedule::command('events:remind')->dailyAt('08:05')->withoutOverlapping()->onOneServer();
+
+// The admin's version history goes back 180 days (config/okjt.php).
+Schedule::command('model:prune', ['--model' => [Revision::class]])->dailyAt('03:40')->withoutOverlapping()->onOneServer();

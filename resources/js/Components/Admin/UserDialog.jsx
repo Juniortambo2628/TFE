@@ -9,6 +9,11 @@ import { formatDate, formatNumber } from '@/lib/utils';
 
 const FORM = 'admin-user-form';
 
+const adminNote = (isMe, isOwner) => {
+    if (isMe) return 'You cannot remove your own admin access. Ask another owner.';
+    return isOwner ? 'Can open the admin. What they may change there is under Share.' : 'Only an owner decides who is an admin.';
+};
+
 /**
  * One person's account: what they have done, their details, what they may
  * reach and what they agreed to. Every editable tab is part of the same form,
@@ -18,7 +23,8 @@ const FORM = 'admin-user-form';
  * its values on first mount.
  */
 export default function UserDialog({ user, isMe, onClose }) {
-    const { assetUrl, tournament } = usePage().props;
+    const { assetUrl, tournament, auth } = usePage().props;
+    const isOwner = auth.adminRole === 'owner';
     const [tab, setTab] = useState('summary');
     const [picking, setPicking] = useState(false);
     const teams = useTournamentTeams({ assetUrl }).map((t) => ({ name: t.value, flag: t.flag }));
@@ -135,9 +141,7 @@ export default function UserDialog({ user, isMe, onClose }) {
                     )}
                     {tab === 'access' && (
                         <ContentCard>
-                            {toggle('is_admin', 'Admin', isMe
-                                ? 'You cannot remove your own admin access. Ask another admin.'
-                                : 'Can see and change everything here.', isMe)}
+                            {toggle('is_admin', 'Admin', adminNote(isMe, isOwner), isMe || !isOwner)}
                             {toggle('is_partner', 'Partner', 'Can use the partner dashboard. Their type and public page are under Partners.')}
                         </ContentCard>
                     )}

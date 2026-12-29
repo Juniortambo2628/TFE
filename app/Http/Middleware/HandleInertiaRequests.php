@@ -57,6 +57,8 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'auth' => [
+                // owner | editor | viewer, on the admin's pages only.
+                'adminRole' => fn () => $request->routeIs('admin.*') ? $user?->adminRole() : null,
                 // Their own record, so with their own details.
                 'user' => $user ? (clone $user)->makeVisible(User::PRIVATE) : null,
                 // Guest requests short-circuit every notification/message

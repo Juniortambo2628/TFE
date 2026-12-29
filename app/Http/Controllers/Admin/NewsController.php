@@ -68,7 +68,7 @@ class NewsController extends Controller
         ]);
 
         if ($request->hasFile('image')) {
-            $validated['image'] = $this->uploadFile($request->file('image'), 'news', $news->image);
+            $validated['image'] = $this->uploadFile($request->file('image'), 'news');
         }
 
         // No new picture: keep the one it has.
@@ -79,7 +79,7 @@ class NewsController extends Controller
 
     public function destroy(News $news)
     {
-        $this->deleteFile($news->image);
+        // Its picture stays in the media library: the history can bring this back.
         $news->delete();
 
         return back()->with('success', 'News article deleted');

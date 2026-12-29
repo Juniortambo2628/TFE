@@ -15,7 +15,7 @@ const walk = (dir) => readdirSync(dir).flatMap((n) => {
 
 test('the dialog takes the kit look and turns the shared names dark', () => {
     assert.match(readFileSync('resources/js/Components/Common/TfeModal.jsx', 'utf8'), /`okjt-dialog tfe-modal /);
-    assert.match(css('dialog.css'), /\.tfe-modal\s*\{[^}]*--tfe-on: 29 22 13;/);
+    assert.match(css('dialog.css'), /\.okjt-dialog\s*\{[^}]*--tfe-on: 29 22 13;/);
     assert.match(css('design-tokens.css'), /--tfe-on: 255 255 255;/);
 });
 

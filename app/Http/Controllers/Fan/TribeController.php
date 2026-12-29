@@ -555,7 +555,7 @@ class TribeController extends Controller
     {
         $user = Auth::user();
 
-        if (! $tribe->isOwner($user) && ! $user->is_admin) {
+        if (! $tribe->isOwner($user) && ! $user->canEditAdmin()) {
             return back()->with('error', 'Only the tribe owner can delete it.');
         }
 

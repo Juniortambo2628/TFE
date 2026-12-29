@@ -1,11 +1,12 @@
 /*
- * What changes inside a dialog (TfeModal): it is white with dark words on
+ * What changes inside a dialog (TfeModal, and the kit's own, which carry
+ * `.okjt-dialog` too): it is white with dark words on
  * every page, like every dialog on the OKJT kit, while the pages stay dark.
  * The kit's colours come from its theme (`.okjt-dialog`, okjt-theme.css);
  * these are TFE's own names turned to match, so a component looks right on a
  * page and in a dialog without knowing which it is in.
  */
-.tfe-modal {
+.okjt-dialog {
     --tfe-on: 29 22 13;
     --tfe-on-min: 72%;
 
@@ -77,17 +78,17 @@
 
 /* Fields: drawn light by the browser (tick boxes, date pickers), then the
    menu's arrow and list, and the browser's own autofill. */
-.tfe-modal input,
-.tfe-modal select,
-.tfe-modal textarea {
+.okjt-dialog input,
+.okjt-dialog select,
+.okjt-dialog textarea {
     color-scheme: light;
 }
 
-.tfe-modal input[type="checkbox"],
-.tfe-modal input[type="radio"],
-.tfe-modal input[type="range"] { accent-color: var(--color-fill); }
+.okjt-dialog input[type="checkbox"],
+.okjt-dialog input[type="radio"],
+.okjt-dialog input[type="range"] { accent-color: var(--color-fill); }
 
-.tfe-modal select:not([multiple]) {
+.okjt-dialog select:not([multiple]) {
     padding-right: 40px;
     background-repeat: no-repeat;
     background-position: right 12px center;
@@ -95,15 +96,15 @@
     background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%231d160d' opacity='0.7'%3E%3Cpath d='M5.516 7.548l4.484 4.484 4.484-4.484-1.061-1.061L10 9.911 6.577 6.487z'/%3E%3C/svg%3E");
 }
 
-.tfe-modal option,
-.tfe-modal optgroup {
+.okjt-dialog option,
+.okjt-dialog optgroup {
     background: var(--color-paper);
     color: var(--color-ink);
 }
 
-.tfe-modal input:-webkit-autofill,
-.tfe-modal select:-webkit-autofill,
-.tfe-modal textarea:-webkit-autofill {
+.okjt-dialog input:-webkit-autofill,
+.okjt-dialog select:-webkit-autofill,
+.okjt-dialog textarea:-webkit-autofill {
     -webkit-box-shadow: 0 0 0 1000px var(--color-paper-warm) inset;
     box-shadow: 0 0 0 1000px var(--color-paper-warm) inset;
 }
