@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { router } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import RecordsPage, { NameCell, Pill } from '@/Components/Common/RecordsPage';
+import { NameCell, Pill } from '@/Components/Common/RecordsPage';
+import CommentedRecords from '@/Components/Admin/CommentedRecords';
 import DeleteRecord from '@/Components/Admin/DeleteRecord';
 import TfeModal from '@/Components/Common/TfeModal';
 import useListQuery from '@/hooks/useListQuery';
@@ -35,7 +36,9 @@ export default function Messages({ messages, box = 'inbox', stats = {}, filters 
 
     return (
         <AdminLayout title="Messages">
-            <RecordsPage
+            <CommentedRecords
+                on="messages"
+                canComment={(m) => m.source === 'external'}
                 hero={{ title: 'Messages', subtitle: 'What people wrote to TFE, and your notifications.', breadcrumbs: [{ label: 'Messages' }] }}
                 label="Messages"
                 figures={[
@@ -94,7 +97,7 @@ export default function Messages({ messages, box = 'inbox', stats = {}, filters 
                     )}
                 </TfeModal>
                 <DeleteRecord target={deleting} onClose={() => setDeleting(null)} />
-            </RecordsPage>
+            </CommentedRecords>
         </AdminLayout>
     );
 }

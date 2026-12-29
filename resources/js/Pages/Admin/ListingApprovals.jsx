@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { router } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import RecordsPage, { NameCell } from '@/Components/Common/RecordsPage';
+import { NameCell } from '@/Components/Common/RecordsPage';
+import CommentedRecords from '@/Components/Admin/CommentedRecords';
 import TfeModal from '@/Components/Common/TfeModal';
 import ConfirmationDialog from '@/Components/ConfirmationDialog';
 import { formatMoney, titleCase } from '@/lib/utils';
@@ -38,7 +39,8 @@ export default function ListingApprovals({ listings = [], filter_status: status 
 
     return (
         <AdminLayout title="Listing safety">
-            <RecordsPage
+            <CommentedRecords
+                on="listing-approvals"
                 hero={{ title: 'Listing safety', subtitle: 'What partners have on offer. Take down what breaks policy.', breadcrumbs: [{ label: 'Listing safety' }] }}
                 label="Listings"
                 figures={[
@@ -127,7 +129,7 @@ export default function ListingApprovals({ listings = [], filter_status: status 
                     isLoading={busy}
                     onConfirm={() => send('admin.listing-approvals.approve', restoring, {}, () => setRestoring(null))}
                 />
-            </RecordsPage>
+            </CommentedRecords>
         </AdminLayout>
     );
 }

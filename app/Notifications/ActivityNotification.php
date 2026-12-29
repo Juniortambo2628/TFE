@@ -24,7 +24,7 @@ class ActivityNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public const TYPES = ['social', 'message', 'announcement', 'event', 'tribe'];
+    public const TYPES = ['social', 'message', 'announcement', 'event', 'tribe', 'admin_comment'];
 
     public function __construct(public array $payload) {}
 

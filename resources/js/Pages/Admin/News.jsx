@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import RecordsPage, { NameCell } from '@/Components/Common/RecordsPage';
+import { NameCell } from '@/Components/Common/RecordsPage';
+import CommentedRecords from '@/Components/Admin/CommentedRecords';
 import RecordFormDialog from '@/Components/Admin/RecordFormDialog';
 import DeleteRecord from '@/Components/Admin/DeleteRecord';
 import useListQuery from '@/hooks/useListQuery';
@@ -28,7 +29,8 @@ export default function News({ news, categories = [], filters }) {
 
     return (
         <AdminLayout title="News">
-            <RecordsPage
+            <CommentedRecords
+                on="news"
                 hero={{ title: 'News', subtitle: 'The articles on the public News page.', breadcrumbs: [{ label: 'News' }] }}
                 label="News articles"
                 figures={[{ label: 'Articles', value: formatNumber(total) }]}
@@ -79,7 +81,7 @@ export default function News({ news, categories = [], filters }) {
                     />
                 )}
                 <DeleteRecord target={deleting} onClose={() => setDeleting(null)} />
-            </RecordsPage>
+            </CommentedRecords>
         </AdminLayout>
     );
 }

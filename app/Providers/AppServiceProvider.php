@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\AdminTeam\Comment;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -43,6 +44,8 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Schema::defaultStringLength(191);
+
+        Comment::followRecords();
 
         // NOTE: Vite::prefetch() (blanket asset prefetch) is deliberately
         // NOT enabled. It injects a script that eagerly downloads EVERY

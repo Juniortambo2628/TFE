@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { router } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import RecordsPage, { NameCell, Pill } from '@/Components/Common/RecordsPage';
+import { NameCell, Pill } from '@/Components/Common/RecordsPage';
+import CommentedRecords from '@/Components/Admin/CommentedRecords';
 import RecordFormDialog from '@/Components/Admin/RecordFormDialog';
 import DeleteRecord from '@/Components/Admin/DeleteRecord';
 import useListQuery from '@/hooks/useListQuery';
@@ -38,7 +39,8 @@ export default function Announcements({ announcements, counts = {}, filters }) {
 
     return (
         <AdminLayout title="Announcements">
-            <RecordsPage
+            <CommentedRecords
+                on="announcements"
                 hero={{ title: 'Announcements', subtitle: 'Messages to every fan.', breadcrumbs: [{ label: 'Announcements' }] }}
                 label="Announcements"
                 figures={[
@@ -84,7 +86,7 @@ export default function Announcements({ announcements, counts = {}, filters }) {
                     />
                 )}
                 <DeleteRecord target={deleting} onClose={() => setDeleting(null)} />
-            </RecordsPage>
+            </CommentedRecords>
         </AdminLayout>
     );
 }

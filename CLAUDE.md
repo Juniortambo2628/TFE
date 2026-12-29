@@ -2408,6 +2408,12 @@ on the server, `Layouts/AdminTeam` + `lib/adminTeam.js` in the shell,
 - A page with a history is in `HISTORY_MODULES` and `badge_modules`; a test
   holds them equal.
 - With no mail server the invitation's link is shown for the owner to pass on.
+- **Comments** are TFE's own (the kit has none): `AdminTeam\Comment` + `CommentController`,
+  `Components/Admin/CommentsDialog`. A list gets them by being a
+  `CommentedRecords` (a `RecordsPage` with `on="news"`) and a line in
+  `Comment::SUBJECTS`; a test holds the two together. Viewers read, only an
+  author edits, an owner may delete any. Those in the conversation and those
+  picked are told in the bell, which opens `?comments={id}`.
 
 ### Public pages on the OKJT site kit (Dec 2026)
 

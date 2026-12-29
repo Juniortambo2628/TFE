@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import RecordsPage, { NameCell } from '@/Components/Common/RecordsPage';
+import { NameCell } from '@/Components/Common/RecordsPage';
+import CommentedRecords from '@/Components/Admin/CommentedRecords';
 import RecordFormDialog from '@/Components/Admin/RecordFormDialog';
 import DeleteRecord from '@/Components/Admin/DeleteRecord';
 import { PRIVACY, privacyLabel, tribeFields } from '@/Components/Admin/tribeForm';
@@ -25,7 +26,8 @@ export default function Tribes({ tribes, tournaments = [], counts = {}, members 
 
     return (
         <AdminLayout title="Tribes">
-            <RecordsPage
+            <CommentedRecords
+                on="tribes"
                 hero={{ title: 'Tribes', subtitle: 'The communities fans run.', breadcrumbs: [{ label: 'Tribes' }] }}
                 label="Tribes"
                 figures={[
@@ -77,7 +79,7 @@ export default function Tribes({ tribes, tournaments = [], counts = {}, members 
                     />
                 )}
                 <DeleteRecord target={deleting} onClose={() => setDeleting(null)} />
-            </RecordsPage>
+            </CommentedRecords>
         </AdminLayout>
     );
 }

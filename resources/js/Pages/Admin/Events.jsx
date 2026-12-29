@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import RecordsPage, { NameCell } from '@/Components/Common/RecordsPage';
+import { NameCell } from '@/Components/Common/RecordsPage';
+import CommentedRecords from '@/Components/Admin/CommentedRecords';
 import RecordFormDialog from '@/Components/Admin/RecordFormDialog';
 import DeleteRecord from '@/Components/Admin/DeleteRecord';
 import useListQuery from '@/hooks/useListQuery';
@@ -38,7 +39,8 @@ export default function Events({ events, stats = {}, counts = {}, filters }) {
 
     return (
         <AdminLayout title="Events">
-            <RecordsPage
+            <CommentedRecords
+                on="events"
                 hero={{ title: 'Events', subtitle: 'Match days, watch parties and meet-ups fans can join.', breadcrumbs: [{ label: 'Events' }] }}
                 label="Events"
                 figures={[
@@ -106,7 +108,7 @@ export default function Events({ events, stats = {}, counts = {}, filters }) {
                     />
                 )}
                 <DeleteRecord target={deleting} onClose={() => setDeleting(null)} />
-            </RecordsPage>
+            </CommentedRecords>
         </AdminLayout>
     );
 }
