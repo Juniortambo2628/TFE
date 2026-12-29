@@ -14,7 +14,7 @@
     padding: 1.25rem 1.5rem;
     background:
         linear-gradient(135deg, color-mix(in srgb, var(--partner-accent) 18%, transparent) 0%, rgba(0, 0, 0, 0.3) 100%);
-    border: 1px solid var(--border-divider, rgba(255, 255, 255, 0.08));
+    border: 1px solid var(--border-divider, rgb(var(--tfe-on) / 8%));
     border-radius: 16px;
     color: #fff;
 }
@@ -54,14 +54,14 @@
 .finance-cta__hint-close {
     background: none;
     border: 0;
-    color: rgba(255, 255, 255, 0.75);
+    color: rgb(var(--tfe-on) / 75%);
     padding: 0 0 0 4px;
     cursor: pointer;
     line-height: 1;
 }
 
 .finance-cta__hint-close:hover {
-    color: #fff;
+    color: rgb(var(--tfe-on));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -85,7 +85,7 @@
     text-transform: none;
     letter-spacing: 0.12em;
     font-size: 0.65rem;
-    color: rgba(255, 255, 255, 0.55);
+    color: rgb(var(--tfe-on) / max(55%, var(--tfe-on-min)));
 }
 
 .finance-cta__title {
@@ -96,7 +96,7 @@
 
 .finance-cta__body {
     font-size: 0.85rem;
-    color: rgba(255, 255, 255, 0.75);
+    color: rgb(var(--tfe-on) / 75%);
     line-height: 1.5;
     margin: 0;
     max-width: 520px;

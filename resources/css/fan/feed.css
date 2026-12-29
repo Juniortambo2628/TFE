@@ -35,7 +35,7 @@
     display: flex;
     gap: 14px;
     padding: 18px 22px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid rgb(var(--tfe-on) / 5%);
     cursor: pointer;
     transition: background var(--dur-fast) var(--ease-out);
 }
@@ -45,7 +45,7 @@
 }
 
 .feed-post:hover {
-    background: rgba(255, 255, 255, 0.02);
+    background: rgb(var(--tfe-on) / 2%);
 }
 
 .post-avatar {
@@ -57,7 +57,7 @@
     height: 44px;
     border-radius: 50%;
     object-fit: cover;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid rgb(var(--tfe-on) / 10%);
 }
 
 .post-content {
@@ -85,20 +85,20 @@
 .author-name {
     font-size: 0.9rem;
     font-weight: 700;
-    color: #fff;
+    color: rgb(var(--tfe-on));
 }
 
 .author-handle,
 .post-time,
 .post-dot {
     font-size: 0.8rem;
-    color: rgba(255, 255, 255, 0.45);
+    color: rgb(var(--tfe-on) / max(45%, var(--tfe-on-min)));
 }
 
 .post-text {
     font-size: 0.92rem;
     line-height: 1.6;
-    color: rgba(255, 255, 255, 0.86);
+    color: rgb(var(--tfe-on) / 86%);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
@@ -107,7 +107,7 @@
     margin-top: 12px;
     border-radius: 16px;
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgb(var(--tfe-on) / 8%);
 }
 
 .post-image {
@@ -136,7 +136,7 @@
     background: transparent;
     border: 1px solid transparent;
     border-radius: 999px;
-    color: rgba(255, 255, 255, 0.5);
+    color: rgb(var(--tfe-on) / max(50%, var(--tfe-on-min)));
     font-size: 0.8rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
@@ -146,8 +146,8 @@
 }
 
 .action-item:hover {
-    background: rgba(255, 255, 255, 0.06);
-    color: #fff;
+    background: rgb(var(--tfe-on) / 6%);
+    color: rgb(var(--tfe-on));
 }
 
 /* ── Thread reply strip ──────────────────────────────────────────────── */
@@ -155,7 +155,7 @@
 .thread-replies-preview {
     margin-top: 12px;
     padding-left: 14px;
-    border-left: 2px solid rgba(255, 255, 255, 0.08);
+    border-left: 2px solid rgb(var(--tfe-on) / 8%);
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -173,7 +173,7 @@
     border-radius: 50%;
     object-fit: cover;
     flex-shrink: 0;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid rgb(var(--tfe-on) / 10%);
 }
 
 .thread-reply-content {
@@ -186,13 +186,13 @@
 .thread-reply-author {
     font-size: 0.8rem;
     font-weight: 700;
-    color: #fff;
+    color: rgb(var(--tfe-on));
 }
 
 .thread-reply-text {
     font-size: 0.84rem;
     line-height: 1.5;
-    color: rgba(255, 255, 255, 0.65);
+    color: rgb(var(--tfe-on) / max(65%, var(--tfe-on-min)));
     overflow-wrap: anywhere;
 }
 
@@ -200,7 +200,7 @@
     margin-top: 6px;
     max-width: 200px;
     border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgb(var(--tfe-on) / 8%);
 }
 
 .thread-reply-more {
@@ -245,7 +245,7 @@
     border-radius: 50%;
     object-fit: cover;
     flex-shrink: 0;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid rgb(var(--tfe-on) / 10%);
 }
 
 .feed-connect__names {
@@ -257,7 +257,7 @@
 .feed-connect__name {
     font-size: 0.85rem;
     font-weight: 600;
-    color: #fff;
+    color: rgb(var(--tfe-on));
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -274,7 +274,7 @@
 }
 
 .feed-trending__row:hover {
-    background: rgba(255, 255, 255, 0.025);
+    background: rgb(var(--tfe-on) / 2.5%);
 }
 
 .feed-trending__body {
@@ -286,7 +286,7 @@
 .feed-trending__tag {
     font-size: 0.86rem;
     font-weight: 700;
-    color: #fff;
+    color: rgb(var(--tfe-on));
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -294,7 +294,7 @@
 
 .feed-trending__count {
     font-size: 0.74rem;
-    color: rgba(255, 255, 255, 0.45);
+    color: rgb(var(--tfe-on) / max(45%, var(--tfe-on-min)));
 }
 
 /* ── Profile preview popover ─────────────────────────────────────────── */
@@ -307,8 +307,8 @@
     display: flex;
     gap: 14px;
     padding: 18px 22px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-    background: linear-gradient(180deg, rgba(217, 119, 6, 0.06), rgba(255, 255, 255, 0.01));
+    border-bottom: 1px solid rgb(var(--tfe-on) / 5%);
+    background: linear-gradient(180deg, rgba(217, 119, 6, 0.06), rgb(var(--tfe-on) / 1%));
 }
 
 .ad-post-image-wrapper {
@@ -317,7 +317,7 @@
     height: 88px;
     border-radius: 14px;
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgb(var(--tfe-on) / 8%);
 }
 
 .ad-post-image {
@@ -332,8 +332,8 @@
     justify-content: center;
     width: 100%;
     height: 100%;
-    background: rgba(255, 255, 255, 0.04);
-    color: rgba(255, 255, 255, 0.35);
+    background: rgb(var(--tfe-on) / 4%);
+    color: rgb(var(--tfe-on) / max(35%, var(--tfe-on-min)));
     font-size: 1.4rem;
 }
 
@@ -365,21 +365,21 @@
 
 .ad-post-partner {
     font-size: 0.76rem;
-    color: rgba(255, 255, 255, 0.45);
+    color: rgb(var(--tfe-on) / max(45%, var(--tfe-on-min)));
 }
 
 .ad-post-title {
     margin: 0 0 4px;
     font-size: 0.92rem;
     font-weight: 700;
-    color: #fff;
+    color: rgb(var(--tfe-on));
 }
 
 .ad-post-description {
     margin: 0 0 10px;
     font-size: 0.84rem;
     line-height: 1.55;
-    color: rgba(255, 255, 255, 0.6);
+    color: rgb(var(--tfe-on) / max(60%, var(--tfe-on-min)));
 }
 
 .ad-post-cta {

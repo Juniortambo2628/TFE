@@ -353,6 +353,17 @@ the 2FA setup. `DashboardModal` is the cautionary one: it restyled
 `.form-control`, `.form-select`, `.btn-cancel` and `.btn-submit-modal`
 privately, so the same form looked different inside a dialog than on a page.
 
+**It is white with dark words on every page** (Dec 2026, from the owner: one
+dialog look for every OKJT project), two-sided as before, with no lines
+between its header, body, columns and footer. The frame has the kit's
+`okjt-dialog` class, so the kit's colours apply inside it, and
+`resources/css/dialog.css` turns TFE's own names to match. In anything a
+dialog can hold, write what sits on the surface as `rgb(var(--tfe-on) / 60%)`,
+never a white by hand: `--tfe-on` is white on a page and dark in a dialog. For
+words fainter than 66%, `rgb(var(--tfe-on) / max(45%, var(--tfe-on-min)))`
+keeps them readable on white. A part that stays dark in a dialog (the seat
+map's stage) sets `--tfe-on` back. Guarded by `tests/JS/dialogColours.test.mjs`.
+
 **The rail always shows**, even for a one-section dialog — it carries `label`
 + `title`, which is the dialog's own name and context, plus the single nav
 item. Below 760px it becomes a horizontal chip strip, and a single-section
@@ -2371,7 +2382,7 @@ every action on the floating toolbar, including the picked row's.
   `kit-shell.css` on `html:has(.tfe-kit-shell[data-role=…])` (amber for
   partners, teal for institutions): on `<html>`, because the kit portals its
   tab bar and dialogs to `<body>`, outside the shell element.
-- **Kit versions** (Dec 2026): ui 0.16.1, site 0.16.0, dashboard 0.35.0, laravel-kit 0.55.0.
+- **Kit versions** (Dec 2026): ui 0.17.0, site 0.17.0, dashboard 0.36.0, laravel-kit 0.55.0.
   Text on a role accent is the kit's `--color-on-accent`, near-black for
   partners and institutions (`kit-shell.css`). Still missing in the kit: the
   candidate above.

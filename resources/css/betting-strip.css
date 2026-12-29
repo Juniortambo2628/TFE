@@ -7,7 +7,7 @@
     background: linear-gradient(140deg,
         color-mix(in srgb, var(--betting-accent) 25%, rgba(20,15,20,0.85)),
         rgba(10,8,12,0.9));
-    border: 1px solid rgba(255,255,255,0.08);
+    border: 1px solid rgb(var(--tfe-on) / 8%);
     border-radius: 20px;
     color: #fff;
 }
@@ -20,7 +20,7 @@
 .betting-card {
     --betting-accent: #16a34a;
     background: rgba(10,8,12,0.72);
-    border: 1px solid rgba(255,255,255,0.08);
+    border: 1px solid rgb(var(--tfe-on) / 8%);
     border-radius: 16px;
     overflow: hidden;
     display: flex;
@@ -30,7 +30,7 @@
 }
 .betting-card:hover {
     transform: translateY(-2px);
-    border-color: rgba(255, 255, 255, 0.24);
+    border-color: rgb(var(--tfe-on) / 24%);
     box-shadow: 0 14px 30px rgba(0,0,0,0.4);
 }
 .betting-card__cover {
@@ -55,7 +55,7 @@
     align-items: center;
     gap: 8px;
     font-size: 0.72rem;
-    color: rgba(255,255,255,0.7);
+    color: rgb(var(--tfe-on) / 70%);
     font-weight: 600;
 }
 .betting-card__dot {
@@ -65,7 +65,7 @@
 .betting-card__partner i { color: var(--betting-accent); font-size: 0.85rem; }
 
 .betting-card__title { margin: 0; font-size: 1rem; font-weight: 700; }
-.betting-card__desc { margin: 0; font-size: 0.82rem; color: rgba(255,255,255,0.65); line-height: 1.45; }
+.betting-card__desc { margin: 0; font-size: 0.82rem; color: rgb(var(--tfe-on) / max(65%, var(--tfe-on-min))); line-height: 1.45; }
 
 .betting-card__foot {
     display: flex;
@@ -78,18 +78,18 @@
     font-size: 0.65rem;
     text-transform: uppercase;
     letter-spacing: 0.1em;
-    color: rgba(255,255,255,0.5);
+    color: rgb(var(--tfe-on) / max(50%, var(--tfe-on-min)));
     margin-right: 6px;
 }
 .betting-card__price strong { font-size: 1.05rem; font-weight: 700; }
 .betting-card__stock {
     font-size: 0.72rem;
-    color: rgba(255,255,255,0.5);
+    color: rgb(var(--tfe-on) / max(50%, var(--tfe-on-min)));
 }
 .betting-card__cta { align-self: flex-start; margin-top: 4px; }
 .betting-card__legal {
     margin: 6px 0 0;
     font-size: 0.65rem;
-    color: rgba(255,255,255,0.4);
+    color: rgb(var(--tfe-on) / max(40%, var(--tfe-on-min)));
     letter-spacing: 0.04em;
 }

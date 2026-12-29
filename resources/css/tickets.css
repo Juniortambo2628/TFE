@@ -12,7 +12,7 @@
 .ticket-card {
     --partner-accent: #8b5cf6;
     background: linear-gradient(180deg, rgba(24, 18, 28, 0.85), rgba(12, 10, 14, 0.92));
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgb(var(--tfe-on) / 8%);
     border-radius: 18px;
     overflow: hidden;
     display: flex;
@@ -23,7 +23,7 @@
 }
 .ticket-card:hover {
     transform: translateY(-2px);
-    border-color: rgba(255, 255, 255, 0.24);
+    border-color: rgb(var(--tfe-on) / 24%);
     box-shadow: 0 20px 44px rgba(0, 0, 0, 0.5);
 }
 
@@ -52,7 +52,7 @@
        vanished into the violet cover (Sprint 70). Dark glass reads on both. */
     background: rgba(10, 8, 14, 0.72);
     color: #fff;
-    border-color: rgba(255, 255, 255, 0.18);
+    border-color: rgb(var(--tfe-on) / 18%);
     backdrop-filter: blur(6px);
 }
 
@@ -87,7 +87,7 @@
 
 .ticket-card__vs {
     font-size: 0.72rem;
-    color: rgba(255, 255, 255, 0.5);
+    color: rgb(var(--tfe-on) / max(50%, var(--tfe-on-min)));
     letter-spacing: 0.1em;
     text-transform: uppercase;
 }
@@ -96,7 +96,7 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    color: rgba(255, 255, 255, 0.8);
+    color: rgb(var(--tfe-on) / 80%);
     font-size: 0.85rem;
 }
 .ticket-card__meta i {
@@ -104,7 +104,7 @@
     margin-right: 6px;
 }
 .ticket-card__meta-sub {
-    color: rgba(255, 255, 255, 0.5);
+    color: rgb(var(--tfe-on) / max(50%, var(--tfe-on-min)));
     font-size: 0.78rem;
     padding-left: 22px;
 }
@@ -117,7 +117,7 @@
 .ticket-card__bar {
     height: 6px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.08);
+    background: rgb(var(--tfe-on) / 8%);
     overflow: hidden;
 }
 .ticket-card__bar span {
@@ -131,26 +131,26 @@
     display: flex;
     justify-content: space-between;
     font-size: 0.78rem;
-    color: rgba(255, 255, 255, 0.7);
+    color: rgb(var(--tfe-on) / 70%);
 }
-.ticket-card__stock-meta strong { color: #fff; margin-right: 4px; }
+.ticket-card__stock-meta strong { color: rgb(var(--tfe-on)); margin-right: 4px; }
 
 .ticket-card__partner {
     display: inline-flex;
     align-items: center;
     gap: 8px;
     font-size: 0.78rem;
-    color: rgba(255, 255, 255, 0.7);
+    color: rgb(var(--tfe-on) / 70%);
     padding: 6px 10px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.06);
+    background: rgb(var(--tfe-on) / 4%);
+    border: 1px solid rgb(var(--tfe-on) / 6%);
     text-decoration: none;
     align-self: flex-start;
     transition: background 0.2s ease;
 }
-.ticket-card__partner:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
-.ticket-card__partner strong { color: #fff; }
+.ticket-card__partner:hover { background: rgb(var(--tfe-on) / 8%); color: rgb(var(--tfe-on)); }
+.ticket-card__partner strong { color: rgb(var(--tfe-on)); }
 .ticket-card__partner-dot {
     width: 8px; height: 8px; border-radius: 50%;
     background: var(--partner-accent);
@@ -163,7 +163,7 @@
     align-items: center;
     gap: 10px;
     padding-top: 10px;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    border-top: 1px solid rgb(var(--tfe-on) / 6%);
 }
 .ticket-card__price {
     display: flex;
@@ -172,13 +172,13 @@
 }
 .ticket-card__price-label {
     font-size: 0.7rem;
-    color: rgba(255, 255, 255, 0.5);
+    color: rgb(var(--tfe-on) / max(50%, var(--tfe-on-min)));
     text-transform: uppercase;
     letter-spacing: 0.08em;
 }
 .ticket-card__price strong {
     font-size: 1.35rem;
-    color: #fff;
+    color: rgb(var(--tfe-on));
     font-weight: 700;
 }
 
@@ -190,17 +190,17 @@
     align-items: center;
     margin-top: 20px;
     padding-top: 16px;
-    border-top: 1px dashed rgba(255, 255, 255, 0.12);
+    border-top: 1px dashed rgb(var(--tfe-on) / 12%);
     font-size: 0.95rem;
 }
 .ticket-modal__total strong {
     font-size: 1.4rem;
-    color: #fff;
+    color: rgb(var(--tfe-on));
 }
 .ticket-modal__disclaimer {
     margin: 12px 0 0;
     font-size: 0.72rem;
-    color: rgba(255, 255, 255, 0.45);
+    color: rgb(var(--tfe-on) / max(45%, var(--tfe-on-min)));
     text-align: center;
 }
 
@@ -213,7 +213,7 @@
     .ticket-card__cover { height: 76px; }
     .ticket-card__body { gap: 12px; }
     .ticket-card__matchup { order: 1; }
-    .ticket-card__foot { order: 2; padding-top: 0; padding-bottom: 12px; border-top: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+    .ticket-card__foot { order: 2; padding-top: 0; padding-bottom: 12px; border-top: 0; border-bottom: 1px solid rgb(var(--tfe-on) / 6%); }
     .ticket-card__meta { order: 3; }
     .ticket-card__stock { order: 4; }
     .ticket-card__partner { order: 5; }
@@ -241,7 +241,7 @@
 
 .seat-picker__left {
     font-weight: 400;
-    color: rgb(255 255 255 / 0.6);
+    color: rgb(var(--tfe-on) / max(60%, var(--tfe-on-min)));
 }
 
 .seat-picker__controls {
@@ -256,7 +256,7 @@
     flex-direction: column;
     gap: 4px;
     font-size: 0.72rem;
-    color: rgb(255 255 255 / 0.65);
+    color: rgb(var(--tfe-on) / max(65%, var(--tfe-on-min)));
 }
 
 .seat-picker__chips {
@@ -323,7 +323,7 @@
 
 .pricing-table__base th,
 .pricing-table__base td {
-    background: rgb(255 255 255 / 0.03);
+    background: rgb(var(--tfe-on) / 3%);
 }
 
 .pricing-table__meta {
@@ -331,7 +331,7 @@
     gap: 8px;
     margin-top: 4px;
     font-size: 0.7rem;
-    color: rgb(255 255 255 / 0.6);
+    color: rgb(var(--tfe-on) / max(60%, var(--tfe-on-min)));
     white-space: nowrap;
 }
 

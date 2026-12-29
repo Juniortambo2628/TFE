@@ -34,7 +34,7 @@
 
 .match-teams {
     font-weight: 700;
-    color: #fff;
+    color: rgb(var(--tfe-on));
     font-size: 1.1rem;
     margin-bottom: 8px;
 }
@@ -179,7 +179,7 @@
 
 .selection-card .card-label {
     padding: 10px 12px 5px;
-    color: #fff;
+    color: rgb(var(--tfe-on));
     font-weight: 600;
     font-size: 0.9rem;
 }
@@ -318,8 +318,8 @@
    Reuses .tfe-select / .tfe-btn / .tfe-pill primitives; the layout below is
    the picker-specific chrome that wraps them. */
 .travel-picker {
-    background: linear-gradient(155deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: linear-gradient(155deg, rgb(var(--tfe-on) / 5%), rgb(var(--tfe-on) / 1.5%));
+    border: 1px solid rgb(var(--tfe-on) / 8%);
     border-radius: 16px;
     padding: 18px 20px;
     display: flex;
@@ -338,14 +338,14 @@
     margin: 0;
     font-size: 1rem;
     font-weight: 700;
-    color: #fff;
+    color: rgb(var(--tfe-on));
     display: inline-flex;
     align-items: center;
     gap: 8px;
     letter-spacing: -0.005em;
 }
 
-.travel-picker__title i { color: rgba(255, 255, 255, 0.55); }
+.travel-picker__title i { color: rgb(var(--tfe-on) / max(55%, var(--tfe-on-min))); }
 
 .travel-picker__intro {
     display: flex;
@@ -358,7 +358,7 @@
 
 .travel-picker__lede {
     margin: 0;
-    color: rgba(255, 255, 255, 0.6);
+    color: rgb(var(--tfe-on) / max(60%, var(--tfe-on-min)));
     font-size: 0.88rem;
     max-width: 34ch;
 }
@@ -381,7 +381,7 @@
     gap: 4px;
 }
 
-.travel-picker__hint--muted { color: rgba(255, 255, 255, 0.5); }
+.travel-picker__hint--muted { color: rgb(var(--tfe-on) / max(50%, var(--tfe-on-min))); }
 
 .travel-picker__insights {
     background: rgba(52, 211, 153, 0.08);
@@ -397,9 +397,9 @@
 .travel-picker__state {
     text-align: center;
     padding: 30px 16px;
-    color: rgba(255, 255, 255, 0.55);
+    color: rgb(var(--tfe-on) / max(55%, var(--tfe-on-min)));
 }
-.travel-picker__state i { display: block; margin-bottom: 10px; color: rgba(255, 255, 255, 0.35); }
+.travel-picker__state i { display: block; margin-bottom: 10px; color: rgb(var(--tfe-on) / max(35%, var(--tfe-on-min))); }
 .travel-picker__state p { margin: 0; }
 
 .travel-picker__list {
@@ -418,9 +418,9 @@
     align-items: stretch;
     padding: 12px 14px;
     border-radius: 12px;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    color: rgba(255, 255, 255, 0.85);
+    background: rgb(var(--tfe-on) / 3%);
+    border: 1px solid rgb(var(--tfe-on) / 8%);
+    color: rgb(var(--tfe-on) / 85%);
     cursor: pointer;
     transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
     text-align: left;
@@ -428,14 +428,14 @@
 }
 
 .travel-option:hover {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: rgba(255, 255, 255, 0.18);
+    background: rgb(var(--tfe-on) / 5%);
+    border-color: rgb(var(--tfe-on) / 18%);
     transform: translateY(-1px);
 }
 
 .travel-option.is-selected {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.42);
+    background: rgb(var(--tfe-on) / 8%);
+    border-color: rgb(var(--tfe-on) / 42%);
     box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
 }
 
@@ -450,7 +450,7 @@
     height: 72px;
     object-fit: cover;
     border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgb(var(--tfe-on) / 8%);
     flex-shrink: 0;
 }
 
@@ -463,7 +463,7 @@
 }
 
 .travel-option__title {
-    color: #fff;
+    color: rgb(var(--tfe-on));
     font-weight: 600;
     font-size: 0.95rem;
     letter-spacing: -0.005em;
@@ -477,17 +477,17 @@
     font-size: 0.85rem;
 }
 
-.travel-option__row--details { color: rgba(255, 255, 255, 0.72); }
+.travel-option__row--details { color: rgb(var(--tfe-on) / 72%); }
 .travel-option__row--rating { gap: 6px; }
 .travel-option__row--footer {
     margin-top: 4px;
     font-size: 0.75rem;
-    color: rgba(255, 255, 255, 0.55);
+    color: rgb(var(--tfe-on) / max(55%, var(--tfe-on-min)));
     gap: 12px;
 }
 
-.travel-option__strong { color: #fff; font-weight: 600; }
-.travel-option__meta { color: rgba(255, 255, 255, 0.55); font-size: 0.8rem; }
+.travel-option__strong { color: rgb(var(--tfe-on)); font-weight: 600; }
+.travel-option__meta { color: rgb(var(--tfe-on) / max(55%, var(--tfe-on-min))); font-size: 0.8rem; }
 .travel-option__meta i { margin-right: 4px; }
 .travel-option__meta--positive { color: #34d399; }
 
@@ -506,13 +506,13 @@
 
 .travel-option__amenity {
     font-size: 0.68rem;
-    color: rgba(255, 255, 255, 0.6);
-    background: rgba(255, 255, 255, 0.05);
+    color: rgb(var(--tfe-on) / max(60%, var(--tfe-on-min)));
+    background: rgb(var(--tfe-on) / 5%);
     padding: 2px 8px;
     border-radius: 999px;
 }
 
-.travel-option__stars i { color: rgba(255, 255, 255, 0.18); font-size: 0.7rem; }
+.travel-option__stars i { color: rgb(var(--tfe-on) / max(18%, var(--tfe-on-min))); font-size: 0.7rem; }
 .travel-option__stars i[data-on="true"] { color: #fcd34d; }
 
 .travel-option__price {
@@ -526,14 +526,14 @@
 }
 
 .travel-option__price-value {
-    color: #fff;
+    color: rgb(var(--tfe-on));
     font-weight: 700;
     font-size: 1.05rem;
     letter-spacing: -0.005em;
 }
 
 .travel-option__price-label {
-    color: rgba(255, 255, 255, 0.5);
+    color: rgb(var(--tfe-on) / max(50%, var(--tfe-on-min)));
     font-size: 0.7rem;
     text-transform: uppercase;
     letter-spacing: 0.06em;
@@ -597,14 +597,14 @@
     font-size: 0.72rem;
     font-weight: 600;
     letter-spacing: 0.02em;
-    color: rgba(255, 255, 255, 0.62);
+    color: rgb(var(--tfe-on) / max(62%, var(--tfe-on-min)));
 }
 .scenario-control__stepper {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgb(var(--tfe-on) / 4%);
+    border: 1px solid rgb(var(--tfe-on) / 10%);
     border-radius: 12px;
     padding: 4px 6px;
     width: fit-content;
@@ -618,12 +618,12 @@
 .scenario-control__value {
     min-width: 32px;
     text-align: center;
-    color: #fff;
+    color: rgb(var(--tfe-on));
     font-weight: 600;
     font-size: 0.95rem;
 }
 .scenario-controls__hint {
-    color: rgba(255, 255, 255, 0.55);
+    color: rgb(var(--tfe-on) / max(55%, var(--tfe-on-min)));
     font-size: 0.78rem;
     margin: 10px 0 0;
 }
@@ -673,12 +673,12 @@
 .result-subsection__title {
     margin: 0;
     font-size: 1.15rem;
-    color: #fff;
+    color: rgb(var(--tfe-on));
 }
 .result-subsection__subtitle {
     margin: 2px 0 0;
     font-size: 0.85rem;
-    color: rgba(255, 255, 255, 0.55);
+    color: rgb(var(--tfe-on) / max(55%, var(--tfe-on-min)));
 }
 
 /* Finance CTA drops its own outer border/gradient when it lives inside
@@ -787,17 +787,17 @@ button.selection-card {
     gap: 6px;
     padding: 5px 10px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.04);
-    color: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgb(var(--tfe-on) / 10%);
+    background: rgb(var(--tfe-on) / 4%);
+    color: rgb(var(--tfe-on) / 85%);
     font: inherit;
     font-size: 0.82rem;
     cursor: pointer;
 }
-.calc-recap__fact:hover { border-color: rgba(255, 255, 255, 0.3); }
+.calc-recap__fact:hover { border-color: rgb(var(--tfe-on) / 30%); }
 .calc-recap__total { display: flex; flex-direction: column; line-height: 1.2; }
-.calc-recap__total span { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: rgba(255, 255, 255, 0.6); }
-.calc-recap__total strong { color: #fff; font-size: 1.05rem; }
+.calc-recap__total span { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: rgb(var(--tfe-on) / max(60%, var(--tfe-on-min))); }
+.calc-recap__total strong { color: rgb(var(--tfe-on)); font-size: 1.05rem; }
 
 /* Former inline styles on the calculator page (Sprint 69). */
 .calc-sublabel { font-size: 0.85rem; opacity: 0.7; }
@@ -813,22 +813,22 @@ button.selection-card {
     font-size: 0.65rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.5);
+    color: rgb(var(--tfe-on) / max(50%, var(--tfe-on-min)));
 }
-.calc-save-summary__value { color: #fff; font-weight: 700; font-size: 1.2rem; }
+.calc-save-summary__value { color: rgb(var(--tfe-on)); font-weight: 700; font-size: 1.2rem; }
 
 /* First plan: Quick plan is the way in (UX plan, Nov 2026). */
-.calc-start__title { margin: 0 0 6px; font-size: 1.25rem; font-weight: 600; color: #fff; }
-.calc-stats-hint { margin: 0; font-size: 0.85rem; color: rgba(255, 255, 255, 0.6); }
+.calc-start__title { margin: 0 0 6px; font-size: 1.25rem; font-weight: 600; color: rgb(var(--tfe-on)); }
+.calc-stats-hint { margin: 0; font-size: 0.85rem; color: rgb(var(--tfe-on) / max(60%, var(--tfe-on-min))); }
 
 /* Package picker cards (UX plan, Nov 2026): name over price, a two-line
    description, so cards line up whatever the name's length. */
-.package-picker__name { margin: 0 0 4px; color: #fff; font-size: 1.1rem; font-weight: 600; line-height: 1.3; }
-.package-picker__price { margin: 0 0 10px; color: rgba(255, 255, 255, 0.6); font-size: 0.85rem; }
-.package-picker__price strong { color: #fff; font-size: 1rem; }
+.package-picker__name { margin: 0 0 4px; color: rgb(var(--tfe-on)); font-size: 1.1rem; font-weight: 600; line-height: 1.3; }
+.package-picker__price { margin: 0 0 10px; color: rgb(var(--tfe-on) / max(60%, var(--tfe-on-min))); font-size: 0.85rem; }
+.package-picker__price strong { color: rgb(var(--tfe-on)); font-size: 1rem; }
 .package-picker__desc {
     margin: 0 0 12px;
-    color: rgba(255, 255, 255, 0.55);
+    color: rgb(var(--tfe-on) / max(55%, var(--tfe-on-min)));
     font-size: 0.85rem;
     line-height: 1.45;
     display: -webkit-box;
@@ -851,13 +851,13 @@ button.selection-card {
     min-width: 0;
     overflow: hidden;
     border-radius: 18px;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid var(--border-divider, rgba(255, 255, 255, 0.08));
-    color: #fff;
+    background: rgb(var(--tfe-on) / 3%);
+    border: 1px solid var(--border-divider, rgb(var(--tfe-on) / 8%));
+    color: rgb(var(--tfe-on));
     text-align: left;
     transition: border-color 0.15s ease, background 0.15s ease;
 }
-.package-picker__card:hover { border-color: rgba(255, 255, 255, 0.24); background: rgba(255, 255, 255, 0.05); }
+.package-picker__card:hover { border-color: rgb(var(--tfe-on) / 24%); background: rgb(var(--tfe-on) / 5%); }
 .package-picker__card.is-sold-out { opacity: 0.55; }
 .package-picker__img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 .package-picker__body { display: flex; flex-direction: column; flex: 1; padding: 18px; }
@@ -870,10 +870,10 @@ button.selection-card {
     gap: 12px;
     margin-top: auto;
     padding-top: 14px;
-    border-top: 1px solid var(--border-divider, rgba(255, 255, 255, 0.08));
+    border-top: 1px solid var(--border-divider, rgb(var(--tfe-on) / 8%));
 }
-.package-picker__details { color: rgba(255, 255, 255, 0.7); font-size: 0.85rem; text-decoration: none; }
-.package-picker__details:hover { color: #fff; }
+.package-picker__details { color: rgb(var(--tfe-on) / 70%); font-size: 0.85rem; text-decoration: none; }
+.package-picker__details:hover { color: rgb(var(--tfe-on)); }
 
 .package-picker__card--custom {
     align-items: flex-start;
@@ -890,7 +890,7 @@ button.selection-card {
     height: 44px;
     margin-bottom: 8px;
     border-radius: 14px;
-    background: rgba(255, 255, 255, 0.06);
+    background: rgb(var(--tfe-on) / 6%);
     font-size: 18px;
 }
 .package-picker__custom-go { margin-top: auto; padding-top: 10px; font-weight: 600; display: inline-flex; gap: 8px; align-items: center; }

@@ -19,15 +19,15 @@
     overflow: hidden;
     isolation: isolate;
     text-decoration: none;
-    background: linear-gradient(155deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015));
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: linear-gradient(155deg, rgb(var(--tfe-on) / 6%), rgb(var(--tfe-on) / 1.5%));
+    border: 1px solid rgb(var(--tfe-on) / 8%);
     box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
     transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.28s ease, box-shadow 0.28s ease;
 }
 
 .tfe-acard:hover {
     transform: translateY(-6px);
-    border-color: rgba(255, 255, 255, 0.18);
+    border-color: rgb(var(--tfe-on) / 18%);
     box-shadow: 0 28px 70px rgba(0, 0, 0, 0.62);
 }
 
@@ -37,7 +37,7 @@
 }
 
 .tfe-acard--active {
-    border-color: rgba(255, 255, 255, 0.55);
+    border-color: rgb(var(--tfe-on) / 55%);
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--acard-accent) 50%, transparent), 0 24px 60px rgba(0, 0, 0, 0.5);
 }
 
@@ -111,7 +111,7 @@
     border-radius: 16px;
     object-fit: cover;
     z-index: 0;
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: 1px solid rgb(var(--tfe-on) / 12%);
 }
 
 .tfe-acard:hover .tfe-acard__art--thumb {
@@ -128,7 +128,7 @@
 }
 
 .tfe-acard__eyebrow {
-    color: rgba(255, 255, 255, 0.55);
+    color: rgb(var(--tfe-on) / max(55%, var(--tfe-on-min)));
     font-size: 0.72rem;
     font-weight: 700;
     text-transform: uppercase;
@@ -137,7 +137,7 @@
 }
 
 .tfe-acard__title {
-    color: #fff;
+    color: rgb(var(--tfe-on));
     font-weight: 700;
     font-size: 1.3rem;
     line-height: 1.15;
@@ -147,7 +147,7 @@
 }
 
 .tfe-acard__desc {
-    color: rgba(255, 255, 255, 0.62);
+    color: rgb(var(--tfe-on) / max(62%, var(--tfe-on-min)));
     font-size: 0.86rem;
     line-height: 1.5;
     margin: 0 0 0.6rem;
@@ -174,14 +174,14 @@
 }
 
 .tfe-acard__meta-label {
-    color: rgba(255, 255, 255, 0.45);
+    color: rgb(var(--tfe-on) / max(45%, var(--tfe-on-min)));
     font-size: 0.68rem;
     text-transform: uppercase;
     letter-spacing: 0.08em;
 }
 
 .tfe-acard__meta-value {
-    color: #fff;
+    color: rgb(var(--tfe-on));
     font-size: 0.92rem;
     font-weight: 600;
     margin-top: 2px;
@@ -225,7 +225,7 @@
     justify-content: center;
     background: none;
     border: 0;
-    color: #fff;
+    color: rgb(var(--tfe-on));
     font-size: 4.6rem;
     filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.5));
 }
@@ -319,7 +319,7 @@
     text-shadow: 0 1px 12px rgba(0, 0, 0, 0.6);
 }
 .tfe-acard--cover .tfe-acard__desc {
-    color: rgba(255, 255, 255, 0.82);
+    color: rgb(var(--tfe-on) / 82%);
     max-width: none;
 }
 

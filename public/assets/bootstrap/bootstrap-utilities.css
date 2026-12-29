@@ -939,7 +939,7 @@
   border-width: 1px !important;
 }
 
-.border-2:not(:where(.tfe-kit-page, .tfe-kit-page *, .okjt-site, .okjt-site *, .auth-page, .auth-page *, .admin-sidebar, .admin-sidebar *, #header, #header *, [aria-label='Tools for this page'], [aria-label='Tools for this page'] *, .okjt-dialog, .okjt-dialog *, .okjt-search, .okjt-search *)) {
+.border-2 {
   border-width: 2px !important;
 }
 
@@ -1521,7 +1521,7 @@
   padding-top: 1rem !important;
 }
 
-.pt-4 {
+.pt-4:not(:where(.tfe-kit-page, .tfe-kit-page *, .okjt-site, .okjt-site *, .auth-page, .auth-page *, .admin-sidebar, .admin-sidebar *, #header, #header *, [aria-label='Tools for this page'], [aria-label='Tools for this page'] *, .okjt-dialog, .okjt-dialog *, .okjt-search, .okjt-search *)) {
   padding-top: 1.5rem !important;
 }
 

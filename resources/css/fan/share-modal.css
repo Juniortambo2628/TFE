@@ -13,10 +13,10 @@
 .share-preview {
     margin: 0;
     padding: 12px 14px;
-    border: 1px solid var(--border-divider, rgb(255 255 255 / 10%));
+    border: 1px solid var(--border-divider, rgb(var(--tfe-on) / 10%));
     border-radius: 12px;
-    background: rgb(255 255 255 / 4%);
-    color: rgb(255 255 255 / 72%);
+    background: rgb(var(--tfe-on) / 4%);
+    color: rgb(var(--tfe-on) / 72%);
     font-size: 0.9rem;
     line-height: 1.5;
     white-space: pre-line;
@@ -40,10 +40,10 @@
     gap: 12px;
     width: 100%;
     padding: 10px 14px;
-    border: 1px solid rgb(255 255 255 / 10%);
+    border: 1px solid rgb(var(--tfe-on) / 10%);
     border-radius: 12px;
-    background: rgb(255 255 255 / 4%);
-    color: #fff;
+    background: rgb(var(--tfe-on) / 4%);
+    color: rgb(var(--tfe-on));
     font: inherit;
     text-align: left;
     cursor: pointer;
@@ -51,17 +51,17 @@
 }
 
 .share-recipient:hover {
-    border-color: rgb(255 255 255 / 28%);
-    background: rgb(255 255 255 / 8%);
+    border-color: rgb(var(--tfe-on) / 28%);
+    background: rgb(var(--tfe-on) / 8%);
 }
 
 .share-recipient.is-selected {
-    border-color: rgb(255 255 255 / 70%);
-    background: rgb(255 255 255 / 12%);
+    border-color: rgb(var(--tfe-on) / 70%);
+    background: rgb(var(--tfe-on) / 12%);
 }
 
 .share-recipient:focus-visible {
-    outline: 2px solid rgb(255 255 255 / 70%);
+    outline: 2px solid rgb(var(--tfe-on) / 70%);
     outline-offset: 2px;
 }
 
@@ -74,8 +74,8 @@
     height: 40px;
     overflow: hidden;
     border-radius: 50%;
-    background: rgb(255 255 255 / 8%);
-    color: rgb(255 255 255 / 60%);
+    background: rgb(var(--tfe-on) / 8%);
+    color: rgb(var(--tfe-on) / max(60%, var(--tfe-on-min)));
 }
 
 .share-recipient__avatar--tribe {
@@ -109,22 +109,22 @@
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: rgb(255 255 255 / 50%);
+    color: rgb(var(--tfe-on) / max(50%, var(--tfe-on-min)));
 }
 
 .share-recipient__check {
     flex: 0 0 auto;
     font-size: 1.1rem;
-    color: rgb(255 255 255 / 18%);
+    color: rgb(var(--tfe-on) / max(18%, var(--tfe-on-min)));
 }
 
 .share-recipient.is-selected .share-recipient__check {
-    color: #fff;
+    color: rgb(var(--tfe-on));
 }
 
 .share-recipients__empty {
     margin: 0;
     padding: 32px 0;
     text-align: center;
-    color: rgb(255 255 255 / 50%);
+    color: rgb(var(--tfe-on) / max(50%, var(--tfe-on-min)));
 }

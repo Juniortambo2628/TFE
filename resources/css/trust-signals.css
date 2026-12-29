@@ -7,7 +7,7 @@
     display: grid;
     gap: 6px;
     font-size: 0.85rem;
-    color: var(--text-secondary, rgba(255, 255, 255, 0.72));
+    color: var(--text-secondary, rgb(var(--tfe-on) / 72%));
 }
 .tfe-trust li { display: flex; gap: 8px; align-items: flex-start; }
 .tfe-trust i { margin-top: 3px; color: var(--success, #22c55e); }
