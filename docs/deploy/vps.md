@@ -36,6 +36,10 @@ queue worker. A failure before the swap leaves the live site untouched.
 `deploy/vps-verify.sh` then checks the structure and requests the home page (on the server's public IP),
 a static file and a built asset from the VPS itself.
 
+**Two merges close together** are released in the order their tests finish. A
+release that is older than what is live is skipped (`deploy/is-outdated.sh`), so
+to go back to an older version use the rollback below, not an old run.
+
 **Rollback** (as `dev`):
 ```bash
 cd ~/web/tfe.okjtech.co.ke/private/tfe && ls releases/
