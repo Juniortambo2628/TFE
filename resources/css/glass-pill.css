@@ -10,9 +10,9 @@
     gap: 6px;
     padding: 5px 12px;
     border-radius: 9999px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    color: rgba(255, 255, 255, 0.92);
+    background: rgb(var(--tfe-on) / 8%);
+    border: 1px solid rgb(var(--tfe-on) / 16%);
+    color: rgb(var(--tfe-on) / 92%);
     font-size: 0.78rem;
     font-weight: 600;
     line-height: 1.2;
@@ -46,9 +46,9 @@
 }
 
 .tfe-glass-pill--interactive:hover {
-    background: rgba(255, 255, 255, 0.14);
-    border-color: rgba(255, 255, 255, 0.28);
-    color: #fff;
+    background: rgb(var(--tfe-on) / 14%);
+    border-color: rgb(var(--tfe-on) / 28%);
+    color: rgb(var(--tfe-on));
     transform: translateY(-1px);
 }
 
@@ -61,7 +61,7 @@ button.tfe-glass-pill {
    Deliberately colour-neutral (a brighter frost, not a hue) so the pill stays
    consistent with the rest of the glass system; the map carries the accent. */
 .tfe-glass-pill.is-active {
-    background: rgba(255, 255, 255, 0.92);
+    background: rgb(var(--tfe-on) / 92%);
     border-color: #fff;
     color: #0b0b12;
     font-weight: 600;

@@ -10,8 +10,8 @@
     align-items: center;
     justify-content: center;
     font-size: 1.5rem;
-    background: rgba(255, 255, 255, 0.05);
-    color: #fff;
+    background: rgb(var(--tfe-on) / 5%);
+    color: rgb(var(--tfe-on));
 }
 
 .card-label {
@@ -32,7 +32,7 @@
     flex: 0 0 300px;
     scroll-snap-align: start;
     background: linear-gradient(145deg, rgba(26, 29, 33, 0.95), rgba(15, 17, 21, 0.98));
-    border: 1px solid rgba(255, 255, 255, 0.06);
+    border: 1px solid rgb(var(--tfe-on) / 6%);
     border-radius: 1rem;
     padding: 1.25rem;
     display: flex;
@@ -56,7 +56,7 @@
 }
 
 .suggested-match-card:hover {
-    border-color: rgba(255, 255, 255, 0.24);
+    border-color: rgb(var(--tfe-on) / 24%);
     transform: translateY(-2px);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
@@ -74,7 +74,7 @@
     font-size: 0.7rem;
     text-transform: none;
     letter-spacing: 1px;
-    color: #fff;
+    color: rgb(var(--tfe-on));
     font-weight: 600;
     text-shadow: 0 1px 3px rgba(0,0,0,0.6);
 }
@@ -102,12 +102,12 @@
     height: 24px;
     border-radius: 3px;
     object-fit: cover;
-    border: 1px solid rgba(255,255,255,0.1);
+    border: 1px solid rgb(var(--tfe-on) / 10%);
 }
 
 .match-card-team span {
     font-size: 0.75rem;
-    color: #fff;
+    color: rgb(var(--tfe-on));
     font-weight: 600;
     text-align: center;
     text-shadow: 0 1px 3px rgba(0,0,0,0.6);
@@ -120,7 +120,7 @@
 .match-card-vs {
     font-size: 0.7rem;
     font-weight: 700;
-    color: rgba(255,255,255,0.7);
+    color: rgb(var(--tfe-on) / 70%);
     flex: 0 0 20%;
     text-align: center;
     text-shadow: 0 1px 3px rgba(0,0,0,0.6);
@@ -134,7 +134,7 @@
 
 .match-card-meta span {
     font-size: 0.75rem;
-    color: rgba(255,255,255,0.9);
+    color: rgb(var(--tfe-on) / 90%);
     display: flex;
     align-items: center;
     gap: 0.4rem;
@@ -144,7 +144,7 @@
 .match-card-meta span i {
     width: 14px;
     text-align: center;
-    color: rgba(255,255,255,0.7);
+    color: rgb(var(--tfe-on) / 70%);
     font-size: 0.7rem;
 }
 

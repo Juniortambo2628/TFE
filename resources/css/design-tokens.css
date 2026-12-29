@@ -18,6 +18,14 @@
     --warning: #f59e0b;
     --purple: #8b5cf6;
 
+    /* ── What is written ON a surface, as "r g b" ──
+       White on the dark pages, dark inside a dialog, which is white
+       (dialog.css). Write `rgb(var(--tfe-on) / 60%)`, never a white by hand,
+       in anything a dialog can hold. `--tfe-on-min` is the faintest a word
+       may be there: `rgb(var(--tfe-on) / max(45%, var(--tfe-on-min)))`. */
+    --tfe-on: 255 255 255;
+    --tfe-on-min: 0%;
+
     /* ── Dashboard Surfaces ── */
     --dash-bg: #070606;
     --card-bg: rgba(20, 20, 20, 0.6);

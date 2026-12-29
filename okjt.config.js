@@ -44,6 +44,12 @@ export default {
       positiveDark: '#6ee7b7',
       tone: 'neutral',
     },
+    // Dialogs are white with dark words on every page (kit 0.56), TFE's own
+    // (TfeModal, resources/css/dialog.css) and the kit's. `accent` is
+    // shadcn's name (above), so the red is given here.
+    dialog: {
+      colors: { accent: '#c8161d', accentStrong: '#c8161d', accentDark: '#a81118', action: '#c8161d' },
+    },
     dashboard: {
       colorScheme: 'dark',
       colors: {

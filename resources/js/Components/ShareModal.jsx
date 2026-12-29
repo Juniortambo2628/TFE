@@ -194,7 +194,7 @@ function RecipientList({ items, type, tag, empty, isSelected, onToggle }) {
                     <span className="share-recipient__name">{item.name}</span>
                     {tag && <span className="share-recipient__tag">{tag}</span>}
                 </span>
-                <i className={`share-recipient__check fas ${selected ? 'fa-check-circle' : 'fa-circle'}`} aria-hidden="true" />
+                <i className={`share-recipient__check ${selected ? 'fas fa-check-circle' : 'far fa-circle'}`} aria-hidden="true" />
             </button>
         );
     });

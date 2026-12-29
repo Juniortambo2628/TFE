@@ -19,7 +19,7 @@
     padding: 6px 6px 6px 20px;
     border-radius: 9999px;
     background: rgba(9, 9, 10, 0.94);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgb(var(--tfe-on) / 8%);
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
@@ -37,7 +37,7 @@
     margin: 0;
     font-size: 0.84rem;
     line-height: 1.35;
-    color: rgba(255, 255, 255, 0.75);
+    color: rgb(var(--tfe-on) / 75%);
 }
 
 .tfe-consent__link {

@@ -19,6 +19,7 @@
 /* The OKJT kit's colours (generated from okjt.config.js: npm run theme). */
 @import './okjt-theme.css';
 @import '@okjt/dashboard/glass.css';
+@import './dialog.css';
 @config '../../tailwind.config.js';
 
   :root {

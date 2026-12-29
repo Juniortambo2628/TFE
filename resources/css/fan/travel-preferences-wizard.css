@@ -27,22 +27,22 @@
     font-weight: 700;
     cursor: pointer;
     transition: all 0.25s ease;
-    border: 2px solid rgba(255, 255, 255, 0.3);
+    border: 2px solid rgb(var(--tfe-on) / 30%);
     background: transparent;
-    color: rgba(255, 255, 255, 0.6);
+    color: rgb(var(--tfe-on) / max(60%, var(--tfe-on-min)));
     padding: 0;
     flex-shrink: 0;
 }
 
 .pref-progress-step:hover {
-    border-color: rgba(255, 255, 255, 0.5);
-    color: rgba(255, 255, 255, 0.8);
+    border-color: rgb(var(--tfe-on) / 50%);
+    color: rgb(var(--tfe-on) / 80%);
 }
 
 /* Active step: red border, white text */
 .pref-progress-step.active {
     border-color: #dc143c;
-    color: #fff;
+    color: rgb(var(--tfe-on));
     background: transparent;
     box-shadow: 0 0 12px rgba(220, 20, 60, 0.3);
 }
@@ -131,8 +131,8 @@
 
 /* Hover effect on map country paths */
 .pref-map-container svg path:hover {
-    fill: #ffffff !important;
-    stroke: #ffffff !important;
+    fill: rgb(var(--tfe-on)) !important;
+    stroke: rgb(var(--tfe-on)) !important;
     stroke-width: 0.8;
     transition: fill 0.15s ease;
 }
@@ -155,7 +155,7 @@
     gap: 8px;
     padding: 10px 14px;
     background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid rgb(var(--tfe-on) / 10%);
     border-radius: 10px;
     color: #e5e7eb;
     font-size: 0.85rem;
@@ -193,7 +193,7 @@
     gap: 10px;
     padding: 12px 14px;
     background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid rgb(var(--tfe-on) / 10%);
     border-radius: 10px;
     color: #e5e7eb;
     font-size: 0.85rem;
@@ -238,7 +238,7 @@
     gap: 6px;
     padding: 16px 12px;
     background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid rgb(var(--tfe-on) / 10%);
     border-radius: 12px;
     color: #e5e7eb;
     cursor: pointer;
@@ -260,7 +260,7 @@
 }
 
 .pref-option-card:hover {
-    border-color: rgba(255, 255, 255, 0.24);
+    border-color: rgb(var(--tfe-on) / 24%);
 }
 .pref-option-card:hover i {
     color: #dc143c;
@@ -338,7 +338,7 @@
 .preset-btn {
     padding: 6px 14px;
     background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid rgb(var(--tfe-on) / 10%);
     border-radius: 8px;
     color: #9ca3af;
     font-size: 0.8rem;
@@ -368,7 +368,7 @@
     gap: 12px;
     padding: 14px 16px;
     background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid rgb(var(--tfe-on) / 10%);
     border-radius: 10px;
     color: #e5e7eb;
     font-size: 0.9rem;
@@ -420,13 +420,13 @@
     justify-content: space-between;
     padding: 12px 14px;
     background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid rgb(var(--tfe-on) / 10%);
     border-radius: 10px;
     cursor: pointer;
     transition: all 0.15s;
 }
 .pref-summary-item:hover {
-    border-color: rgba(255, 255, 255, 0.24);
+    border-color: rgb(var(--tfe-on) / 24%);
     background: rgba(220, 20, 60, 0.05);
 }
 
@@ -474,7 +474,7 @@
     justify-content: space-between;
     margin-top: 20px;
     padding-top: 16px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 1px solid rgb(var(--tfe-on) / 8%);
 }
 
 .pref-nav-btn {
@@ -516,7 +516,7 @@
 
 .pref-nav-finish {
     background: #10b981;
-    color: #fff;
+    color: rgb(var(--tfe-on));
 }
 .pref-nav-finish:hover {
     background: #059669;

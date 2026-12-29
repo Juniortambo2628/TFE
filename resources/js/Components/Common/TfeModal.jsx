@@ -227,7 +227,7 @@ export default function TfeModal({
         >
             <div
                 ref={panelRef}
-                className={`tfe-modal tfe-modal--${size} ${single ? 'tfe-modal--single' : ''} ${fit ? 'tfe-modal--fit' : ''} ${className}`.trim()}
+                className={`okjt-dialog tfe-modal tfe-modal--${size} ${single ? 'tfe-modal--single' : ''} ${fit ? 'tfe-modal--fit' : ''} ${className}`.trim()}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby={`${baseId}-title`}

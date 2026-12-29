@@ -1,5 +1,5 @@
 export const TermsOfService = () => (
-    <div className="space-y-4 text-gray-300">
+    <div className="space-y-4">
         <p><strong>Last Updated: January 15, 2026</strong></p>
         
         <h3 className="text-xl font-bold text-white mt-4">1. Introduction</h3>
@@ -29,7 +29,7 @@ export const TermsOfService = () => (
 );
 
 export const PrivacyPolicy = () => (
-    <div className="space-y-4 text-gray-300">
+    <div className="space-y-4">
         <p><strong>Last Updated: January 15, 2026</strong></p>
 
         <h3 className="text-xl font-bold text-white mt-4">1. Information We Collect</h3>
@@ -58,7 +58,7 @@ export const PrivacyPolicy = () => (
 );
 
 export const CookiePolicy = () => (
-    <div className="space-y-4 text-gray-300">
+    <div className="space-y-4">
         <p><strong>Last Updated: January 15, 2026</strong></p>
 
         <h3 className="text-xl font-bold text-white mt-4">1. What Are Cookies?</h3>

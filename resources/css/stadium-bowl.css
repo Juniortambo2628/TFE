@@ -47,13 +47,13 @@
     margin: 0;
     font-size: 1rem;
     font-weight: 600;
-    color: #f6f6f7;
+    color: rgb(var(--tfe-on));
 }
 
 .tfe-bowl__meta {
     margin: 0;
     font-size: 0.78rem;
-    color: rgb(255 255 255 / 0.55);
+    color: rgb(var(--tfe-on) / max(55%, var(--tfe-on-min)));
     display: flex;
     align-items: center;
     gap: 8px;
@@ -84,7 +84,7 @@
 
 .tfe-bowl__stat-label {
     font-size: 0.7rem;
-    color: rgb(255 255 255 / 0.5);
+    color: rgb(var(--tfe-on) / max(50%, var(--tfe-on-min)));
 }
 
 /* ---- canvas stage ---- */
@@ -94,7 +94,14 @@
     border-radius: 14px;
     overflow: hidden;
     background: #0a0a0c;
-    border: 1px solid rgb(255 255 255 / 0.08);
+
+    /* Dark in a dialog too, so what is written on it stays white there. */
+    --tfe-on: 255 255 255;
+    --tfe-on-min: 0%;
+    --border-divider: rgb(255 255 255 / 10%);
+
+    color: #fff;
+    border: 1px solid rgb(var(--tfe-on) / 8%);
 }
 
 .tfe-bowl__canvas {
@@ -119,7 +126,7 @@
     gap: 10px;
     padding: 24px;
     text-align: center;
-    color: rgb(255 255 255 / 0.55);
+    color: rgb(var(--tfe-on) / max(55%, var(--tfe-on-min)));
     font-size: 0.82rem;
 }
 
@@ -141,7 +148,7 @@
     padding: 7px 11px;
     border-radius: 8px;
     background: rgb(10 10 12 / 0.95);
-    border: 1px solid rgb(255 255 255 / 0.1);
+    border: 1px solid rgb(var(--tfe-on) / 10%);
     font-size: 0.74rem;
     white-space: nowrap;
     display: flex;
@@ -150,7 +157,7 @@
 }
 
 .tfe-bowl__tooltip span {
-    color: rgb(255 255 255 / 0.55);
+    color: rgb(var(--tfe-on) / max(55%, var(--tfe-on-min)));
 }
 
 .tfe-bowl__hint {
@@ -159,7 +166,7 @@
     bottom: 10px;
     margin: 0;
     font-size: 0.66rem;
-    color: rgb(255 255 255 / 0.35);
+    color: rgb(var(--tfe-on) / max(35%, var(--tfe-on-min)));
     pointer-events: none;
 }
 
@@ -178,7 +185,7 @@
     padding: 10px 40px 10px 10px;
     border-radius: 12px;
     background: rgb(10 10 12 / 0.92);
-    border: 1px solid var(--border-divider, rgb(255 255 255 / 0.1));
+    border: 1px solid var(--border-divider, rgb(var(--tfe-on) / 10%));
     backdrop-filter: blur(8px);
     animation: tfe-bowl-card-in 0.25s ease-out backwards;
 }
@@ -241,12 +248,12 @@
     font-size: 0.62rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: rgb(255 255 255 / 0.6);
+    color: rgb(var(--tfe-on) / max(60%, var(--tfe-on-min)));
 }
 
 .tfe-bowl__card-title {
     font-size: 0.95rem;
-    color: #f6f6f7;
+    color: rgb(var(--tfe-on));
 }
 
 .tfe-bowl__card-price {
@@ -260,13 +267,13 @@
 .tfe-bowl__card-meta {
     margin: 0;
     font-size: 0.72rem;
-    color: rgb(255 255 255 / 0.6);
+    color: rgb(var(--tfe-on) / max(60%, var(--tfe-on-min)));
 }
 
 .tfe-bowl__card-seats {
     margin: 0;
     font-size: 0.72rem;
-    color: rgb(255 255 255 / 0.75);
+    color: rgb(var(--tfe-on) / 75%);
 }
 
 .tfe-bowl__card-actions {
@@ -306,10 +313,10 @@
     gap: 9px;
     padding: 8px 10px;
     border-radius: 9px;
-    border: 1px solid rgb(255 255 255 / 0.07);
-    background: rgb(255 255 255 / 0.03);
+    border: 1px solid rgb(var(--tfe-on) / 7%);
+    background: rgb(var(--tfe-on) / 3%);
     font-size: 0.78rem;
-    color: #f6f6f7;
+    color: rgb(var(--tfe-on));
     text-align: left;
     transition: background 0.15s, border-color 0.15s;
 }
@@ -319,7 +326,7 @@
 }
 
 .tfe-bowl__legend-row.is-hovered {
-    background: rgb(255 255 255 / 0.07);
+    background: rgb(var(--tfe-on) / 7%);
 }
 
 .tfe-bowl__legend-row.is-active {
@@ -340,7 +347,7 @@
     height: 12px;
     border-radius: 3px;
     flex-shrink: 0;
-    border: 1px solid rgb(255 255 255 / 0.18);
+    border: 1px solid rgb(var(--tfe-on) / 18%);
 }
 
 .tfe-bowl__legend-name {
@@ -352,7 +359,7 @@
 }
 
 .tfe-bowl__legend-price {
-    color: rgb(255 255 255 / 0.72);
+    color: rgb(var(--tfe-on) / 72%);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
@@ -378,7 +385,7 @@
 }
 
 .tfe-bowl__legend-figure {
-    color: rgb(255 255 255 / 0.5);
+    color: rgb(var(--tfe-on) / max(50%, var(--tfe-on-min)));
     font-variant-numeric: tabular-nums;
     min-width: 3.4em;
     text-align: right;
@@ -389,7 +396,7 @@
     font-size: 0.7rem;
     /* 0.6, not 0.4: muted text is at least 58% white on the dark surfaces,
        or it fails contrast (axe color-contrast). */
-    color: rgb(255 255 255 / 0.6);
+    color: rgb(var(--tfe-on) / max(60%, var(--tfe-on-min)));
 }
 
 /* ---- narrow viewports ---- */
