@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import RecordsPage, { NameCell, Pill } from '@/Components/Common/RecordsPage';
+import { NameCell, Pill } from '@/Components/Common/RecordsPage';
+import CommentedRecords from '@/Components/Admin/CommentedRecords';
 import { formatNumber } from '@/lib/utils';
 
 const STATUS = {
@@ -27,7 +28,8 @@ export default function Partners({ partners = [], partner_types: types = {} }) {
 
     return (
         <AdminLayout title="Partners">
-            <RecordsPage
+            <CommentedRecords
+                on="partners"
                 hero={{ title: 'Partners', subtitle: 'Verify them, feature them and edit their public pages.', breadcrumbs: [{ label: 'Partners' }] }}
                 label="Partners"
                 figures={[

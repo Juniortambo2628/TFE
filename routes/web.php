@@ -1,5 +1,6 @@
 <?php
 
+use App\AdminTeam\CommentController;
 use App\AdminTeam\HistoryController;
 use App\AdminTeam\TeamController;
 use App\Helpers\DashboardHelper;
@@ -418,6 +419,12 @@ Route::middleware(['auth', 'verified', 'is_admin', 'admin_team'])->prefix('admin
         Route::patch('/collaborators/{user}/role', [TeamController::class, 'updateRole'])->name('team.role');
         Route::delete('/collaborators/{user}', [TeamController::class, 'remove'])->name('team.remove');
     });
+    Route::get('/comments', [CommentController::class, 'index'])->name('comments.index');
+    Route::get('/comments/counts', [CommentController::class, 'counts'])->name('comments.counts');
+    Route::post('/comments', [CommentController::class, 'store'])
+        ->middleware('throttle:30,1,admin-comments')->name('comments.store');
+    Route::patch('/comments/{comment}', [CommentController::class, 'update'])->name('comments.update');
+    Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
     Route::get('/revisions', [HistoryController::class, 'index'])->name('history.index');
     Route::post('/revisions/{revision}/restore', [HistoryController::class, 'restore'])->name('history.restore');
 

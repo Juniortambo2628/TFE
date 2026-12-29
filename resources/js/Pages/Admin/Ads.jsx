@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import RecordsPage, { NameCell } from '@/Components/Common/RecordsPage';
+import { NameCell } from '@/Components/Common/RecordsPage';
+import CommentedRecords from '@/Components/Admin/CommentedRecords';
 import RecordFormDialog from '@/Components/Admin/RecordFormDialog';
 import DeleteRecord from '@/Components/Admin/DeleteRecord';
 import { formatNumber } from '@/lib/utils';
@@ -43,7 +44,8 @@ export default function Ads({ ads = [] }) {
 
     return (
         <AdminLayout title="Ads">
-            <RecordsPage
+            <CommentedRecords
+                on="ads"
                 hero={{ title: 'Ads', subtitle: 'What partners advertise to fans.', breadcrumbs: [{ label: 'Ads' }] }}
                 label="Ads"
                 figures={[
@@ -98,7 +100,7 @@ export default function Ads({ ads = [] }) {
                     />
                 )}
                 <DeleteRecord target={deleting} onClose={() => setDeleting(null)} />
-            </RecordsPage>
+            </CommentedRecords>
         </AdminLayout>
     );
 }

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import RecordsPage, { NameCell, Pill } from '@/Components/Common/RecordsPage';
+import { NameCell, Pill } from '@/Components/Common/RecordsPage';
+import CommentedRecords from '@/Components/Admin/CommentedRecords';
 import ConfirmationDialog from '@/Components/ConfirmationDialog';
 import { formatDay, formatNumber, statusLabel } from '@/lib/utils';
 
@@ -27,7 +28,8 @@ export default function Tournaments({ tournaments = [], activeTournament }) {
 
     return (
         <AdminLayout title="Tournaments">
-            <RecordsPage
+            <CommentedRecords
+                on="tournaments"
                 hero={{ title: 'Tournaments', subtitle: 'Branding, pictures and venues, one page each.', breadcrumbs: [{ label: 'Tournaments' }] }}
                 label="Tournaments"
                 figures={[
@@ -94,7 +96,7 @@ export default function Tournaments({ tournaments = [], activeTournament }) {
                     isLoading={working}
                     onConfirm={() => send('admin.tournaments.feature', { tournament: featuring.id }, () => setFeaturing(null))}
                 />
-            </RecordsPage>
+            </CommentedRecords>
         </AdminLayout>
     );
 }

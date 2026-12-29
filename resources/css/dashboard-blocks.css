@@ -183,3 +183,8 @@ button.dash-record:hover { background: rgb(var(--tfe-on) / 6%); border-color: rg
 .dash-loan header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
 .dash-loan header .dash-stack { margin-right: auto; }
 .dash-loan header strong { font-size: 1.25rem; color: #fff; }
+
+/* A record's name with how many comments the admins left on it. */
+.admin-commented { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.admin-commented > :first-child { flex: 0 1 auto; min-width: 0; }
+.admin-comment-count { flex: none; font-size: 0.75rem; font-weight: 400; color: var(--dv2-muted); }

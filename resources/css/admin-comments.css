@@ -1,0 +1,27 @@
+/* Comments between admins: the thread in its dialog (CommentsDialog). */
+.admin-comment,
+.admin-comment ul { list-style: none; margin: 0; padding: 0; }
+.admin-comment > li { padding: 14px 0; border-bottom: 1px solid rgb(var(--tfe-on) / 8%); }
+.admin-comment > li:last-child { border-bottom: 0; }
+.admin-comment ul { display: grid; gap: 14px; margin-top: 14px; padding-left: 24px; }
+.admin-comment__by { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; margin: 0 0 4px; font-size: 0.8125rem; }
+.admin-comment__by strong { font-weight: 600; color: rgb(var(--tfe-on)); }
+.admin-comment__by span,
+.admin-comment__none { color: rgb(var(--tfe-on) / max(60%, var(--tfe-on-min))); }
+.admin-comment__body { margin: 0; white-space: pre-line; overflow-wrap: anywhere; color: rgb(var(--tfe-on) / 90%); }
+.admin-comment__actions { display: flex; gap: 16px; margin-top: 4px; }
+.admin-comment__actions button {
+    min-height: 24px;
+    padding: 0;
+    background: none;
+    border: 0;
+    font-size: 0.8125rem;
+    color: rgb(var(--tfe-on) / max(66%, var(--tfe-on-min)));
+    cursor: pointer;
+}
+.admin-comment__actions button:hover:not(:disabled) { color: rgb(var(--tfe-on)); text-decoration: underline; }
+.admin-comment__actions button:disabled { opacity: 0.5; cursor: default; }
+.admin-comment__form { margin-top: 12px; }
+.admin-comment__tell { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 14px 0 0; padding: 0; border: 0; }
+.admin-comment__tell legend { margin-bottom: 6px; }
+.admin-comment__tell label { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; font-size: 0.875rem; cursor: pointer; }

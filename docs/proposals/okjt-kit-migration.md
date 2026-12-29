@@ -395,7 +395,7 @@ waits.
 | Folding sidebar, phone tabs, toolbar, row actions, filters, paging | done |
 | Bell and account menu | TFE's own inside the kit header; the kit's once its data can come from TFE's notifications |
 | Who is online, Share, version history, "new" counts of others' changes | done for the admins, the one group who share a dashboard (`app/AdminTeam`, `Layouts/AdminTeam`) |
-| Comments | the kit has none; to be built in TFE next, as a kit candidate |
+| Comments | done for the admins (Dec 2026), in TFE: the kit has none. A kit candidate |
 
 ### Public pages: done
 
