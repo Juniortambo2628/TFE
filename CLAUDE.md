@@ -38,7 +38,7 @@ on the kit**). What is left: `docs/proposals/okjt-kit-migration.md`.
 ## Stack + tooling
 
 - **Backend**: PHP 8.3+, Laravel 13, SQLite (dev) / MySQL (WAMP prod). Pint for formatting.
-- **Frontend**: Inertia.js v3, React 19, Vite 7. Tailwind 4 + Bootstrap utility classes coexist.
+- **Frontend**: Inertia.js v3, React 19, Vite 8. Tailwind 4 + Bootstrap utility classes coexist.
   shadcn/ui + Recharts for admin dashboards (`Components/Admin/AdminChart`).
 - **Tests**: PHPUnit 12.
 - **Playwright** via `/opt/pw-browsers/chromium` for smoke screenshots — see
@@ -1272,7 +1272,7 @@ Files:
 - `Components/Common/StadiumBowl.jsx` — public entry: chrome, legend, venue
   switcher, and the `React.lazy` boundary.
 - `Components/Common/StadiumBowlCanvas.jsx` — lazily imported, so `three`
-  (~578KB, 149KB gzip) lands in its own Rollup chunk. **Every surface imports
+  (~578KB, 149KB gzip) lands in its own chunk. **Every surface imports
   `StadiumBowl`, never the canvas** — that is what keeps the lazy boundary from
   being forgotten. Verified: `three` appears in exactly one built chunk.
 - `App\Services\StadiumBowlService` — the ONE payload. `forTicket()` /
