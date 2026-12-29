@@ -75,14 +75,6 @@
     .tfe-kit-shell #header .fan-tournament-badge .me-1 { margin-right: 0 !important; }
 }
 
-/* Bootstrap's text colours on TFE's own pages in the shell: its dark body text
-   is not readable here. In the parts the kit draws, Bootstrap stands down for
-   every name the two share (scripts/scope-bootstrap.mjs). */
-.tfe-kit-shell {
-    --bs-body-color-rgb: 242, 242, 243;
-    --bs-secondary-color: rgb(255 255 255 / 0.58);
-}
-
 /* Each role's accent (TFE's role colours, as in dashboard-v2.css): the
    kit's accent tokens, so its tab bar, summary-card icons and buttons take
    the role's colour. Fills keep the strong shade; text on the dark surfaces
@@ -135,8 +127,7 @@ html:has(.tfe-kit-shell[data-role='institution']) {
 /* The shell draws the backdrop; the page lets it through. */
 .tfe-dv2.tfe-kit-page { background: transparent; }
 
-/* The sidebar's rows. Here and not in utility classes: Bootstrap's `border`
-   and `rounded-*` share the kit's names, with !important. */
+/* The sidebar's rows. */
 .tfe-kit-nav { border: 1px solid transparent; border-radius: 12px; }
 .tfe-kit-nav.is-current { border-color: rgb(255 255 255 / 0.08); }
 

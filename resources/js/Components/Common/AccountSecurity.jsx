@@ -236,11 +236,11 @@ export default function AccountSecurity({
                 <DashboardSection title="Passkeys" note="Your fingerprint, face or screen lock instead of a password">
                     {passkeys.length > 0 ? passkeys.map((passkey, idx) => (
                         <div key={passkey.id} className="passkey-row">
-                            <div className="d-flex align-items-center gap-3">
+                            <div className="flex items-center gap-3">
                                 <div className="passkey-row__glyph"><i className="fas fa-key" aria-hidden="true" /></div>
                                 <div>
-                                    <div className="text-white fw-bold">{passkey.alias || `Passkey ${idx + 1}`}</div>
-                                    <div className="text-white-50 small">Added {formatDate(passkey.created_at) || 'on an unknown date'}</div>
+                                    <div className="text-white font-bold">{passkey.alias || `Passkey ${idx + 1}`}</div>
+                                    <div className="tfe-muted">Added {formatDate(passkey.created_at) || 'on an unknown date'}</div>
                                 </div>
                             </div>
                             <button

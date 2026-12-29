@@ -51,8 +51,8 @@ export default function StadiumImageCard({ venue, tournamentId }) {
     };
 
     return (
-        <div className="admin-card-dark h-100">
-            <div className="card-header d-flex align-items-center justify-content-between">
+        <div className="admin-card-dark h-full">
+            <div className="card-header flex items-center justify-between">
                 <h3 className="mb-0">{venue.name}</h3>
                 {venue.is_overridden && (
                     <span className="tfe-pill tfe-pill--info">Custom</span>
@@ -93,7 +93,7 @@ export default function StadiumImageCard({ venue, tournamentId }) {
                     hint="JPG, PNG or WebP — 1920px wide recommended"
                 />
 
-                <div className="d-flex gap-2 mt-3">
+                <div className="flex gap-2 mt-3">
                     <button
                         className="tfe-btn tfe-btn--sm tfe-btn--filled"
                         onClick={save}

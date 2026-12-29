@@ -52,7 +52,7 @@ export default function HubPreview({ data, partnerName, isVerified, partnerTypeL
                 style={{ backgroundImage: heroBg, backgroundSize: 'cover', backgroundPosition: 'center' }}
             >
                 <div className="hub-preview__hero-inner">
-                    <div className="d-flex align-items-center gap-2 mb-2">
+                    <div className="flex items-center gap-2 mb-2">
                         {data.logo_url && (
                             <img src={data.logo_url} alt={displayName} className="hub-preview__logo" />
                         )}

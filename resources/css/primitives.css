@@ -111,8 +111,8 @@
 }
 
 /* Pills used as anchors (view-all links, filter chips) — force
-   text-decoration off and keep the token colour even after Bootstrap /
-   Tailwind link resets run. Sprint 34 fix for the "View all →" link
+   text-decoration off and keep the token colour even after Tailwind's
+   link resets run. Sprint 34 fix for the "View all →" link
    on card headers rendering unstyled. */
 a.tfe-pill,
 a.tfe-pill:hover,
@@ -261,11 +261,8 @@ a.tfe-pill:hover {
    in the same visual language. Wrap in .table-responsive when the
    table can overflow horizontally on mobile. */
 
-/* .table-responsive is a Bootstrap COMPONENT class, and dashboards load only
-   Bootstrap's utilities and grid (the blade gate), so on a dashboard it did
-   nothing: a wide table ran past its panel and <main>'s overflow-x: clip cut
-   it off, taking the right-hand columns (usually the actions) out of reach
-   on a phone. Defined here so the wrapper every table page uses scrolls. */
+/* The wrapper that lets a wide table scroll: without it <main>'s
+   overflow-x: clip cuts off the right-hand columns on a phone. */
 .table-responsive {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
@@ -2599,3 +2596,9 @@ label.tfe-modal-row__title { cursor: pointer; }
 .tfe-capacity-tone--success { color: #34d399; }
 .tfe-capacity-tone--warning { color: #fbbf24; }
 .tfe-capacity-tone--danger { color: #ff6b6b; }
+.tfe-capacity-fill--success { background: #198754; }
+.tfe-capacity-fill--warning { background: #ffc107; }
+.tfe-capacity-fill--danger { background: #dc3545; }
+
+/* Words a step quieter than the text around them, on a page or in a dialog. */
+.tfe-muted { color: rgb(var(--tfe-on) / max(50%, var(--tfe-on-min))); }

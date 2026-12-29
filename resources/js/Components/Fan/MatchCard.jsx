@@ -207,7 +207,7 @@ const MatchCard = ({
                 </button>
             )}
 
-            <div className="match-header d-flex justify-content-between align-items-center">
+            <div className="match-header flex justify-between items-center">
                 <span className="match-venue">
                     {getCountryFlag(getVenueCountry(match.venue))} {match.venue}
                 </span>
@@ -240,7 +240,7 @@ const MatchCard = ({
                         <i className="fas fa-exclamation-triangle me-1"></i> Conflict
                     </span>
                 )}
-                <div className="d-flex align-items-center gap-2">
+                <div className="flex items-center gap-2">
                     {match.group && (
                         <span className="group-badge">Group {match.group}</span>
                     )}

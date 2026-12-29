@@ -35,20 +35,6 @@
         <link rel="preload" href="{{ asset('assets/webfonts/fa-solid-900.woff2') }}" as="font" type="font/woff2" crossorigin>
         <link rel="stylesheet" href="{{ asset('assets/libs/font-awesome.min.css') }}">
 
-        {{-- Bootstrap's utilities and grid only (`d-flex`, `gap-*`, `row`,
-             `col-md-*`…), for the markup that uses them: never its reset or
-             component styles, which fight the design tokens. Every page takes
-             the same set. Here, before Vite's styles, is their place in the
-             cascade. scripts/scope-bootstrap.mjs keeps them off the OKJT kit. --}}
-        @foreach (['utilities', 'grid'] as $sheet)
-            <link rel="stylesheet" href="{{ asset("assets/bootstrap/bootstrap-{$sheet}.css") }}?v={{ filemtime(public_path("assets/bootstrap/bootstrap-{$sheet}.css")) }}">
-        @endforeach
-        {{-- Bootstrap's `.border` is `!important` and paints #dee2e6, so
-             a Tailwind `border border-white/10` came out as a light-grey
-             outline on the dark canvas. Point its colour at the theme
-             hairline instead. --}}
-        <style>:root { --bs-border-color: var(--border-divider, rgba(255, 255, 255, 0.1)); --bs-border-color-translucent: var(--border-divider, rgba(255, 255, 255, 0.1)); }</style>
-
         <!-- Scripts -->
         @routes
         @viteReactRefresh

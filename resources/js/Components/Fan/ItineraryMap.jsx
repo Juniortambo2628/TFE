@@ -70,13 +70,13 @@ export default function ItineraryMap({ venues = [], selectedMatches = [], height
 
     return (
         <div className="itinerary-map">
-            <div className="d-flex align-items-baseline justify-content-between mb-2">
+            <div className="flex items-baseline justify-between mb-2">
                 <div>
                     <h5 className="text-white mb-1">
-                        <i className="fas fa-map-location-dot me-2 text-info"></i>
+                        <i className="fas fa-map-location-dot me-2 text-cyan-400"></i>
                         Where you're going
                     </h5>
-                    <p className="text-white-50 small mb-0">
+                    <p className="tfe-muted mb-0">
                         {geoVenues.length} tournament venue{geoVenues.length === 1 ? '' : 's'}
                         {routeVenues.length >= 2 && ` · your route: ${formatNumber(Math.round(totalKm))} km across ${routeVenues.length} stops`}
                     </p>
@@ -206,12 +206,12 @@ export default function ItineraryMap({ venues = [], selectedMatches = [], height
                             maxWidth: 280,
                         }}
                     >
-                        <div className="fw-semibold mb-1">{hovered.name}</div>
+                        <div className="font-semibold mb-1">{hovered.name}</div>
                         {hovered.location && (
-                            <div className="text-white-50 small">{hovered.location}</div>
+                            <div className="tfe-muted">{hovered.location}</div>
                         )}
                         {hovered.capacity && (
-                            <div className="text-info small mt-1">
+                            <div className="text-cyan-400 mt-1">
                                 {typeof hovered.capacity === 'number'
                                     ? formatNumber(hovered.capacity) + ' seats'
                                     : hovered.capacity}

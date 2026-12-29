@@ -18,9 +18,9 @@ export default function PackagePicker({ packages = [], onPickPackage, onBuildCus
 
     return (
         <div className="package-picker">
-            <div className="d-flex align-items-baseline justify-content-between mb-3">
+            <div className="flex items-baseline justify-between mb-3">
                 <h3 className="text-white mb-0">Choose a starting point</h3>
-                <span className="text-white-50 small">
+                <span className="tfe-muted">
                     {hasPackages ? `${packages.length} package${packages.length === 1 ? '' : 's'} available` : 'Build your own from scratch'}
                 </span>
             </div>

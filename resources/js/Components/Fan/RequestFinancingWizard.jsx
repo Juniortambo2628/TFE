@@ -196,8 +196,8 @@ export default function RequestFinancingWizard({
             onClose={close}
             size="md"
             footer={
-                <div className="d-flex justify-content-end align-items-center w-100">
-                    <div className="d-flex gap-2">
+                <div className="flex justify-end items-center w-full">
+                    <div className="flex gap-2">
                         {step > 1 && (
                             <button type="button" onClick={() => setStep(step - 1)} className="tfe-btn">
                                 Back
@@ -272,14 +272,14 @@ function StepPickBudget({ options, pickedId, setPickedId }) {
     return (
         <div>
             <div className="tfe-form-label mb-2">Which itinerary are you financing?</div>
-            <p className="text-white-50 small mb-3">
+            <p className="tfe-muted mb-3">
                 The partner sees a summary of what you attach here — matches, nights and the total cost.
             </p>
-            <div className="d-flex flex-column gap-2">
+            <div className="flex flex-col gap-2">
                 {options.map((o) => (
                     <label
                         key={o.id}
-                        className={`fan-partner-chip w-100${String(pickedId) === String(o.id) ? ' is-active' : ''}`}
+                        className={`fan-partner-chip w-full${String(pickedId) === String(o.id) ? ' is-active' : ''}`}
                         style={{ '--partner-accent': '#0072CE', cursor: 'pointer', textAlign: 'left', justifyContent: 'flex-start' }}
                     >
                         <input
@@ -290,9 +290,9 @@ function StepPickBudget({ options, pickedId, setPickedId }) {
                             onChange={() => setPickedId(o.id)}
                             style={{ marginRight: 6 }}
                         />
-                        <span className="flex-fill">
-                            <strong className="d-block text-white">{o.title}</strong>
-                            <span className="text-white-50 small">{o.subtitle}</span>
+                        <span className="flex-auto">
+                            <strong className="block text-white">{o.title}</strong>
+                            <span className="tfe-muted">{o.subtitle}</span>
                         </span>
                     </label>
                 ))}
@@ -305,11 +305,11 @@ function StepPickPartner({ partners, partnerId, setPartnerId }) {
     return (
         <div>
             <div className="tfe-form-label mb-2">Route this request to</div>
-            <p className="text-white-50 small mb-3">
+            <p className="tfe-muted mb-3">
                 Pick a verified finance partner. They'll review the attached budget and reply
                 inside the platform.
             </p>
-            <div className="d-flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2">
                 {partners.map((p) => (
                     <button
                         type="button"
@@ -324,7 +324,7 @@ function StepPickPartner({ partners, partnerId, setPartnerId }) {
                             <span className="fan-partner-chip__fallback">{p.display_name.charAt(0)}</span>
                         )}
                         <span>{p.display_name}</span>
-                        {p.verified && <i className="fas fa-check-circle text-success"></i>}
+                        {p.verified && <i className="fas fa-check-circle text-green-700"></i>}
                     </button>
                 ))}
             </div>
@@ -342,13 +342,13 @@ function StepReviewConsent({
         <div>
             <div className="tfe-form-label mb-2">Review your request</div>
             <div className="tfe-slab tfe-slab--flush mb-3" style={{ padding: 16 }}>
-                <div className="d-flex justify-content-between align-items-start gap-3">
+                <div className="flex justify-between items-start gap-3">
                     <div>
-                        <div className="text-white-50 small">Amount</div>
-                        <div className="text-white fw-bold" style={{ fontSize: '1.15rem' }}>
+                        <div className="tfe-muted">Amount</div>
+                        <div className="text-white font-bold" style={{ fontSize: '1.15rem' }}>
                             {formatMoney(picked?.amount || 0, picked?.currency || 'USD')}
                         </div>
-                        <div className="text-white-50 small mt-1">
+                        <div className="tfe-muted mt-1">
                             {picked?.reference
                                 ? <>From budget {picked.reference}{picked.currency && picked.currency !== 'USD' ? ` (built in ${picked.currency})` : ''}</>
                                 : <>Taken from your current calculator estimate</>}
@@ -370,40 +370,40 @@ function StepReviewConsent({
                 maxLength={1000}
                 placeholder="Employment, existing repayment plans, preferred term…"
             />
-            {errors.notes && <div className="text-danger small mt-1">{errors.notes}</div>}
+            {errors.notes && <div className="tfe-form-error mt-1">{errors.notes}</div>}
 
-            <div className="mt-3 d-flex flex-column gap-2">
-                <label className="d-flex align-items-start gap-2" style={{ cursor: 'pointer' }}>
+            <div className="mt-3 flex flex-col gap-2">
+                <label className="flex items-start gap-2" style={{ cursor: 'pointer' }}>
                     <input
                         type="checkbox"
                         checked={consentTerms}
                         onChange={(e) => setConsentTerms(e.target.checked)}
                         style={{ marginTop: 4 }}
                     />
-                    <span className="text-white-50 small">
+                    <span className="tfe-muted">
                         I have read and agree to the platform's <strong className="text-white">terms and conditions</strong> for
                         financing requests, including the underwriting decision and any repayment
                         obligations the finance partner sets out.
                     </span>
                 </label>
 
-                <label className="d-flex align-items-start gap-2" style={{ cursor: 'pointer' }}>
+                <label className="flex items-start gap-2" style={{ cursor: 'pointer' }}>
                     <input
                         type="checkbox"
                         checked={consentShare}
                         onChange={(e) => setConsentShare(e.target.checked)}
                         style={{ marginTop: 4 }}
                     />
-                    <span className="text-white-50 small">
+                    <span className="tfe-muted">
                         I consent to sharing my contact details and this itinerary summary
                         with <strong className="text-white">{partner?.display_name || 'the finance partner'}</strong> so they
                         can review the application. I understand I can withdraw it while it's pending.
                     </span>
                 </label>
             </div>
-            {errors.consent && <div className="text-danger small mt-1">{errors.consent}</div>}
-            {errors.amount && <div className="text-danger small mt-1">{errors.amount}</div>}
-            {errors.purpose && <div className="text-danger small mt-1">{errors.purpose}</div>}
+            {errors.consent && <div className="tfe-form-error mt-1">{errors.consent}</div>}
+            {errors.amount && <div className="tfe-form-error mt-1">{errors.amount}</div>}
+            {errors.purpose && <div className="tfe-form-error mt-1">{errors.purpose}</div>}
         </div>
     );
 }

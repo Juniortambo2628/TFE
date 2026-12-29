@@ -8,7 +8,6 @@
 .tfe-modal {
     --tfe-on: 29 22 13;
     --tfe-on-min: 72%;
-    --bs-white-rgb: 29, 22, 13;
 
     --text-primary: var(--color-ink);
     --text-secondary: var(--color-soft);
@@ -109,10 +108,7 @@
     box-shadow: 0 0 0 1000px var(--color-paper-warm) inset;
 }
 
-/* Bootstrap's half-white, which it marks important. */
-.tfe-modal .text-white-50 { color: var(--color-muted) !important; }
-
-/* Tailwind's and Bootstrap's `text-white` both mean "the page's own words". */
+/* `text-white` means "the page's own words". */
 .tfe-modal .text-white { color: var(--color-ink); }
 
 /* Status words, pale on the dark pages, at the strength white needs. */

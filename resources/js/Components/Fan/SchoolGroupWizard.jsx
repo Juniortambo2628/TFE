@@ -123,11 +123,11 @@ export default function SchoolGroupWizard({ open, onClose, itinerary, institutio
             // not throw away a half-filled declaration.
             closeOnBackdrop={false}
             footer={
-                <div className="d-flex justify-content-between align-items-center w-100 gap-3">
+                <div className="flex justify-between items-center w-full gap-3">
                     <span className="tfe-form-help mb-0">
                         We never ask for a pupil's name, age or documents.
                     </span>
-                    <div className="d-flex gap-2">
+                    <div className="flex gap-2">
                         {step > 1 && (
                             <button type="button" onClick={() => setStep(step - 1)} className="tfe-btn">
                                 Back
@@ -239,7 +239,7 @@ function StepSchool({ data, setData, errors }) {
                     </div>
 
                     <div className="tfe-form-field">
-                        <label className="tfe-form-label" htmlFor="sg-phone">Phone <span className="text-white-50">(optional)</span></label>
+                        <label className="tfe-form-label" htmlFor="sg-phone">Phone <span className="tfe-muted">(optional)</span></label>
                         <input
                             id="sg-phone" type="tel" className="tfe-input" maxLength={40}
                             value={data.official_phone}
@@ -310,7 +310,7 @@ function StepParty({ data, setData, errors, adults, minors, hasMinors }) {
             {adults >= 1 && (
                 <div className="mt-3">
                     <ContentCard title="What the partner will see">
-                        <div className="d-flex flex-wrap align-items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-3">
                             {/* The real badge, not a description of it. The
                                 school sees exactly the flag that travels with
                                 this request. */}
@@ -350,7 +350,7 @@ function StepDeclaration({ data, setData, errors, adults, minors, hasMinors, pre
                     <strong className="text-white">{data.official_name} · {data.official_role}</strong>
                 </ModalRow>
                 <ModalRow title="Travelling party" align="start">
-                    <span className="d-inline-flex flex-wrap align-items-center gap-2">
+                    <span className="inline-flex flex-wrap items-center gap-2">
                         <strong className="text-white">
                             {minors} under 18 · {adults} {adults === 1 ? 'adult' : 'adults'}
                             {hasMinors && data.youngest_traveller_age ? ` · youngest ${data.youngest_traveller_age}` : ''}
@@ -362,7 +362,7 @@ function StepDeclaration({ data, setData, errors, adults, minors, hasMinors, pre
 
             <div className="mt-3">
                 <ContentCard title="The school's warranties">
-                    <div className="d-flex flex-column gap-3">
+                    <div className="flex flex-col gap-3">
                         <label className="tfe-check">
                             <input
                                 type="checkbox"
@@ -371,7 +371,7 @@ function StepDeclaration({ data, setData, errors, adults, minors, hasMinors, pre
                             />
                             <span>
                                 <strong>Our own consent and safeguarding channels were followed</strong>
-                                <small className="text-white-50">
+                                <small className="tfe-muted">
                                     Every traveller under 18 has the permissions the school requires, and this
                                     trip is supervised to the school's own policy. TFE does not collect or hold
                                     those permissions — the school does.
@@ -387,7 +387,7 @@ function StepDeclaration({ data, setData, errors, adults, minors, hasMinors, pre
                             />
                             <span>
                                 <strong>This information is accurate</strong>
-                                <small className="text-white-50">
+                                <small className="tfe-muted">
                                     The traveller numbers above are correct, and I am authorised by the school
                                     to make this declaration on its behalf.
                                 </small>
@@ -404,7 +404,7 @@ function StepDeclaration({ data, setData, errors, adults, minors, hasMinors, pre
                 <ContentCard>
                     <div className="tfe-form-field">
                         <label className="tfe-form-label" htmlFor="sg-notes">
-                            Anything the travel partner should plan around? <span className="text-white-50">(optional)</span>
+                            Anything the travel partner should plan around? <span className="tfe-muted">(optional)</span>
                         </label>
                         <textarea
                             id="sg-notes" className="tfe-textarea" rows="3" maxLength={1000}

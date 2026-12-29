@@ -45,15 +45,12 @@ class PageStylesTest extends TestCase
         }
     }
 
-    /** Both Bootstrap sheets, from files that exist, and nothing of the old template. */
+    /** The icons and what Vite builds: no Bootstrap, and nothing of the old template. */
     private function assertSharedStyles(string $html, string $page): void
     {
-        preg_match_all('/<link rel="stylesheet" href="[^"]*\/(assets\/bootstrap\/[\w-]+\.css)\?v=\d+"/', $html, $sheets);
+        preg_match_all('/<link rel="stylesheet" href="(?![^"]*\/build\/)[^"]*?\/(assets\/[^"?]+)/', $html, $sheets);
 
-        $this->assertSame(['assets/bootstrap/bootstrap-utilities.css', 'assets/bootstrap/bootstrap-grid.css'], $sheets[1], $page);
-        foreach ($sheets[1] as $sheet) {
-            $this->assertFileExists(public_path($sheet));
-        }
+        $this->assertSame(['assets/libs/font-awesome.min.css'], $sheets[1], $page);
         $this->assertStringNotContainsString('new-landing-template', $html, $page);
     }
 }

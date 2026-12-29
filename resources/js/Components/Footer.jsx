@@ -93,15 +93,15 @@ export default function Footer() {
                     </span>
                     {user ? (
                         <span>
-                            <Link href={route(dashboardRoute)} className="text-white-50 text-decoration-none">Dashboard</Link>
+                            <Link href={route(dashboardRoute)} className="tfe-muted no-underline">Dashboard</Link>
                             {'  ·  '}
-                            <Link href={route('logout')} method="post" as="button" className="tfe-footer__linkbtn text-white-50 text-decoration-none">Log out</Link>
+                            <Link href={route('logout')} method="post" as="button" className="tfe-footer__linkbtn tfe-muted no-underline">Log out</Link>
                         </span>
                     ) : (
                         <span>
-                            <Link href={route('login')} className="text-white-50 text-decoration-none">Sign In</Link>
+                            <Link href={route('login')} className="tfe-muted no-underline">Sign In</Link>
                             {'  ·  '}
-                            <Link href={route('register')} className="text-white-50 text-decoration-none">Sign Up</Link>
+                            <Link href={route('register')} className="tfe-muted no-underline">Sign Up</Link>
                         </span>
                     )}
                 </div>

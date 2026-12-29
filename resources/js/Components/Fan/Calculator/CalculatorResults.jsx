@@ -120,8 +120,8 @@ export default function CalculatorResults({
                         <h2 className="partner-revised-cost__value">
                             {formatMoney(budgetToEdit.partner_cost, budgetToEdit.currency || currency)}
                         </h2>
-                        <p className="text-white-50 small">
-                            Your Estimate: <span className="text-decoration-line-through">{formatMoney(estimatedCost, currency)}</span>
+                        <p className="tfe-muted">
+                            Your Estimate: <span className="line-through">{formatMoney(estimatedCost, currency)}</span>
                         </p>
                     </div>
                 ) : (
