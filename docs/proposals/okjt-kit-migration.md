@@ -282,8 +282,8 @@ pages follow when the kit's content editing exists.
   ticks, v3 emerald/cyan). `@tremor/react` and the `@source inline()` line
   for its runtime colours are gone. Admin JS no longer carries
   Tremor (~200 KB gzip).
-- [ ] Bootstrap utilities stay as they are (decision 3); converted page by
-  page in phase 4.
+- [x] Bootstrap utilities stayed for this phase (decision 3); removed
+  altogether in Dec 2026.
 
 ### Phase 4 (one TFE PR per role)
 
@@ -363,9 +363,8 @@ faults also kept those two from looking right:
 - The kit's screen-fitting classes (`fit:`) need a Tailwind variant the app
   defines. TFE never did, so no page ever fitted the screen.
 - Bootstrap's `!important` utilities share 76 class names with the kit and
-  won: 3rem of padding for 1.25rem, borders without their colour, the search
-  window in the corner. `scripts/scope-bootstrap.mjs` makes them stand down
-  in the parts the kit draws.
+  won, until Bootstrap was removed: 3rem of padding for 1.25rem, borders without their colour, the search
+  window in the corner.
 
 **The target**: each dashboard page is the same three parts as Najenga's: a
 short top with the figures beside the title, one card that fits the screen
@@ -381,8 +380,8 @@ two rules: a side panel in the main area on every page, and content that stays
 in its card with only the card scrolling. Lists share `RecordsPage`. The fans'
 frame is the kit's too, so TFE's own is deleted: `BaseLayout`, `AppSidebar`,
 `DashboardHeader`, `DashboardHero`, `PageToolbar`, `SidePanel`, `ListingGrid`,
-`SplitEditorLayout`, and the stylesheets that were theirs. Bootstrap's grid and
-utilities still load on dashboards for what is inside the cards.
+`SplitEditorLayout`, and the stylesheets that were theirs. Bootstrap is
+gone too.
 
 What TFE worked round here is in kit 0.54, except a page skeleton for router
 waits.
@@ -416,9 +415,8 @@ colours on a dark site, each one line of CSS here.
 | C (done) | The other public pages | `PhotoHero`, `ImageCard`, `ContactForm`, `DetailDialog` |
 | D (done) | Sign-in and sign-up pages (`Layouts/AuthLayout`) | `AuthLayout`, `SignInPage`, `ForgotPasswordPage`, `ResetPasswordPage`, `TwoFactorForm`, `AuthField`, `GoogleButton` |
 
-The landing template and the stylesheet switching are deleted (Dec 2026). Of
-Bootstrap, only the utilities and grid are left (`public/assets/bootstrap/`);
-they go once no markup uses their classes.
+The landing template and the stylesheet switching are deleted, and so is
+Bootstrap (Dec 2026).
 
 Stay TFE's: the trip planner, the world map and seat map, partner hubs'
 colours, the tournament switcher. To settle in step A: `LandingContent`'s CMS

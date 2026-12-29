@@ -38,7 +38,7 @@ on the kit**). What is left: `docs/proposals/okjt-kit-migration.md`.
 ## Stack + tooling
 
 - **Backend**: PHP 8.3+, Laravel 13, SQLite (dev) / MySQL (WAMP prod). Pint for formatting.
-- **Frontend**: Inertia.js v3, React 19, Vite 8. Tailwind 4 + Bootstrap utility classes coexist.
+- **Frontend**: Inertia.js v3, React 19, Vite 8. Tailwind 4 is the only utility set; Bootstrap is gone (Dec 2026).
   shadcn/ui + Recharts for admin dashboards (`Components/Admin/AdminChart`).
 - **Tests**: PHPUnit 12.
 - **Playwright** via `/opt/pw-browsers/chromium` for smoke screenshots — see
@@ -164,10 +164,10 @@ Details are in **The dashboards are on the OKJT kit** below; in short:
   `tests/JS/dashboardPages.test.mjs` (every page uses the layout and none
   leaves the panel or card out) and the measured check in
   `tests/e2e/a11y.spec.js` (every page, desktop and phone).
-- **Every page takes the same stylesheets** (Dec 2026): Bootstrap's utilities
-  and grid (`public/assets/bootstrap/`), then Vite's. The landing template is
-  gone. Never load a sheet behind an `@if` on the page: the blade runs once and
-  an Inertia visit keeps the first page's `<head>`. Guarded by `PageStylesTest`.
+- **Every page takes the same stylesheets** (Dec 2026): the icons, then Vite's.
+  Bootstrap and the landing template are gone. Never load a sheet behind an
+  `@if` on the page: the blade runs once and an Inertia visit keeps the first
+  page's `<head>`. Guarded by `PageStylesTest`.
 - **No inline styles** on shared components. Colour lives in CSS variables
   scoped by `data-role` or `--partner-accent`.
 
@@ -842,8 +842,6 @@ links to them were shared with testers.
   count is payments through TFE, so a paid total with none of ours reads
   "Paid to the partner", never "0 payments". The Journey page counted paid
   bookings as payments.
-- **`.tfe-dv2 .text-success`** is #34d399: Bootstrap's #198754 is 3.9:1 on
-  the dashboard cards.
 
 ### UX plan, PRs D + E (Nov 2026)
 
@@ -894,8 +892,8 @@ links to them were shared with testers.
 ### UX plan, PRs J + K (Nov 2026)
 
 - **Package picker cards** (`Fan/PackagePicker`): name over price, a
-  two-line clamped description, `.tfe-pill` chips (the Bootstrap `badge`
-  classes render unstyled on dashboards). The card is an `<article>` whose
+  two-line clamped description, `.tfe-pill` chips (Bootstrap's `badge`
+  classes do nothing). The card is an `<article>` whose
   "Use this package" button stretches over it (`.package-picker__pick`
   `::after`), with Details and the partner badge above it
   (`.package-picker__over`). A link inside a `<button>` is invisible to a
@@ -2149,9 +2147,7 @@ new card / table / list CSS:
   picking one has to show the artwork.
 - **`.tfe-form-grid`** (Sprint 56) — multi-column field rows, `--2` / `--3`,
   collapsing to one column below 768px, with `.tfe-form-field--wide` for a
-  field that spans. Prefer it over Bootstrap's `row` / `col-md-*`: those DO
-  work on a dashboard (see the utilities/grid note below) but they are a
-  parallel layout system with their own breakpoints and gutters. It also
+  field that spans. It also
   zeroes the `.tfe-form-field + .tfe-form-field` top margin for its children
   — inside a grid that margin stepped each column down the page.
 - **`ImageUpload variant="avatar"`** (Sprint 56) — round 96px thumbnail
@@ -2263,8 +2259,7 @@ looks different from Tailwind 3. Details and the before/after comparison:
 `docs/proposals/okjt-kit-migration.md` §7.
 
 - **`app.css` keeps v3's cascade on purpose.** v4 puts its output in cascade
-  layers, and a layer loses to every unlayered rule (TFE's own sheets and the
-  Bootstrap utilities). So preflight and `@tailwind utilities` are imported
+  layers, and a layer loses to every unlayered rule (TFE's own sheets). So preflight and `@tailwind utilities` are imported
   unlayered, after TFE's sheets, as v3 emitted them; only the theme variables
   are layered. Do not switch to a bare `@import "tailwindcss"`.
 - **`tailwind.config.js` is still the config**, loaded with `@config`.
@@ -2323,10 +2318,6 @@ every action on the floating toolbar, including the picked row's.
 - Toasts are at the top: at the bottom they covered the toolbar, the tab bar
   and a phone dialog's buttons.
 - It shows `flash.success` / `flash.error` as a toast; do not add another.
-- **Bootstrap must stand down in the kit's parts**: the two share 76 class
-  names and Bootstrap's are `!important`. `node scripts/scope-bootstrap.mjs`
-  rewrites its two dashboard sheets; run it after a kit update
-  (`tests/JS/scopeBootstrap.test.mjs` fails otherwise).
 - **`fit:`** (`app.css`) is a variant the kit expects the app to define.
   Without it no page fits the screen, and nothing says so.
 - Where a page fits the screen its footer is hidden; phones keep it.
@@ -2382,7 +2373,7 @@ every action on the floating toolbar, including the picked row's.
   `kit-shell.css` on `html:has(.tfe-kit-shell[data-role=…])` (amber for
   partners, teal for institutions): on `<html>`, because the kit portals its
   tab bar and dialogs to `<body>`, outside the shell element.
-- **Kit versions** (Dec 2026): ui 0.17.0, site 0.17.0, dashboard 0.36.0, laravel-kit 0.55.0.
+- **Kit versions** (Dec 2026): ui 0.17.0, site 0.17.0, dashboard 0.36.0, laravel-kit 0.56.0.
   Text on a role accent is the kit's `--color-on-accent`, near-black for
   partners and institutions (`kit-shell.css`). Still missing in the kit: the
   candidate above.
@@ -2447,7 +2438,6 @@ All nine `Pages/Auth/*` are drawn by `Layouts/AuthLayout`, which is the kit's
   step. That makes Enter work and nothing can send the form early.
 - **The team is `Components/Common/TeamField`** here and on the fan profile.
 - Colours are the kit's variables, set on `.auth-page` in `auth.css`.
-  `scope-bootstrap.mjs` keeps Bootstrap off `.auth-page`.
 - `tests/e2e/auth.spec.js` covers refused answers and the school sign-up.
 
 `RecordsPage` drops a table's last columns when the card is narrow
@@ -2646,7 +2636,7 @@ tests/
   test that does it (Dec 2026).
 - Never inline the accent colour into JSX on a shared component — put it on
   `data-role` or `--partner-accent` and let the CSS handle it.
-- Never load Bootstrap's reset or component styles, or a bought template's
+- Never load Bootstrap, or a bought template's
   stylesheet: they fight the kit and the tokens on every page.
 - Never call `Listing::factory()` before `HasFactory` sees a
   `Database\Factories\ListingFactory` class — the file was renamed for a
@@ -2694,22 +2684,10 @@ tests/
 - Never style a form field by adding `!important` or raising specificity in
   `resources/css/form-baseline.css` — it is an element-level floor on purpose so
   every component class still wins. Give the field a class instead (Sprint 48).
-- Never use a Bootstrap **component** class (`badge bg-*`, `btn btn-*`,
-  `spinner-border`, `border-secondary`) on a dashboard surface. Dashboards load
-  `bootstrap-utilities.css` + `bootstrap-grid.css` only (`app.blade.php`,
-  Sprint 32), so layout utilities — `d-flex`, `gap-*`, `p-*`,
-  `row`, `col-md-*` — DO resolve, but component styles do not and the element
-  renders unstyled. That is the bare "#1" on the Predict leaderboard and the
-  colour-bar tournament pill (Sprint 48), and the invisible passkey spinner on
-  the security page (Sprint 56).
-- Never colour a border with a Tailwind utility on a dashboard
-  (`border border-white/10`, `border-transparent`, `border-red-500`).
-  `bootstrap-utilities.css` owns `.border` there and sets it `!important`,
-  so the Tailwind colour never applies. Until `app.blade.php` pointed
-  `--bs-border-color` at `--border-divider`, every one rendered as a
-  light-grey #dee2e6 outline (the Share dialog, Wallet, Savings Goals).
-  The floor is a hairline now, but a selected or hover colour still loses —
-  give the element a class, as `ShareModal`'s `.share-recipient` does.
+- Never use a Bootstrap class name (`d-flex`, `w-100`, `text-white-50`,
+  `badge bg-*`, `col-md-*`). They do nothing, or mean something else: Tailwind's
+  `w-100` is 25rem. Tailwind has the layout ones; quieter words are
+  `.tfe-muted`. Guarded by `tests/JS/noBootstrap.test.mjs` (Dec 2026).
 - Never use an `admin-*` class in a shared component. `admin-theme.css` is
   loaded by AdminLayout alone, so the 2FA dialog's `admin-card-dark` panel was
   a no-op on the fan and partner security pages and the QR dialog came up in
@@ -2719,12 +2697,11 @@ tests/
   ternary without distinct `key`s on the two buttons. React keeps one
   element, the type flips during the click, and the browser submits the
   form: the ticket dialog's Continue bought the tickets (Nov 2026).
-- Never trust `.table-responsive` on a dashboard to scroll by itself. It is a
-  Bootstrap COMPONENT class, and dashboards load only the utilities, so it did
+- Never trust `.table-responsive` on a dashboard to scroll by itself. It once did
   nothing: wide tables ran past their panel and `<main>` clipped the
   right-hand columns (usually the actions) off phones. `primitives.css` now
   defines it (`overflow-x: auto`, and `position: relative` so an absolutely
-  positioned child such as a `visually-hidden` header label stays inside
+  positioned child such as an `sr-only` header label stays inside
   instead of making the whole page scroll sideways). Every wrapper carries
   `tabIndex={0} role="region" aria-label=…`: a scroll area a keyboard cannot
   reach fails axe (Nov 2026).
