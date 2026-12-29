@@ -8,7 +8,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title inertia>{{ config('app.name', 'The Football Experience') }}</title>
+        <title data-inertia>{{ config('app.name', 'The Football Experience') }}</title>
         <link rel="icon" type="image/png" href="{{ asset('assets/img/logo/TFE-logo.png') }}">
 
         {{-- Installable website (docs/proposals/mobile-app.md, phase 0):

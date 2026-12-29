@@ -1,4 +1,6 @@
 import axios from 'axios';
+import { sessionExpiredToast } from './lib/sessionExpired';
+
 window.axios = axios;
 
 window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
@@ -41,16 +43,10 @@ window.axios.interceptors.request.use((config) => {
 let sessionExpiredNotified = false;
 window.axios.interceptors.response.use(
     (response) => response,
-    async (error) => {
-        const status = error?.response?.status;
-        if (status === 419 && !sessionExpiredNotified) {
+    (error) => {
+        if (error?.response?.status === 419 && !sessionExpiredNotified) {
             sessionExpiredNotified = true;
-            try {
-                const { toast } = await import('sonner');
-                toast.error('Your session expired — please refresh the page to continue.', {
-                    duration: 8000,
-                });
-            } catch { /* toast is optional here */ }
+            sessionExpiredToast();
         }
         return Promise.reject(error);
     },

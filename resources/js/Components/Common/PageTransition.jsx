@@ -62,16 +62,16 @@ export default function PageTransition({ children, role = 'fan' }) {
 
         const offFinish = router.on('finish', stop);
         const offError = router.on('error', stop);
-        const offInvalid = router.on('invalid', stop);
-        const offException = router.on('exception', stop);
+        const offHttpException = router.on('httpException', stop);
+        const offNetworkError = router.on('networkError', stop);
 
         return () => {
             clear();
             offStart();
             offFinish();
             offError();
-            offInvalid();
-            offException();
+            offHttpException();
+            offNetworkError();
         };
     }, []);
 

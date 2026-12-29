@@ -12,6 +12,7 @@ use App\Support\ActivityBadges;
 use App\Support\NextStep;
 use App\Support\PublicImages;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Middleware;
 
@@ -139,6 +140,9 @@ class HandleInertiaRequests extends Middleware
             'webPushKey' => fn () => $request->user() && app(WebPushService::class)->enabled()
                 ? config('webpush.public_key') : null,
             'flash' => [
+                // New for every message: Inertia keeps an unchanged prop as the
+                // same object, so the second "Saved" in a row would not show.
+                'id' => $request->session()->hasAny(['success', 'error']) ? Str::random(8) : null,
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
                 'two_factor_setup' => $request->session()->get('two_factor_setup'),
