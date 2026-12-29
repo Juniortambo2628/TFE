@@ -1,5 +1,5 @@
 /* Components/Common/DashboardBlocks: what a dashboard's one card holds. */
-.dash-blocks { display: grid; gap: 2rem; }
+.dash-blocks { display: grid; gap: 2rem; grid-template-columns: minmax(0, 1fr); }
 .dash-blocks__pair { display: grid; gap: 2rem; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1200px) {
     .dash-blocks__pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }

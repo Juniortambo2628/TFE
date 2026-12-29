@@ -8,8 +8,11 @@
 }
 
 /* ── Progress circles ─────────────────────────────────────── */
+/* Wraps: nine circles in one row are wider than a small phone, and used to
+   push the whole step, its Next button included, past the screen. */
 .pref-wizard-progress {
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
     gap: 12px;
     margin-bottom: 24px;
@@ -539,6 +542,9 @@
     }
     .pref-country-grid {
         grid-template-columns: 1fr 1fr;
+    }
+    .pref-wizard-progress {
+        gap: 6px;
     }
     .pref-progress-step {
         width: 30px;
