@@ -49,3 +49,17 @@ test('a first plan starts from Quick plan, with step by step one tap away', asyn
     await expect(page.locator('.calc-start')).toHaveCount(0);
     expect(errors).toEqual([]);
 });
+
+test('the travel step fits a small phone, its Next button included', async ({ page }) => {
+    await signIn(page, 'fan@tfe.com');
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.goto('/fan/budget-calculator');
+    await page.getByRole('button', { name: /Build a custom itinerary/ }).click();
+    await page.getByRole('button', { name: /just estimate/ }).click();
+
+    for (const part of ['.tfe-stepflow', '.range-slider-container', '.pref-wizard-progress', '.pref-nav-next']) {
+        const box = await page.locator('main').locator(part).first().boundingBox();
+        expect(box.x, part).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width, part).toBeLessThanOrEqual(320);
+    }
+});
