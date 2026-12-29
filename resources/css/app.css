@@ -7,8 +7,7 @@
 /*
  * Tailwind 4 (kit migration phase 2, docs/proposals/okjt-kit-migration.md).
  * Kept in Tailwind 3's cascade on purpose: v4 puts its output in cascade
- * layers, which lose to every unlayered rule (TFE's own sheets and the
- * Bootstrap utilities), so a straight `@import "tailwindcss"` would flip
+ * layers, which lose to every unlayered rule (TFE's own sheets), so a straight `@import "tailwindcss"` would flip
  * which style wins on hundreds of elements. Only the theme variables are
  * layered; preflight and the utilities stay unlayered, in v3's order:
  * TFE's sheets, preflight, the base rules, utilities, then the rest below.

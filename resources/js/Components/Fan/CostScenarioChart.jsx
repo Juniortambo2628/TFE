@@ -254,7 +254,7 @@ export default function CostScenarioChart({
                     </BarChart>
                 </ResponsiveContainer>
             </div>
-            <div className="d-flex flex-wrap gap-3 mt-2 text-white-50 small">
+            <div className="flex flex-wrap gap-3 mt-2 tfe-muted">
                 <span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: '#10b981', marginRight: 6 }} />Saves money</span>
                 <span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: '#3b82f6', marginRight: 6 }} />Current plan</span>
                 <span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: '#a855f7', marginRight: 6 }} />Your tuning</span>

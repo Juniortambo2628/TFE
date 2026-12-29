@@ -35,27 +35,24 @@ export default function CapacityBar({
     const tone = value >= thresholds.danger ? 'danger' : value >= thresholds.warn ? 'warning' : 'success';
     const trackHeight = size === 'md' ? 6 : 4;
 
-    // Bootstrap classes map cleanly to the three tones.
-    const barClass = { danger: 'bg-danger', warning: 'bg-warning', success: 'bg-success' }[tone];
-    // Own tones, not Bootstrap's text-success/-danger: those dark greens and
-    // reds measure under 4.5:1 on the dark cards (axe, Nov 2026).
+    const barClass = { danger: 'tfe-capacity-fill--danger', warning: 'tfe-capacity-fill--warning', success: 'tfe-capacity-fill--success' }[tone];
+    // Words are lighter than the fill, or they measure under 4.5:1 on the dark cards.
     const textClass = `tfe-capacity-tone tfe-capacity-tone--${tone}`;
 
     return (
         <div className={className}>
-            <div className="d-flex justify-content-between gap-2 whitespace-normal text-white-50 small mb-1">
+            <div className="flex justify-between gap-2 whitespace-normal tfe-muted mb-1">
                 <span>{formatNumber(sold)} of {formatNumber(capacity)} booked</span>
                 <span className={textClass}>{value}%</span>
             </div>
-            {/* Not Bootstrap's .progress: dashboards load its utilities only, and the bar drew nothing. */}
-            <div className="overflow-hidden rounded-pill" style={{ height: trackHeight, background: 'rgba(255,255,255,0.08)' }}>
-                <div className={`h-100 rounded-pill ${barClass}`} style={{ width: `${value}%` }} />
+            <div className="overflow-hidden rounded-full" style={{ height: trackHeight, background: 'rgba(255,255,255,0.08)' }}>
+                <div className={`h-full rounded-full ${barClass}`} style={{ width: `${value}%` }} />
             </div>
             {seatsLeftLabel && (
                 isSoldOut ? (
-                    <div className="tfe-capacity-tone tfe-capacity-tone--danger small mt-1">Sold out</div>
+                    <div className="tfe-capacity-tone tfe-capacity-tone--danger mt-1">Sold out</div>
                 ) : (
-                    <div className={`small mt-1 ${value >= thresholds.danger ? 'tfe-capacity-tone tfe-capacity-tone--danger' : 'text-white-50'}`}>
+                    <div className={`mt-1 ${value >= thresholds.danger ? 'tfe-capacity-tone tfe-capacity-tone--danger' : 'tfe-muted'}`}>
                         {formatNumber((capacity - sold))} {capacity - sold === 1 ? 'seat' : 'seats'} left
                     </div>
                 )

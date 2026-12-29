@@ -24,7 +24,7 @@ test('an admin gets the kit shell, kept mounted across old and new pages', async
     expect(errors).toEqual([]);
 });
 
-test('the kit pages fit the screen, and Bootstrap leaves their spacing alone', async ({ page }, testInfo) => {
+test('the kit pages fit the screen, with the kit’s own spacing', async ({ page }, testInfo) => {
     test.skip(isPhone(testInfo), 'a phone scrolls the page');
     await page.setViewportSize({ width: 1440, height: 900 });
     await signIn(page, 'admin@tfe.com');
@@ -34,7 +34,7 @@ test('the kit pages fit the screen, and Bootstrap leaves their spacing alone', a
         // The page's entry animation starts a few pixels low; it settles within 220ms.
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight), { message: path }).toBeLessThanOrEqual(0);
     }
-    // The kit's px-5 is 1.25rem; Bootstrap's is 3rem and used to win.
+    // The kit's px-5 is 1.25rem; another stylesheet's could win.
     const padding = await page.locator('.tfe-kit-page .px-5').first().evaluate((el) => getComputedStyle(el).paddingLeft);
     expect(padding).toBe('20px');
 });

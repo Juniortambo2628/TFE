@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a07eeef48cffaa5eefa4f94a1b70e40c",
+    "content-hash": "6667e676afefb8173d062b7a4746b6f8",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -3522,7 +3522,7 @@
         },
         {
             "name": "okjt/laravel-kit",
-            "version": "v0.55.0",
+            "version": "v0.56.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Juniortambo2628/okjt-laravel-kit.git",
@@ -3578,7 +3578,7 @@
             "description": "The server half of the OKJT kit: workspaces and roles, version history, and the middleware that enforces them, for Laravel 12 and 13 APIs.",
             "support": {
                 "issues": "https://github.com/Juniortambo2628/okjt-laravel-kit/issues",
-                "source": "https://github.com/Juniortambo2628/okjt-laravel-kit/tree/v0.55.0"
+                "source": "https://github.com/Juniortambo2628/okjt-laravel-kit/tree/v0.56.0"
             },
             "time": "2026-12-28T12:07:37+00:00"
         },

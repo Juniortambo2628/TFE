@@ -17,8 +17,8 @@ export default function TextAlertsCard({ contact = null }) {
         <DashboardSection title="Text me trip updates">
             <p className="dash-text">Quotes, payments and booking reminders by SMS or WhatsApp. Optional: the bell always has them too.</p>
             {contact?.verified ? (
-                <div className="d-flex flex-wrap align-items-center gap-3">
-                    <span className="flex-grow-1">
+                <div className="flex flex-wrap items-center gap-3">
+                    <span className="grow">
                         <i className="fas fa-check-circle me-2" aria-hidden="true"></i>
                         On: {contact.channel === 'whatsapp' ? 'WhatsApp' : 'SMS'} to {contact.phone}
                     </span>
@@ -28,10 +28,10 @@ export default function TextAlertsCard({ contact = null }) {
                 </div>
             ) : awaitingCode ? (
                 <form
-                    className="d-flex flex-wrap align-items-end gap-2"
+                    className="flex flex-wrap items-end gap-2"
                     onSubmit={(e) => { e.preventDefault(); verify.post(route('fan.text-alerts.verify'), { preserveScroll: true }); }}
                 >
-                    <div className="tfe-form-field flex-grow-1">
+                    <div className="tfe-form-field grow">
                         <label className="tfe-form-label" htmlFor="text-alert-code">Code sent to {contact.phone}</label>
                         <input
                             id="text-alert-code"

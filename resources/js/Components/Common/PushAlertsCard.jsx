@@ -54,8 +54,8 @@ export default function PushAlertsCard() {
             ) : support === 'unsupported' ? (
                 <p className="mb-0">This browser cannot show alerts. The bell always has them.</p>
             ) : (
-                <div className="d-flex flex-wrap align-items-center gap-3">
-                    <span className="flex-grow-1">
+                <div className="flex flex-wrap items-center gap-3">
+                    <span className="grow">
                         <i className={`fas ${on ? 'fa-bell' : 'fa-bell-slash'} me-2`} aria-hidden="true"></i>
                         {on ? 'On for this device' : 'Off for this device'}
                     </span>

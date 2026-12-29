@@ -25,7 +25,7 @@ export default function PartnerCarousel() {
                     {carouselItems.map((partner, index) => (
                         <div key={`${partner.name}-${index}`} className="partner-logo-item" title={partner.name}>
                             {partner.link ? (
-                                <a href={partner.link} target="_blank" rel="noopener noreferrer" className="d-flex flex-column align-items-center text-decoration-none">
+                                <a href={partner.link} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center no-underline">
                                     <img
                                         src={assetPath(`${baseUrl}${partner.logo}`)}
                                         alt={partner.name}

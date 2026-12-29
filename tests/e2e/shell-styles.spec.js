@@ -2,22 +2,24 @@ import { test, expect } from '@playwright/test';
 import { signIn, watchErrors } from './helpers';
 
 // Every page takes the same stylesheets, so going between signing in, a
-// dashboard and the site neither loads nor drops one.
-const bootstrap = (page) => page.evaluate(() => [...document.styleSheets]
-    .filter((s) => s.href?.includes('/assets/bootstrap/') && s.cssRules.length && !s.media.mediaText)
-    .length);
+// dashboard and the site drops none of them.
+const linked = (page) => page.evaluate(() => [...document.styleSheets]
+    .filter((s) => s.href?.startsWith(location.origin) && s.cssRules.length)
+    .map((s) => new URL(s.href).pathname));
 
 test('signing in and leaving for the site keep the same stylesheets', async ({ page }) => {
     await page.goto('/login');
-    expect(await bootstrap(page)).toBe(2);
+    const first = await linked(page);
+    expect(first.length).toBeGreaterThan(1);
     await signIn(page, 'joseph@tfe.com');
     await expect(page.locator('.tfe-dv2').first()).toBeVisible();
-    expect(await bootstrap(page)).toBe(2);
+    const signedIn = await linked(page);
+    expect(signedIn).toEqual(expect.arrayContaining(first.filter((f) => /font-awesome|\/app-/.test(f))));
 
     await page.locator('footer a[href$="/about"]').first().evaluate((a) => a.click());
     await page.waitForURL(/\/about$/);
     await expect(page.locator('#hero h1')).toBeVisible();
-    expect(await bootstrap(page)).toBe(2);
+    expect(await linked(page)).toEqual(expect.arrayContaining(signedIn));
     await page.goBack();
     await expect(page.locator('.tfe-dv2').first()).toBeVisible();
 });

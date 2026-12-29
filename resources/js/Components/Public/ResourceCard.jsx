@@ -26,7 +26,7 @@ export function ResourceCard({ resource: r, href }) {
             cta={{ label: 'Open', icon: 'fas fa-arrow-right' }}
             className="tfe-acard--content"
         >
-            <div className="d-flex align-items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap">
                 <GlassPill>{r.level_label}</GlassPill>
                 {r.has_video && <GlassPill><i className="fas fa-play"></i> Video</GlassPill>}
                 {r.has_file && <GlassPill><i className="fas fa-file-arrow-down"></i> Download</GlassPill>}

@@ -153,9 +153,3 @@ a.tfe-dv2-panel__row:hover { background: rgba(255, 255, 255, 0.04); color: #fff;
 
 /* ---- Journey: the planned-journey panel (Nov 2026). Here, not in a page
    sheet: Journey imports none, and this file loads on every dashboard. ---- */
-
-/* Bootstrap's success green (#198754) is 3.9:1 on the dashboard cards and
-   failed axe ("Paid: $7,300.00" on Journey). Its utilities are !important on
-   dashboards, so this one has to be too, and more specific. #34d399 is the
-   green the pricing table uses, ~9:1 here. */
-.tfe-dv2 .text-success { color: #34d399 !important; }

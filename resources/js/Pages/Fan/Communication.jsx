@@ -82,7 +82,7 @@ function Shared({ kind, by, text, media, video }) {
         <div className="dash-shared-embed mb-4">
             <div className="dash-shared-embed__head">
                 <img src={by.avatar || '/assets/img/avatars/default-avatar.png'} alt="" className="dash-avatar dash-avatar-sm" />
-                <div className="text-white fw-bold">{by.name}’s {kind}</div>
+                <div className="text-white font-bold">{by.name}’s {kind}</div>
             </div>
             <div className="dash-shared-embed__body">
                 {media && (

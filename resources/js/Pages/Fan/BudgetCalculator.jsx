@@ -1130,7 +1130,7 @@ export default function BudgetCalculator({
                 onClose={() => setShowNamingModal(false)}
                 size="sm"
                 footer={
-                    <div className="d-flex justify-content-end gap-2 w-100">
+                    <div className="flex justify-end gap-2 w-full">
                         <button
                             type="button"
                             className="tfe-btn"
@@ -1172,14 +1172,14 @@ export default function BudgetCalculator({
                     </p>
                 </div>
                 <div className="tfe-slab tfe-slab--flush mt-3 calc-save-summary">
-                    <div className="d-flex justify-content-between align-items-center gap-3 flex-wrap">
-                        <div className="d-flex flex-column">
+                    <div className="flex justify-between items-center gap-3 flex-wrap">
+                        <div className="flex flex-col">
                             <span className="calc-save-summary__label">Total</span>
                             <span className="calc-save-summary__value">
                                 {formatMoney(estimatedCost, currency)}
                             </span>
                         </div>
-                        <div className="text-end text-white-50 small">
+                        <div className="text-end tfe-muted">
                             {selectedMatchIds.length} {selectedMatchIds.length === 1 ? 'match' : 'matches'}
                             {' · '}{nights} {nights === 1 ? 'night' : 'nights'}
                             <br />

@@ -118,7 +118,7 @@ function MyProfile({ profile, socialStats, userTribes = [], userPosts = [], foll
                                             <i className="fas fa-camera" aria-hidden="true" /> Choose photo
                                             <input
                                                 type="file"
-                                                className="visually-hidden"
+                                                className="sr-only"
                                                 accept={MEDIA_ACCEPT.image}
                                                 onChange={(e) => {
                                                     const file = e.target.files?.[0];
