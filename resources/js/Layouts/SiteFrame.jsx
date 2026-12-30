@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
-import { usePage } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { BadgeCheck, Clock3, Compass } from 'lucide-react';
 import { InertiaRouter } from '@okjt/inertia';
 import { SiteLayout, SiteProvider, closeSiteMenu, toggleSiteMenu } from '@okjt/site';
@@ -151,6 +151,8 @@ function Frame({ title, description, closing, children }) {
 
     return (
         <SiteProvider site={site}>
+            {/* The tab's title. Without it Inertia puts the bare site name back over the kit's. */}
+            <Head title={title} />
             <div onClickCapture={onClickCapture}>
                 <SiteLayout overlay cta={Boolean(closing)}>{children}</SiteLayout>
             </div>
