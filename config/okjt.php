@@ -61,7 +61,9 @@ return [
             'connect-src' => ["'self'", 'https:', 'wss:'],
         ],
         // TFE's own sources: the Figtree font comes from Bunny Fonts.
+        // Clips: `blob:` is the preview of one being uploaded.
         'csp_extra' => [
+            'media-src' => ["'self'", 'https:', 'blob:'],
             'style-src' => ['https://fonts.bunny.net'],
             'font-src' => ['https://fonts.bunny.net'],
         ],

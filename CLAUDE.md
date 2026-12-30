@@ -2171,12 +2171,12 @@ new card / table / list CSS:
 - **`TfeModal`** (Sprint 42, redesigned Sprint 58) — the ONE dialog on the
   platform. See **The unified dialog** below. Never hand-roll an overlay, and
   never add a second dialog component.
-- **`ImageUpload`** (Sprint 42, `Components/Common/ImageUpload.jsx`) — file
-  picker with live preview (`.tfe-image-upload*`), replacing bare "image URL"
-  text fields. Accepts jpg/png/webp only (matches the server
-  `mimes:jpg,jpeg,png,webp` rule). Parent posts the File with
-  `forceFormData`; the controller stores it and keeps the string field as a
-  fallback for existing URLs.
+- **`ImageUpload`** (`Components/Common/ImageUpload.jsx`) — the ONE file field:
+  pick, drop or keyboard, with a live preview (`.tfe-image-upload*`). Pictures
+  by default; `accept={MEDIA_ACCEPT.media}` (or a list of types) takes clips
+  too and previews them. `accept` must match the server's rule. Parent posts
+  the File with `forceFormData`. FilePond is gone (Dec 2026); do not add an
+  upload package. Guarded by `tests/e2e/upload.spec.js`.
 - **`StepFlow`** (Sprint 59, `Components/Common/StepFlow.jsx`) — the ONE
   step-sequence indicator. See **StepFlow** below. Never hand-roll a
   progress bar or a "Step X of Y" caption.
@@ -2374,7 +2374,9 @@ every action on the floating toolbar, including the picked row's.
   `kit-shell.css` on `html:has(.tfe-kit-shell[data-role=…])` (amber for
   partners, teal for institutions): on `<html>`, because the kit portals its
   tab bar and dialogs to `<body>`, outside the shell element.
-- **Kit versions** (Dec 2026): ui 0.17.0, site 0.17.0, dashboard 0.36.0, laravel-kit 0.56.0.
+- **Kit versions** (Dec 2026): ui 0.17.0, site 0.17.0, dashboard 0.36.0, laravel-kit 0.57.1.
+  (0.57.1 of the npm three goes in once it is on npm.) Held back: `@tanstack/react-table` 9
+  (the kit's table is written for 8) and `intervention/image` 4 (laravel-kit asks for 3).
   Text on a role accent is the kit's `--color-on-accent`, near-black for
   partners and institutions (`kit-shell.css`). Still missing in the kit: the
   candidate above.

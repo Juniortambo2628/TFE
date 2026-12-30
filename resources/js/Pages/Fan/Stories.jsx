@@ -2,21 +2,18 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { router, useForm, usePage } from '@inertiajs/react';
 import axios from 'axios';
-import { FilePond, registerPlugin } from 'react-filepond';
-import FilePondPluginImagePreview from 'filepond-plugin-image-preview';
-import 'filepond/dist/filepond.min.css';
-import 'filepond-plugin-image-preview/dist/filepond-plugin-image-preview.css';
 import FanLayout from '@/Layouts/FanLayout';
 import ShareModal from '@/Components/ShareModal';
 import DashboardPage from '@/Components/Common/DashboardPage';
 import { EmptyRecords, Figures } from '@/Components/Common/RecordsPage';
+import ImageUpload from '@/Components/Common/ImageUpload';
 import TfeModal from '@/Components/Common/TfeModal';
 import CommentList, { DEFAULT_AVATAR } from '@/Components/Fan/CommentList';
 import '../../../css/fan/stories.css';
 
-registerPlugin(FilePondPluginImagePreview);
-
 const SECONDS = 5;
+// What the server takes for a story. A clip from an iPhone is a .mov.
+const STORY_ACCEPT = 'image/jpeg,image/png,image/gif,image/webp,video/mp4,video/quicktime';
 const avatarOf = (person) => person?.avatar || DEFAULT_AVATAR;
 
 /** Fans' pictures and clips of the last 24 hours, watched one after another. */
@@ -255,15 +252,12 @@ function StoryDialog({ onClose }) {
         >
             <form id="story-create-form" onSubmit={(e) => { e.preventDefault(); post(route('fan.stories.store'), { forceFormData: true, onSuccess: onClose }); }}>
                 <div className="tfe-form-field">
-                    <FilePond
-                        files={data.media ? [data.media] : []}
-                        onupdatefiles={(items) => setData('media', items[0]?.file || null)}
-                        allowMultiple={false}
-                        maxFiles={1}
-                        acceptedFileTypes={['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'video/mp4', 'video/mov', 'video/avi']}
-                        labelIdle='Drop a picture or clip here, or <span class="filepond--label-action">browse</span>'
-                        server={null}
-                        instantUpload={false}
+                    <ImageUpload
+                        accept={STORY_ACCEPT}
+                        label="Add a picture or clip"
+                        hint="JPG, PNG, WebP, GIF, MP4 or MOV, up to 50MB"
+                        onFile={(file) => setData('media', file)}
+                        onClear={() => setData('media', null)}
                     />
                     {errors.media && <p className="tfe-form-error">{errors.media}</p>}
                 </div>
