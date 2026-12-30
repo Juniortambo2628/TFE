@@ -2374,7 +2374,7 @@ every action on the floating toolbar, including the picked row's.
   `kit-shell.css` on `html:has(.tfe-kit-shell[data-role=…])` (amber for
   partners, teal for institutions): on `<html>`, because the kit portals its
   tab bar and dialogs to `<body>`, outside the shell element.
-- **Kit versions** (Dec 2026): ui 0.17.0, site 0.17.0, dashboard 0.36.0, laravel-kit 0.57.1.
+- **Kit versions** (Dec 2026): ui 0.17.1, site 0.18.1, dashboard 0.36.1, laravel-kit 0.57.1.
   (0.57.1 of the npm three goes in once it is on npm.) Held back: `@tanstack/react-table` 9
   (the kit's table is written for 8) and `intervention/image` 4 (laravel-kit asks for 3).
   Text on a role accent is the kit's `--color-on-accent`, near-black for
