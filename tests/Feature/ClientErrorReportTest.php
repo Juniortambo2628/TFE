@@ -34,6 +34,20 @@ class ClientErrorReportTest extends TestCase
         ])->assertNoContent();
     }
 
+    public function test_an_email_or_a_link_inside_the_message_is_not_kept(): void
+    {
+        $channel = Mockery::mock();
+        $channel->shouldReceive('warning')->once()->withArgs(
+            fn ($message, $context) => ! preg_match('/amina|secret/', $message.json_encode($context))
+        );
+        Log::shouldReceive('channel')->with('client')->andReturn($channel);
+
+        $this->postJson(route('client-errors.store'), [
+            'message' => 'No one called amina@example.com at https://tfe.test/x?signature=secret',
+            'stack' => 'Error at https://tfe.test/build/app.js?v=secret:1:2',
+        ])->assertNoContent();
+    }
+
     public function test_nothing_from_the_savings_pages_is_kept(): void
     {
         Log::shouldReceive('channel')->never();

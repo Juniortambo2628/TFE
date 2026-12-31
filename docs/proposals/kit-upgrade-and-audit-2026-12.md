@@ -62,15 +62,15 @@ TFE first. TFE's own tests for each stay and must still pass.
 | Order | Kit piece | Replaces | Watch for |
 |---|---|---|---|
 | 1 | Stale-cookie middleware | `ForgetShadowedCookies` | same behaviour |
-| 2 | Client error log | `ClientErrorController`, `lib/errorReporter` | keep the savings pages excluded |
-| 3 | Health check and panel | nothing today | add the queue and scheduler |
+| 2 | Client error log | the kit's controller, TFE's `lib/errorReporter` | savings pages excluded in `config/okjt.php` |
+| 3 | Health check and panel | the kit's, at `/admin/health` | done 31 Dec 2026 |
 | 4 | Page tags + sitemap | nothing today | built for single-page apps; the Blade layout needs an adapter |
 | 5 | Media library | `MediaLibraryService`, `MediaPicker` | after PR 1, and after the kit has the matching change |
 | 6 | Contact messages, FAQs | `ContactMessage` | one-off copy of rows |
 | 7 | Privacy: export, erasure, retention | nothing today | decide the retention periods first |
 | 8 | Site settings, page copy | `LandingContent` | move the `landing_v2_*` rows |
 | 9 | M-Pesa, SMS, WhatsApp | `MpesaService`, `SmsService` | compare line by line; keep TFE's callback tests |
-| 10 | Backups | nothing found in the repo | check what the VPS already does |
+| 10 | Backups | the kit's, nightly | done 31 Dec 2026 |
 
 Web push has no kit equivalent; TFE keeps its own. Auth stays TFE's own, as
 decided in `okjt-kit-migration.md`.
@@ -133,7 +133,7 @@ The existing axe test covers a few main pages; the crawl found more:
 - No sitemap, and no title, picture or description when a page is shared on
   WhatsApp or social media.
 - No way for a person to delete their account or download their data.
-- No backup set up in the repo. The server may have its own.
+- ~~No backup set up in the repo.~~ Nightly since 31 Dec 2026.
 - The content security policy is report-only and reports to nowhere, so it
   protects nothing and teaches nothing. Google Translate breaks it on every
   page.

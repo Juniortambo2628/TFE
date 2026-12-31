@@ -88,3 +88,11 @@ Schedule::command('events:remind')->dailyAt('08:05')->withoutOverlapping()->onOn
 
 // The admin's version history goes back 180 days (config/okjt.php).
 Schedule::command('model:prune', ['--model' => [Revision::class]])->dailyAt('03:40')->withoutOverlapping()->onOneServer();
+
+// Every table, once a night, in storage/app/backups; the newest 14 are kept.
+// Uploaded pictures and clips are not in it. Check one with `backups:verify`.
+Schedule::command('backups:create --label=scheduled --keep=14')
+    ->dailyAt('03:30')
+    ->timezone('Africa/Nairobi')
+    ->withoutOverlapping()
+    ->onOneServer();

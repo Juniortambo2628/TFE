@@ -42,7 +42,7 @@ const PAGES = {
         '/admin/dashboard', '/admin/analytics', '/admin/users', '/admin/partners', ['/admin/partners', '/admin/partners/'],
         '/admin/listing-approvals', '/admin/tournaments', ['/admin/tournaments', '/admin/tournaments/'], '/admin/content',
         '/admin/media', '/admin/news', '/admin/events', '/admin/announcements', '/admin/messages', '/admin/stories',
-        '/admin/tribes', ['/admin/tribes', '/admin/tribes/'], '/admin/ads', '/admin/posts', '/admin/settings', '/admin/profile', '/admin/security',
+        '/admin/tribes', ['/admin/tribes', '/admin/tribes/'], '/admin/ads', '/admin/posts', '/admin/settings', '/admin/health', '/admin/profile', '/admin/security',
     ]],
 };
 
