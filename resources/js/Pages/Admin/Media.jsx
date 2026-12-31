@@ -4,7 +4,7 @@ import AdminLayout from '@/Layouts/AdminLayout';
 import RecordsPage, { NameCell } from '@/Components/Common/RecordsPage';
 import DeleteRecord from '@/Components/Admin/DeleteRecord';
 import useListQuery from '@/hooks/useListQuery';
-import { MEDIA_ACCEPT } from '@/lib/media';
+import { MEDIA_ACCEPT } from '@okjt/ui/helpers';
 import { formatNumber } from '@/lib/utils';
 
 const size = (bytes) => {
