@@ -8,7 +8,29 @@
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title data-inertia>{{ config('app.name', 'The Football Experience') }}</title>
+        {{-- What a shared link shows (App\Support\LinkPreview). In the browser
+             the site kit keeps these same tags up to date. --}}
+        @php($preview = \App\Support\LinkPreview::for($page, request()))
+        <title data-inertia>{{ $preview['public'] ? $preview['title'] : config('app.name', 'The Football Experience') }}</title>
+        <meta name="description" content="{{ $preview['description'] }}">
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="{{ \App\Support\LinkPreview::SITE }}">
+        <meta property="og:locale" content="en_KE">
+        <meta property="og:title" content="{{ $preview['title'] }}">
+        <meta property="og:description" content="{{ $preview['description'] }}">
+        <meta property="og:image" content="{{ $preview['image'] }}">
+        @unless ($preview['own_image'])
+            <meta property="og:image:width" content="1200">
+            <meta property="og:image:height" content="630">
+        @endunless
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="{{ $preview['title'] }}">
+        <meta name="twitter:description" content="{{ $preview['description'] }}">
+        <meta name="twitter:image" content="{{ $preview['image'] }}">
+        @if ($preview['url'])
+            <meta property="og:url" content="{{ $preview['url'] }}">
+            <link rel="canonical" href="{{ $preview['url'] }}">
+        @endif
         <link rel="icon" type="image/png" href="{{ asset('assets/img/logo/TFE-logo.png') }}">
 
         {{-- Installable website (docs/proposals/mobile-app.md, phase 0):

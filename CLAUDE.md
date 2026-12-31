@@ -2449,6 +2449,10 @@ on purpose: it stands for a bank's own site.
 - **Back and the signed-in cluster** are `site.HeaderStart` / `HeaderEnd`; the
   tab bar's Menu is `toggleSiteMenu()`.
 - Never wrap the kit's `SectionNav` in a div: it only sticks inside its parent.
+- **What a shared link shows** (WhatsApp, Facebook) is the server's:
+  `App\Support\LinkPreview`, printed in `app.blade.php` from the page's own
+  props. A new public page needs a line in its `words()`, with the same title as
+  the page; without one it gets the general words. `LinkPreviewTest`.
 - **Check a phone with `isMobile`.** A plain 390px window hides an overflow
   that makes a real phone lay the page out wider; `a11y.spec.js` measures
   against the screen.
