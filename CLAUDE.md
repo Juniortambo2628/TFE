@@ -686,7 +686,7 @@ receives or moves savings, and stores no financial data.**
   beside `formatMoney` in `lib/utils`, all pinned to en-US. Never a bare
   `toLocaleString()` (there were 46).
 - **Undo, not "are you sure?"**, for reversible actions on the fan's own
-  things (`hooks/useUndoableRemoval` over `lib/undo`): the request is SENT
+  things (`hooks/useUndoableRemoval` over the kit's `scheduleUndoable`): the request is SENT
   when the 5s window closes, so Undo never un-deletes server-side. Keep the
   confirmation where taking it back is not safe (private tribes, loans,
   school declarations, confirming an itinerary).
@@ -2236,7 +2236,8 @@ Every upload platform-wide funnels through **`App\Services\MediaLibraryService`*
   re-pickable from the gallery instead of re-uploaded.
 - **Accepted types live here once** — `IMAGE_MIMES`/`VIDEO_MIMES` +
   `imageRules()`/`mediaRules()`/`imageAccept()`/`mediaAccept()`. The client
-  mirror is `resources/js/lib/media.js` (`MEDIA_ACCEPT`); keep the two in step.
+  mirror is the kit's `MEDIA_ACCEPT` (`@okjt/ui/helpers`); `upload.test.mjs`
+  fails when the two differ.
   Raster set = jpg/jpeg/png/webp/gif/avif; media adds mp4/webm. **SVG stays
   excluded** (same-origin /storage → stored-XSS).
 - **`Uploadable::uploadFile()` and `ContentController::updateSettings` both
@@ -2714,8 +2715,8 @@ tests/
   `mimes:` allowlist, in a controller. Route through `MediaLibraryService`
   (directly, or via the `Uploadable` trait) so the file is compressed and
   recorded in the library, and use its `imageRules()`/`mediaRules()` and
-  `IMAGE_MIMES`/`VIDEO_MIMES` so the accepted set stays in one place. Keep
-  `resources/js/lib/media.js` in step with it (Sprint 50).
+  `IMAGE_MIMES`/`VIDEO_MIMES` so the accepted set stays in one place, the same
+  as the kit's `MEDIA_ACCEPT` that the file inputs use (Sprint 50).
 - Never re-add Prizes or Products to the admin — they were removed as
   partner/store concerns (Sprint 50). The `Prize` + `Product` models and their
   tables stay: the fan Predict flow (`Fan/PredictWinController`) and the fan

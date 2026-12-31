@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import MediaPicker from '@/Components/Common/MediaPicker';
-import { MEDIA_ACCEPT } from '@/lib/media';
+import { MEDIA_ACCEPT } from '@okjt/ui/helpers';
 import { accepts, isVideo } from '@/lib/upload';
 
 /**
@@ -10,8 +10,7 @@ import { accepts, isVideo } from '@/lib/upload';
  * via onFile (the parent posts it with forceFormData); onClear resets.
  *
  * Accepts jpg/png/webp/gif/avif by default (the platform-wide raster set —
- * see lib/media.js, the single source of truth mirrored server-side by
- * MediaLibraryService). SVG is refused platform-wide to avoid stored-XSS via
+ * the kit's MEDIA_ACCEPT, mirrored server-side by MediaLibraryService). SVG is refused platform-wide to avoid stored-XSS via
  * same-origin storage, so never add it to `accept`.
  *
  * Pass `gallery` to add a "Choose from library" button: the field can then

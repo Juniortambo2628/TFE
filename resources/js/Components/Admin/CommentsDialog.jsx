@@ -6,7 +6,7 @@ import TfeModal from '@/Components/Common/TfeModal';
 import { SkeletonText } from '@/Components/Common/Skeleton';
 import { adminApi } from '@/lib/adminTeam';
 import { countAll, withoutHidden } from '@/lib/adminComments';
-import { scheduleUndoable, UNDO_WINDOW_MS } from '@/lib/undo';
+import { scheduleUndoable, UNDO_WINDOW_MS } from '@okjt/ui/helpers';
 import { formatDateTime } from '@/lib/utils';
 import '../../../css/admin-comments.css';
 

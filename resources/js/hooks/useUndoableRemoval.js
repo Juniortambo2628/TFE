@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { router } from '@inertiajs/react';
 import { toast } from 'sonner';
-import { scheduleUndoable, UNDO_WINDOW_MS } from '@/lib/undo';
+import { scheduleUndoable, UNDO_WINDOW_MS } from '@okjt/ui/helpers';
 
 /**
  * Remove-with-Undo for a list rendered from Inertia props (Sprint 69).

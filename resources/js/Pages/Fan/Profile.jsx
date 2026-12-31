@@ -12,7 +12,7 @@ import TeamAvatar from '@/Components/Common/TeamAvatar';
 import TeamField from '@/Components/Common/TeamField';
 import TextAlertsCard from '@/Components/Fan/TextAlertsCard';
 import { useTournamentTeams } from '@/Hooks/useTournamentTeams';
-import { MEDIA_ACCEPT } from '@/lib/media';
+import { MEDIA_ACCEPT } from '@okjt/ui/helpers';
 import '../../../css/fan/profile.css';
 
 const FORM = 'fan-profile';
