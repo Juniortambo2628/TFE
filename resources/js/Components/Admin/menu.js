@@ -5,7 +5,7 @@
  * REACH: Dashboard, Analytics, Partners, Users.
  * CONTENT: Content, Tournaments, News, Announcements, Ads, Events, Media.
  * SAFETY: Listing safety, Tribes, Posts, Stories, Messages.
- * PLATFORM: Settings, Profile.
+ * PLATFORM: Settings, Health, Profile, Security.
  *
  * Prizes and Products moved off the admin (Sprint 50) — they are partner/store
  * concerns; the Prize + Product models still back the fan Predict and Store.
@@ -35,6 +35,7 @@ export const ADMIN_MENU = [
 
     { heading: 'Platform' },
     { label: 'Settings', icon: 'fas fa-cog', route: 'admin.settings', path: '/admin/settings' },
+    { label: 'Health', icon: 'fas fa-heart-pulse', route: 'admin.health', path: '/admin/health' },
     { label: 'Profile', icon: 'fas fa-user-circle', route: 'admin.profile', path: '/admin/profile' },
     { label: 'Security', icon: 'fas fa-shield-alt', route: 'admin.security', path: '/admin/security' },
 ];

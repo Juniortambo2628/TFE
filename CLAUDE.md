@@ -2417,6 +2417,18 @@ on the server, `Layouts/AdminTeam` + `lib/adminTeam.js` in the shell,
   author edits, an owner may delete any. Those in the conversation and those
   picked are told in the bell, which opens `?comments={id}`.
 
+### Backups and the health page (Dec 2026)
+
+- **Every night at 03:30 Nairobi** the kit writes every table to a zip in
+  `storage/app/backups` (shared between releases) and keeps the newest 14
+  (`routes/console.php`). Only the app's own account may read the file. Uploaded
+  pictures and clips are not in it, and nothing leaves the server.
+- `php artisan backups:verify` tries one in a throwaway database;
+  `php artisan backups:restore` puts one back, after making a safety copy.
+- **`/admin/health`** shows the kit's checks (`Okjt\Kit\Health`): database,
+  email, queue, scheduler, and whether last night's backup was made. Add a check
+  in `okjt.health.checks`, not on the page.
+
 ### Public pages on the OKJT site kit (Dec 2026)
 
 Every public page is on `@okjt/site`, laid out as Mkreativity's landing pages

@@ -17,7 +17,6 @@ use App\Http\Controllers\Admin\TournamentController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\BudgetApiController;
-use App\Http\Controllers\ClientErrorController;
 use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\Fan\ActivityController;
 use App\Http\Controllers\Fan\AdController;
@@ -69,6 +68,9 @@ use App\Http\Controllers\TripPlannerController;
 use App\Http\Middleware\PublicPageCopy;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+use Okjt\Kit\Health\Health;
+use Okjt\Kit\Http\Controllers\ClientErrorController;
 
 Route::get('/', [HomeController::class, 'index'])->name('index');
 // The comparison-period addresses (/v2 and /v2/...) redirect permanently to
@@ -498,6 +500,9 @@ Route::middleware(['auth', 'verified', 'is_admin', 'admin_team'])->prefix('admin
 
     // Analytics
     Route::get('/analytics', [App\Http\Controllers\Admin\AnalyticsController::class, 'index'])->name('analytics');
+
+    // Whether TFE is well: database, email, scheduler, last night's backup.
+    Route::get('/health', fn () => Inertia::render('Admin/Health', ['report' => Health::run()]))->name('health');
 
     // Media library — the shared gallery of uploaded photos/videos. Every
     // image field can pick from here instead of re-uploading.

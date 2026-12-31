@@ -9,6 +9,8 @@ use App\AdminTeam\Revision;
 | (vendor/okjt/laravel-kit/config/okjt.php); everything else is the kit's.
 */
 
+$kit = require __DIR__.'/../vendor/okjt/laravel-kit/config/okjt.php';
+
 return [
 
     /*
@@ -41,6 +43,27 @@ return [
         'model' => Revision::class,
         'coalesce_minutes' => 10,
         'keep_days' => 180,
+    ],
+
+    // The nightly backup (routes/console.php), in storage/app/backups: a file
+    // only the app's own account may read, because everyone's details are in it.
+    'backups' => [
+        'file_mode' => 0600,
+    ] + $kit['backups'],
+
+    // The health page (/admin/health): whether the scheduler runs, and whether
+    // last night's backup was made (26 hours: a day, and some room).
+    'health' => [
+        'scheduler' => true,
+        'backup_hours' => 26,
+    ] + $kit['health'],
+
+    // Browser errors (storage/logs/client-errors.log, 7 days). Nothing is kept
+    // from the bank-savings pages, as docs/proposals/bank-partner-savings.md
+    // requires; resources/js/lib/errorReporter.js names the same pages.
+    'client_errors' => [
+        'skip_paths' => ['fan/bank-savings', 'sandbox-bank'],
+        'channel' => 'client',
     ],
 
     'security_headers' => [
