@@ -16,6 +16,8 @@ const walk = (dir) => readdirSync(dir).flatMap((n) => {
 test('the dialog takes the kit look and turns the shared names dark', () => {
     assert.match(readFileSync('resources/js/Components/Common/TfeModal.jsx', 'utf8'), /`okjt-dialog tfe-modal /);
     assert.match(css('dialog.css'), /\.okjt-dialog\s*\{[^}]*--tfe-on: 29 22 13;/);
+    // The kit's side panel is white on the dark dashboards too (kit 0.70).
+    assert.match(css('dialog.css'), /\.okjt-contrast,\s*\.okjt-dialog\s*\{/);
     assert.match(css('design-tokens.css'), /--tfe-on: 255 255 255;/);
 });
 
@@ -31,6 +33,16 @@ test('what a dialog can hold never writes a see-through white by hand', () => {
     for (const sheet of sheets) {
         for (const [line] of css(sheet).matchAll(/(?<![\w-])(color|background|background-color|border[\w-]*):[^;{}]*255[ ,]+255[ ,]+255[^;{}]*/g)) {
             assert.fail(`${sheet}: "${line.trim()}" — write rgb(var(--tfe-on) / n%)`);
+        }
+    }
+});
+
+test('what TFE puts in the white side panel never writes white words by hand', () => {
+    for (const sheet of ['dashboard-v2.css', 'primitives.css']) {
+        for (const [, selector, body] of css(sheet).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+            // The avatar's initial sits on the accent, not on the panel.
+            if (!/\.tfe-(dv2-panel|identity)__/.test(selector) || /__avatar/.test(selector)) continue;
+            assert.doesNotMatch(body, /color:\s*(#fff|white|rgba?\(255)/, selector.trim());
         }
     }
 });

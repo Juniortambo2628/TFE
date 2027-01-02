@@ -2375,8 +2375,7 @@ every action on the floating toolbar, including the picked row's.
   `kit-shell.css` on `html:has(.tfe-kit-shell[data-role=…])` (amber for
   partners, teal for institutions): on `<html>`, because the kit portals its
   tab bar and dialogs to `<body>`, outside the shell element.
-- **Kit versions** (Dec 2026): ui 0.17.1, site 0.18.1, dashboard 0.36.1, laravel-kit 0.57.1.
-  (0.57.1 of the npm three goes in once it is on npm.) Held back: `@tanstack/react-table` 9
+- **Kit versions** (Jan 2027): ui 0.26.0, site 0.20.6, dashboard 0.47.0, laravel-kit 0.68.0. Held back: `@tanstack/react-table` 9
   (the kit's table is written for 8) and `intervention/image` 4 (laravel-kit asks for 3).
   Text on a role accent is the kit's `--color-on-accent`, near-black for
   partners and institutions (`kit-shell.css`). Still missing in the kit: the
@@ -2386,6 +2385,10 @@ every action on the floating toolbar, including the picked row's.
   takes an icon (`iconFor`). A breadcrumb link or a toolbar action's `href` is
   a PATH (`route(name, undefined, false)`): the kit's links go through
   react-router.
+- **The side panel is white** (`.okjt-contrast`, the kit's opposite colours).
+  `dialog.css` turns TFE's names dark there as in a dialog, and `kit-shell.css`
+  gives it each role's accent. Words in it are `rgb(var(--tfe-on))`, never a white
+  by hand; axe cannot see white words over the panel's drawing.
 - The dashboard tone ramp's text steps (`tone-400` up) are at least 58%
   white: the kit draws hints in `tone-400`, and axe fails anything fainter.
 

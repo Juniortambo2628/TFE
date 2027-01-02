@@ -125,6 +125,34 @@ html:has(.tfe-kit-shell[data-role='institution']) {
     --color-action: #0d9488;
 }
 
+/* The side panel and the quick actions are white (the kit's opposite colours,
+   0.70): the same accents, at the strength that white words on them and they
+   on white can be read. */
+html:has(.tfe-kit-shell[data-role='admin']) .okjt-contrast {
+    --color-accent: #2563eb;
+    --color-accent-strong: #2563eb;
+    --color-accent-dark: #1d4ed8;
+    --color-accent-on-fill: #bfdbfe;
+    --color-action: #2563eb;
+    --dv2-accent: #2563eb;
+}
+html:has(.tfe-kit-shell[data-role='partner']) .okjt-contrast {
+    --color-accent: #b45309;
+    --color-accent-strong: #b45309;
+    --color-accent-dark: #92400e;
+    --color-accent-on-fill: #fcd9a8;
+    --color-action: #b45309;
+    --dv2-accent: #b45309;
+}
+html:has(.tfe-kit-shell[data-role='institution']) .okjt-contrast {
+    --color-accent: #0f766e;
+    --color-accent-strong: #0f766e;
+    --color-accent-dark: #115e59;
+    --color-accent-on-fill: #99f6e4;
+    --color-action: #0f766e;
+    --dv2-accent: #0f766e;
+}
+
 /* The kit's glass (@okjt/dashboard/glass.css) in TFE's near-black: cards and
    the page toolbar let the backdrop through, dialogs and menus are solid. */
 .admin-theme {
