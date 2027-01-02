@@ -165,7 +165,7 @@ a.tfe-pill:hover {
 .tfe-identity__name {
     font-size: 1.1rem;
     font-weight: 700;
-    color: #fff;
+    color: rgb(var(--tfe-on));
 }
 
 .tfe-identity__sub {

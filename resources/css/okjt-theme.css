@@ -41,6 +41,65 @@
   --font-display: Figtree, ui-sans-serif, system-ui, sans-serif;
 }
 
+:root {
+  --okjt-card-shadow: 0 0 #0000;
+  --okjt-card-surface: color-mix(in srgb, var(--color-surface) 95%, var(--color-ink));
+  --okjt-card-line: color-mix(in srgb, var(--color-surface) 86%, var(--color-ink));
+}
+
+.okjt-panel {
+  --tw-shadow: var(--okjt-card-shadow);
+  --color-tone-100: var(--okjt-card-line);
+  background-color: var(--okjt-card-surface);
+  box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+.okjt-dialog .okjt-panel, .okjt-panel .okjt-panel {
+  --okjt-card-shadow: 0 0 #0000;
+  --color-tone-100: inherit;
+}
+.okjt-dialog .okjt-panel {
+  --okjt-card-surface: var(--color-surface);
+}
+
+/* An element with a position of its own, a native <dialog> included, keeps it. */
+@layer base {
+  .okjt-dialog:not(dialog) { position: relative; }
+}
+:is(aside[data-side-panel], .okjt-dialog) { isolation: isolate; }
+:is(aside[data-side-panel], .okjt-dialog)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--okjt-drawing, var(--color-accent));
+  -webkit-mask: var(--okjt-drawing-lines) var(--okjt-drawing-at) / cover no-repeat, var(--okjt-drawing-fade);
+  mask: var(--okjt-drawing-lines) var(--okjt-drawing-at) / cover no-repeat, var(--okjt-drawing-fade);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+:root { --okjt-drawing-lines: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 240' preserveAspectRatio='xMaxYMax slice' fill='none' stroke='%23000'%3E%3Cpath d='M249.6 152.8Q250.1 155.5 248.3 157.8Q246.4 160.2 243.3 161Q240.1 161.8 237.2 161.6Q234.3 161.3 232.2 161Q230 160.8 227.8 161.2Q225.6 161.6 222.7 161.8Q219.8 162 216.9 160.9Q214 159.9 212.6 157.5Q211.2 155.2 211.6 152.6Q212 150 213.3 147.9Q214.7 145.8 216 144Q217.3 142.2 218.8 140.3Q220.2 138.5 222.3 137Q224.4 135.4 227.2 135.1Q230 134.7 232.5 135.7Q235.1 136.7 236.8 138.3Q238.6 139.9 240.1 141.4Q241.6 142.8 243.5 144.3Q245.4 145.7 247.3 147.9Q249.2 150 249.6 152.8Z' stroke-width='1.1'/%3E%3Cpath d='M269.9 155.6Q270.7 161.2 266.8 165.8Q262.9 170.3 256.5 171.9Q250.1 173.6 244.4 173.1Q238.7 172.7 234.3 172.5Q230 172.3 225.4 173.1Q220.9 173.9 215.1 174Q209.4 174.1 204.2 171.6Q198.9 169.2 196.5 164.6Q194.1 159.9 194.8 155Q195.5 150 197.5 145.8Q199.5 141.6 201.5 137.6Q203.5 133.6 206.3 129.6Q209.1 125.5 213.7 122.5Q218.4 119.6 224.2 119.4Q230 119.3 234.9 121.9Q239.8 124.4 243 127.7Q246.2 131 249.3 133.6Q252.4 136.2 256.6 138.8Q260.9 141.5 265 145.7Q269.1 150 269.9 155.6Z' stroke-width='1.1'/%3E%3Cpath d='M290.1 158.4Q290.9 166.8 284.9 173.5Q278.8 180.2 269.4 182.6Q260 185.1 251.6 184.9Q243.3 184.7 236.6 184.9Q230 185.2 222.8 186.3Q215.7 187.5 207.3 186.9Q198.9 186.4 191.8 182.2Q184.8 177.9 182 171Q179.1 164.1 180 157Q180.8 150 182.7 143.7Q184.6 137.5 186.6 130.9Q188.6 124.4 192.7 117.8Q196.7 111.1 204.3 106.8Q211.9 102.6 220.9 103.2Q230 103.9 237.1 108.4Q244.2 113 248.7 117.9Q253.2 122.9 258 126.3Q262.8 129.8 269.7 133.5Q276.5 137.1 282.9 143.6Q289.2 150 290.1 158.4Z' stroke-width='1.1'/%3E%3Cpath d='M309.5 161.1Q310.1 172.1 301.9 180.7Q293.7 189.4 281.7 192.9Q269.6 196.4 258.9 197Q248.2 197.6 239.1 198.7Q230 199.8 220 201.2Q209.9 202.5 199 200.8Q188.1 199 179.9 192.5Q171.8 185.9 169.1 176.8Q166.3 167.6 167.1 158.8Q167.9 150 168.9 141.7Q169.9 133.4 171.3 124Q172.7 114.6 178.1 105.1Q183.5 95.6 194.3 90.2Q205.1 84.9 217.5 86.6Q230 88.4 239.2 95.1Q248.4 101.8 254.2 108.4Q260 114.9 266.7 119.1Q273.3 123.2 282.9 128Q292.4 132.8 300.6 141.4Q308.8 150 309.5 161.1Z' stroke-width='2'/%3E%3Cpath d='M327.6 163.5Q327.6 176.9 317.4 187.3Q307.2 197.6 293 202.5Q278.9 207.3 266.2 209.4Q253.5 211.5 241.8 214Q230 216.5 216.8 217.9Q203.5 219.3 190.3 215.7Q177 212 168.4 202.7Q159.8 193.3 157.6 182Q155.5 170.6 156 160.3Q156.5 150 156 139.7Q155.5 129.4 155.9 116.9Q156.3 104.5 163 92Q169.8 79.5 184 73.2Q198.2 66.8 214.1 69.9Q230 73 241.3 81.9Q252.7 90.7 259.9 98.6Q267.2 106.5 275.9 111.4Q284.6 116.3 296.6 122.3Q308.6 128.3 318.2 139.1Q327.7 150 327.6 163.5Z' stroke-width='1.1'/%3E%3Cpath d='M344.1 165.6Q342.7 181.1 330.7 193Q318.7 204.8 303.3 211.2Q287.8 217.7 273.5 222Q259.2 226.4 244.6 230.8Q230 235.2 213.2 236.4Q196.5 237.7 181 231.5Q165.6 225.3 157.1 212.8Q148.6 200.2 147.3 186.7Q146 173.2 146.1 161.6Q146.1 150 143.7 137.7Q141.2 125.5 140.4 109.8Q139.6 94.2 147.8 78.8Q156 63.4 173.7 56.2Q191.4 49 210.7 53.5Q230 57.9 243.5 68.5Q257.1 79.2 266.2 88.1Q275.2 97.1 286.2 102.8Q297.2 108.5 311.3 116.1Q325.4 123.7 335.4 136.8Q345.5 150 344.1 165.6Z' stroke-width='1.1'/%3E%3Cpath d='M358.7 167.3Q355.4 184.6 341.9 197.7Q328.4 210.7 312.3 219.1Q296.2 227.5 280.8 234.9Q265.3 242.3 247.6 249Q230 255.8 209.5 256.6Q188.9 257.4 171.4 248.2Q154 239 145.9 222.9Q137.9 206.9 137.7 191.2Q137.4 175.6 136.7 162.8Q136 150 131.4 135.7Q126.8 121.5 124.9 102.7Q123 83.9 132.9 65.9Q142.7 47.9 163.8 40.1Q185 32.3 207.5 37.8Q230 43.2 245.9 55.1Q261.8 66.9 273.2 76.6Q284.6 86.2 298.1 92.9Q311.7 99.6 327.3 109.2Q343 118.8 352.5 134.4Q362 150 358.7 167.3Z' stroke-width='1.1'/%3E%3Cpath d='M371.5 168.7Q365.6 187.4 350.8 201.5Q336.1 215.5 320.2 226.2Q304.2 236.8 287.9 247.8Q271.6 258.8 250.8 268.2Q230 277.6 205.5 277.8Q181 278.1 161.6 265.4Q142.2 252.8 134.8 233.1Q127.4 213.4 128 195.7Q128.6 178 127 164Q125.4 150 118.7 133.7Q112 117.4 109.5 95.7Q106.9 74 118.7 53.7Q130.4 33.5 154.8 25.3Q179.2 17.1 204.6 23.2Q230 29.4 248.4 41.6Q266.8 53.8 281.1 63.6Q295.4 73.5 311.8 81.4Q328.3 89.3 344.9 101.5Q361.6 113.7 369.5 131.8Q377.3 150 371.5 168.7Z' stroke-width='2'/%3E%3Cpath d='M382.6 169.8Q373.6 189.7 357.9 204.5Q342.2 219.3 327 232.5Q311.8 245.7 294.9 260.7Q278.1 275.8 254 287.9Q230 300.1 201.5 299.5Q173.1 298.9 151.7 282.7Q130.4 266.5 123.5 243.3Q116.6 220 117.7 200.4Q118.8 180.7 116.1 165.4Q113.3 150 104.9 131.6Q96.5 113.1 94 88.8Q91.5 64.5 105.6 42.7Q119.6 20.8 146.9 12.5Q174.2 4.1 202.1 10.3Q230 16.5 251.1 28.1Q272.2 39.7 290.1 49.2Q308 58.7 327.6 68.2Q347.2 77.6 364.2 92.9Q381.3 108.2 386.4 129.1Q391.6 150 382.6 169.8Z' stroke-width='1.1'/%3E%3Cpath d='M392.6 170.7Q380 191.4 363.7 207Q347.4 222.5 333.2 238.4Q319.1 254.3 301.9 273.5Q284.6 292.8 257.3 307.6Q230 322.4 197.6 320.8Q165.3 319.3 142.1 299.6Q119 279.9 112.2 253.4Q105.3 227 106.3 205.4Q107.2 183.9 103 167Q98.8 150 89.4 129.3Q79.9 108.5 78.5 82Q77 55.5 93.7 32.8Q110.5 10.2 140.4 1.9Q170.2 -6.4 200.1 -0.8Q230 4.8 253.9 14.7Q277.9 24.7 300.1 33.4Q322.3 42.1 345.3 53.3Q368.3 64.6 385.1 83.5Q402 102.5 403.6 126.2Q405.2 150 392.6 170.7Z' stroke-width='1.1'/%3E%3Cpath d='M402 171.5Q385.8 193 369 209.2Q352.2 225.5 339.3 244.2Q326.5 262.9 308.7 286.2Q291 309.6 260.5 326.7Q230 343.7 194 341Q158 338.2 133.1 315.4Q108.1 292.6 100.8 263.5Q93.4 234.4 93.2 211.1Q93 187.8 87.1 168.9Q81.2 150 71.5 126.8Q61.8 103.5 62.6 75.3Q63.4 47.1 83.3 24.4Q103.3 1.7 135.3 -6.2Q167.3 -14.1 198.6 -9.8Q230 -5.6 257 1.7Q283.9 9 310.9 16.3Q338 23.7 364.6 37.1Q391.3 50.4 407.5 73.5Q423.6 96.5 421 123.3Q418.3 150 402 171.5Z' stroke-width='1.1'/%3E%3C/svg%3E"); }
+/* At the panel's foot, where its links end; quieter behind a list or tools. */
+aside[data-side-panel]::before {
+  --okjt-drawing-at: right bottom;
+  --okjt-drawing-fade: linear-gradient(to top, #000, transparent);
+  inset: auto 0 0;
+  height: min(15rem, 60%);
+  opacity: 0.55;
+}
+aside[data-side-panel][data-panel-list]::before { opacity: 0.22; }
+/* In a dialog's top corner, beside its title. */
+.okjt-dialog::before {
+  --okjt-drawing-at: right top;
+  --okjt-drawing-fade: linear-gradient(to bottom left, #000 10%, transparent 62%);
+  inset: 0 0 auto auto;
+  width: min(20rem, 70%);
+  height: 9rem;
+  opacity: 0.6;
+}
+@media print {
+  :is(aside[data-side-panel], .okjt-dialog)::before { display: none; }
+}
+
 :root.admin-theme {
   --color-ink: #ffffff;
   --color-ink-deep: #000000;
@@ -73,8 +132,14 @@
   --color-tone-800: rgb(255 255 255 / 0.85);
   --color-tone-900: rgb(255 255 255 / 0.95);
   --color-tone-950: #ffffff;
+  --okjt-card-shadow: 0 0 #0000;
+  --okjt-card-surface: color-mix(in srgb, var(--color-surface) 95%, var(--color-ink));
+  --okjt-card-line: color-mix(in srgb, var(--color-surface) 86%, var(--color-ink));
   color-scheme: dark;
 }
+
+:where(:root) { --okjt-shadow: #000000; }
+:where(:root.admin-theme) { --okjt-shadow: #000000; }
 
 :where(:root) .okjt-dialog {
   --color-ink: #1d160d;
@@ -256,4 +321,109 @@
   --color-tone-900: rgb(255 255 255 / 0.95);
   --color-tone-950: #ffffff;
   color-scheme: dark;
+}
+
+:where(:root) .okjt-contrast {
+  --color-ink: #1d160d;
+  --color-ink-deep: #0f0b06;
+  --color-body: #3b2f1f;
+  --color-soft: #57472f;
+  --color-muted: #6b5b41;
+  --color-faint: #75654a;
+  --color-accent: #c8161d;
+  --color-accent-strong: #c8161d;
+  --color-accent-dark: #a81118;
+  --color-accent-soft: #ffb3b6;
+  --color-line: #e3d6b9;
+  --color-line-strong: #cdbb96;
+  --color-tint: #f6eedb;
+  --color-paper: #ffffff;
+  --color-paper-warm: #fbf6ea;
+  --color-positive: #4d6b2e;
+  --color-positive-dark: #3b5323;
+  --color-surface: #ffffff;
+  --color-contrast: #000000;
+  --color-action: #c8161d;
+  --color-fill: #241c11;
+  --color-fill-hover: #3a2e1d;
+  --color-on-accent: #ffffff;
+  --color-on-ink: #ffffff;
+  --color-accent-on-fill: #ffb3b6;
+  --color-panel: #241c11;
+  --color-tone-50: #fbf6ea;
+  --color-tone-100: #f1e8d3;
+  --color-tone-200: #e3d6b9;
+  --color-tone-300: #cdbb96;
+  --color-tone-400: #75654a;
+  --color-tone-500: #6b5b41;
+  --color-tone-600: #57472f;
+  --color-tone-700: #3b2f1f;
+  --color-tone-800: #2a2116;
+  --color-tone-900: #1d160d;
+  --color-tone-950: #0f0b06;
+  --okjt-glass: #ffffff;
+  --okjt-glass-solid: #ffffff;
+  --okjt-glass-line: #e3d6b9;
+  --okjt-card-surface: #ffffff;
+  --okjt-card-line: #f1e8d3;
+  --okjt-control-fill: initial;
+  --okjt-control-on-fill: initial;
+  --okjt-badge-ok: initial;
+  --okjt-badge-wait: initial;
+  --okjt-badge-risk: initial;
+  --okjt-badge-info: initial;
+  color: var(--color-body);
+  color-scheme: light;
+}
+:where(:root.admin-theme) .okjt-contrast {
+  --color-ink: #1d160d;
+  --color-ink-deep: #0f0b06;
+  --color-body: #3b2f1f;
+  --color-soft: #57472f;
+  --color-muted: #6b5b41;
+  --color-faint: #75654a;
+  --color-accent: #c8161d;
+  --color-accent-strong: #c8161d;
+  --color-accent-dark: #a81118;
+  --color-accent-soft: #ffb3b6;
+  --color-line: #e3d6b9;
+  --color-line-strong: #cdbb96;
+  --color-tint: #f6eedb;
+  --color-paper: #ffffff;
+  --color-paper-warm: #fbf6ea;
+  --color-positive: #4d6b2e;
+  --color-positive-dark: #3b5323;
+  --color-surface: #ffffff;
+  --color-contrast: #000000;
+  --color-action: #c8161d;
+  --color-fill: #241c11;
+  --color-fill-hover: #3a2e1d;
+  --color-on-accent: #ffffff;
+  --color-on-ink: #ffffff;
+  --color-accent-on-fill: #ffb3b6;
+  --color-panel: #241c11;
+  --color-tone-50: #fbf6ea;
+  --color-tone-100: #f1e8d3;
+  --color-tone-200: #e3d6b9;
+  --color-tone-300: #cdbb96;
+  --color-tone-400: #75654a;
+  --color-tone-500: #6b5b41;
+  --color-tone-600: #57472f;
+  --color-tone-700: #3b2f1f;
+  --color-tone-800: #2a2116;
+  --color-tone-900: #1d160d;
+  --color-tone-950: #0f0b06;
+  --okjt-glass: #ffffff;
+  --okjt-glass-solid: #ffffff;
+  --okjt-glass-line: #e3d6b9;
+  --okjt-card-surface: #ffffff;
+  --okjt-card-line: #f1e8d3;
+  --okjt-control-fill: initial;
+  --okjt-control-on-fill: initial;
+  --okjt-badge-ok: initial;
+  --okjt-badge-wait: initial;
+  --okjt-badge-risk: initial;
+  --okjt-badge-info: initial;
+  color: var(--color-body);
+  color-scheme: light;
 }
